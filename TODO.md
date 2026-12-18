@@ -279,3 +279,19 @@ Pacote de melhorias estruturais de interface, fluxos internos, segmentação de 
       - Implementada trava de **2 GB** no storage público em `ChurchStorageManager::ensureWithinPublicQuota()` (aplicada em `MediaController` e `QueuePostSocialPublications`) + barra visual de cota em `Admin/Branding.vue`.
       - Acima de 2 GB exige storage próprio (**FTP/SFTP, OneDrive, Google Drive, Supabase, R2, S3 e MinIO**).
 - [x] Testes de feature (`tests/Feature/StorageQuotaAndQuizFormsTest.php`) + frontend (80/80).
+
+## 17. Atendimento inicial por IA no WhatsApp e provedores OpenAI-compatíveis — 📋 planejado
+
+Automatizar o primeiro contato em cada número de WhatsApp conectado e expandir o provedor de IA para qualquer API compatível com o padrão OpenAI.
+
+- [ ] **Atendimento inicial por IA (por instância WhatsApp)**:
+      - Toggle ativar/desativar por número configurado (**desativado por padrão** ao conectar um novo WhatsApp).
+      - Campo de **guia/instruções customizadas** por número, combinado às informações públicas da church (horários, endereço, grupos, eventos, links).
+      - Interrupção automática da IA quando:
+            - Um atendente humano **assumir** a conversa;
+            - O contato pedir para **falar com um humano**;
+            - For recebido **áudio ou mídia** (sinalizando na central que foi solicitado atendimento humano).
+- [ ] **Provedor de IA compatível com OpenAI API**:
+      - Suporte configurável via `.env` a provedores compatíveis (ex.: **FreeLLMApi**, **OpenRouter**, Ollama/LM Studio/outros) ajustando base URL e API key.
+      - Caso nenhum provedor esteja configurado no ambiente, manter o recurso de IA desativado de forma segura.
+- [ ] Testes de feature (handoff humano, detecção de mídia/áudio, toggle por instância, provedores mockados) + Pint.

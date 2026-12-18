@@ -367,6 +367,11 @@ const administrationNavItems = computed<NavItem[]>(() => [
                   href: adminLogsMetricsIndex(),
                   icon: ListChecks,
               },
+              {
+                  title: 'Evolution Go',
+                  href: '/manager/evolution',
+                  icon: MessageCircle,
+              },
           ]
         : []),
 ]);

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { useEcho } from '@laravel/echo-vue';
 import {
     CheckCircle2,
     Forward,
+    LogOut,
     MessageSquare,
     Send,
     Settings,
@@ -52,10 +54,28 @@ const props = defineProps<{
     churchId: string;
     canManageInstance: boolean;
     instance: InstanceItem | null;
+    instances?: InstanceItem[];
     tickets: TicketItem[];
     agents: AgentItem[];
     availableRoles: string[];
 }>();
+
+useEcho<{ church_id: string; ticket_id: string | null; event_type: string }, 'reverb', 'private'>(
+    `whatsapp.church.${props.churchId}`,
+    '.whatsapp.inbox.updated',
+    (payload) => {
+        router.reload({ only: ['tickets'] });
+        if (payload.ticket_id && payload.ticket_id === selectedTicketId.value) {
+            axios
+                .get<MessageItem[]>(`/api/whatsapp/tickets/${payload.ticket_id}/messages`)
+                .then((res) => {
+                    messages.value = res.data;
+                });
+        }
+    },
+    [],
+    'private',
+);
 
 const { t } = useI18n();
 const tickets = ref<TicketItem[]>([...props.tickets]);
@@ -100,6 +120,15 @@ const assumeTicket = async (): Promise<void> => {
     }
 
     await axios.post(`/api/whatsapp/tickets/${selectedTicket.value.id}/assume`);
+    router.reload({ only: ['tickets'] });
+};
+
+const releaseTicket = async (): Promise<void> => {
+    if (!selectedTicket.value) {
+        return;
+    }
+
+    await axios.post(`/api/whatsapp/tickets/${selectedTicket.value.id}/release`);
     router.reload({ only: ['tickets'] });
 };
 
@@ -261,12 +290,22 @@ const saveInstanceRoles = async (): Promise<void> => {
                         </div>
                         <div class="flex flex-wrap gap-2">
                             <button
+                                v-if="!selectedTicket.assigned_to_id"
                                 type="button"
                                 class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
                                 @click="assumeTicket"
                             >
                                 <UserCheck class="size-3.5" />
                                 {{ t('admin.whatsapp.assume') }}
+                            </button>
+                            <button
+                                v-if="selectedTicket.assigned_to_id"
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900"
+                                @click="releaseTicket"
+                            >
+                                <LogOut class="size-3.5" />
+                                {{ t('admin.whatsapp.release') }}
                             </button>
                             <button
                                 type="button"

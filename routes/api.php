@@ -223,6 +223,7 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
         Route::delete('instance', [WhatsappInboxController::class, 'disconnectInstance']);
         Route::get('tickets/{ticket}/messages', [WhatsappInboxController::class, 'messages']);
         Route::post('tickets/{ticket}/assume', [WhatsappInboxController::class, 'assume']);
+        Route::post('tickets/{ticket}/release', [WhatsappInboxController::class, 'release']);
         Route::post('tickets/{ticket}/forward', [WhatsappInboxController::class, 'forward']);
         Route::post('tickets/{ticket}/messages', [WhatsappInboxController::class, 'sendMessage']);
         Route::post('tickets/{ticket}/close', [WhatsappInboxController::class, 'close']);

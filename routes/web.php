@@ -5,6 +5,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AdminWorkspaceController;
 use App\Http\Controllers\Admin\ClassroomContentController;
 use App\Http\Controllers\Admin\EventContentController;
+use App\Http\Controllers\Admin\EvolutionManagerProxyController;
 use App\Http\Controllers\Admin\EventRegistrationController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\LibraryVerseController;
@@ -478,6 +479,11 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
     Route::get('/dashboard/whatsapp', [WhatsappInboxController::class, 'index'])
         ->middleware('role:leader|media|treasurer|church_leader|system')
         ->name('admin.whatsapp.index');
+
+    Route::any('/manager/evolution/{path?}', EvolutionManagerProxyController::class)
+        ->where('path', '.*')
+        ->middleware('role:system')
+        ->name('admin.evolution.manager');
 
     Route::prefix('dashboard/events/{event}/content')
         ->name('admin.events.content.')

@@ -1922,6 +1922,7 @@
             "unassigned": "Esperando en fila",
             "empty_tickets": "No se encontraron conversaciones.",
             "assume": "Asumir",
+            "release": "Liberar",
             "forward": "Reenviar",
             "close": "Cerrar",
             "reply_placeholder": "Escribe un mensaje...",

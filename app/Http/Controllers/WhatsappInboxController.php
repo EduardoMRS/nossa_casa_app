@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Events\WhatsappInboxUpdated;
 use App\Models\Church;
 use App\Models\User;
 use App\Models\WhatsappInstance;
@@ -28,27 +29,36 @@ class WhatsappInboxController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
-        $churchId = $this->resolveChurchId($request);
-        $instance = WhatsappInstance::query()->where('church_id', $churchId)->first();
+        abort_if(in_array($user?->role, [UserRole::GUEST, UserRole::MEMBER], true), 403);
 
-        if ($instance instanceof WhatsappInstance) {
-            abort_unless($instance->allowsUser($user), 403);
-        } else {
+        $churchId = $this->resolveChurchId($request);
+        $allInstances = WhatsappInstance::query()->where('church_id', $churchId)->orderBy('created_at')->get();
+        $accessibleInstances = $allInstances->filter(fn (WhatsappInstance $inst): bool => $inst->allowsUser($user))->values();
+
+        if ($allInstances->isNotEmpty() && $accessibleInstances->isEmpty()) {
+            abort(403);
+        }
+
+        if ($allInstances->isEmpty()) {
             abort_unless(
                 $this->churchAccess()->canManageChurch($user, $churchId, [UserRole::CHURCH_LEADER]),
                 403,
             );
         }
 
-        $tickets = $instance instanceof WhatsappInstance
+        $accessibleInstanceIds = $accessibleInstances->pluck('id')->all();
+
+        $tickets = $accessibleInstanceIds !== []
             ? WhatsappTicket::query()
-                ->where('whatsapp_instance_id', $instance->id)
-                ->with(['assignedTo:id,first_name,last_name,role'])
+                ->whereIn('whatsapp_instance_id', $accessibleInstanceIds)
+                ->with(['assignedTo:id,first_name,last_name,role', 'instance:id,label,instance_name'])
                 ->orderByDesc('last_message_at')
-                ->limit(100)
+                ->limit(150)
                 ->get()
                 ->map(fn (WhatsappTicket $ticket): array => [
                     'id' => $ticket->id,
+                    'whatsapp_instance_id' => $ticket->whatsapp_instance_id,
+                    'instance_label' => $ticket->instance?->label ?: $ticket->instance?->instance_name,
                     'contact_phone' => $ticket->contact_phone,
                     'contact_name' => $ticket->contact_name ?: $ticket->contact_phone,
                     'assigned_to_id' => $ticket->assigned_to_id,
@@ -64,6 +74,7 @@ class WhatsappInboxController extends Controller
         $agents = Church::query()->findOrFail($churchId)
             ->members()
             ->select(['users.id', 'users.first_name', 'users.last_name', 'users.role'])
+            ->whereNotIn('users.role', [UserRole::GUEST->value, UserRole::MEMBER->value])
             ->orderBy('users.first_name')
             ->get()
             ->map(fn (User $member): array => [
@@ -76,7 +87,8 @@ class WhatsappInboxController extends Controller
         return Inertia::render('Admin/WhatsappInbox', [
             'churchId' => $churchId,
             'canManageInstance' => $this->churchAccess()->canManageChurch($user, $churchId, [UserRole::CHURCH_LEADER]),
-            'instance' => $instance?->toPublicArray(),
+            'instance' => $accessibleInstances->first()?->toPublicArray(),
+            'instances' => $accessibleInstances->map(fn (WhatsappInstance $inst): array => $inst->toPublicArray())->all(),
             'tickets' => $tickets,
             'agents' => $agents,
             'availableRoles' => collect([
@@ -97,16 +109,34 @@ class WhatsappInboxController extends Controller
         );
 
         $validated = $request->validate([
+            'instance_id' => ['nullable', 'string', 'exists:whatsapp_instances,id'],
+            'label' => ['nullable', 'string', 'max:120'],
             'allowed_roles' => ['present', 'array'],
             'allowed_roles.*' => ['string', Rule::in([
                 UserRole::CHURCH_LEADER->value,
                 UserRole::LEADER->value,
                 UserRole::MEDIA->value,
                 UserRole::TREASURER->value,
+                UserRole::SUPERADMIN->value,
+                UserRole::SYSTEM->value,
             ])],
+            'allowed_user_ids' => ['sometimes', 'array'],
+            'allowed_user_ids.*' => ['string', 'exists:users,id'],
         ]);
 
-        $instance = WhatsappInstance::query()->where('church_id', $churchId)->first();
+        $allowedUserIds = [];
+        if (! empty($validated['allowed_user_ids'])) {
+            $allowedUserIds = Church::query()->findOrFail($churchId)
+                ->members()
+                ->whereNotIn('users.role', [UserRole::GUEST->value, UserRole::MEMBER->value])
+                ->whereIn('users.id', $validated['allowed_user_ids'])
+                ->pluck('users.id')
+                ->all();
+        }
+
+        $instance = ! empty($validated['instance_id'])
+            ? WhatsappInstance::query()->where('church_id', $churchId)->findOrFail($validated['instance_id'])
+            : null;
 
         if (! $instance instanceof WhatsappInstance) {
             $church = Church::query()->findOrFail($churchId);
@@ -117,14 +147,18 @@ class WhatsappInboxController extends Controller
             $instance = WhatsappInstance::query()->create([
                 'church_id' => $churchId,
                 'instance_name' => $remote['instance_name'],
+                'label' => $validated['label'] ?? null,
                 'api_token' => $remote['token'],
                 'qr_code' => $remote['qrcode'],
                 'status' => $remote['qrcode'] ? 'connecting' : 'disconnected',
                 'allowed_roles' => $validated['allowed_roles'],
+                'allowed_user_ids' => $allowedUserIds,
             ]);
         } else {
             $instance->update([
+                'label' => $validated['label'] ?? $instance->label,
                 'allowed_roles' => $validated['allowed_roles'],
+                'allowed_user_ids' => $allowedUserIds,
             ]);
         }
 
@@ -196,18 +230,53 @@ class WhatsappInboxController extends Controller
     public function assume(Request $request, WhatsappTicket $ticket): JsonResponse
     {
         $this->authorizeTicket($request, $ticket);
+        $this->ensureExclusiveTicketAccess($request->user(), $ticket);
 
         $ticket->update([
             'assigned_to_id' => $request->user()->id,
             'status' => 'in_progress',
         ]);
 
+        WhatsappInboxUpdated::dispatch($ticket->church_id, $ticket->id, 'assumed');
+
         return response()->json($ticket->refresh()->load('assignedTo:id,first_name,last_name'));
+    }
+
+    public function release(Request $request, WhatsappTicket $ticket): JsonResponse
+    {
+        $this->authorizeTicket($request, $ticket);
+        $user = $request->user();
+
+        if (
+            $ticket->assigned_to_id !== null
+            && $ticket->assigned_to_id !== $user->id
+            && ! in_array($user->role, [UserRole::CHURCH_LEADER, UserRole::SYSTEM], true)
+        ) {
+            abort(409, __('whatsapp.ticket_locked_by_other'));
+        }
+
+        $ticket->update([
+            'assigned_to_id' => null,
+            'status' => 'open',
+        ]);
+
+        WhatsappInboxUpdated::dispatch($ticket->church_id, $ticket->id, 'released');
+
+        return response()->json($ticket->refresh());
     }
 
     public function forward(Request $request, WhatsappTicket $ticket): JsonResponse
     {
         $this->authorizeTicket($request, $ticket);
+        $user = $request->user();
+
+        if (
+            $ticket->assigned_to_id !== null
+            && $ticket->assigned_to_id !== $user->id
+            && ! in_array($user->role, [UserRole::CHURCH_LEADER, UserRole::SYSTEM], true)
+        ) {
+            abort(409, __('whatsapp.ticket_locked_by_other'));
+        }
 
         $validated = $request->validate([
             'target_user_id' => ['nullable', 'string', 'exists:users,id'],
@@ -229,6 +298,7 @@ class WhatsappInboxController extends Controller
         if (! empty($validated['target_user_id'])) {
             $belongsToChurch = Church::query()->findOrFail($ticket->church_id)
                 ->members()
+                ->whereNotIn('users.role', [UserRole::GUEST->value, UserRole::MEMBER->value])
                 ->where('users.id', $validated['target_user_id'])
                 ->exists();
 
@@ -249,11 +319,13 @@ class WhatsappInboxController extends Controller
             WhatsappMessage::query()->create([
                 'whatsapp_ticket_id' => $ticket->id,
                 'direction' => 'internal_note',
-                'sender_id' => $request->user()->id,
+                'sender_id' => $user->id,
                 'body' => $validated['note'],
                 'sent_at' => now(),
             ]);
         }
+
+        WhatsappInboxUpdated::dispatch($ticket->church_id, $ticket->id, 'forwarded');
 
         return response()->json($ticket->refresh()->load('assignedTo:id,first_name,last_name'));
     }
@@ -268,6 +340,11 @@ class WhatsappInboxController extends Controller
         ]);
 
         $isInternal = $request->boolean('is_internal', false);
+
+        if (! $isInternal) {
+            $this->ensureExclusiveTicketAccess($request->user(), $ticket);
+        }
+
         $externalId = null;
 
         if (! $isInternal) {
@@ -296,6 +373,8 @@ class WhatsappInboxController extends Controller
             ]);
         }
 
+        WhatsappInboxUpdated::dispatch($ticket->church_id, $ticket->id, 'message');
+
         return response()->json($message, 201);
     }
 
@@ -307,6 +386,8 @@ class WhatsappInboxController extends Controller
             'status' => 'closed',
             'closed_at' => now(),
         ]);
+
+        WhatsappInboxUpdated::dispatch($ticket->church_id, $ticket->id, 'closed');
 
         return response()->json($ticket->refresh());
     }
@@ -385,9 +466,18 @@ class WhatsappInboxController extends Controller
 
             $ticket->increment('unread_count');
             $ticket->update(['last_message_at' => now()]);
+
+            WhatsappInboxUpdated::dispatch($instance->church_id, $ticket->id, 'inbound');
         }
 
         return response()->json(['ok' => true]);
+    }
+
+    private function ensureExclusiveTicketAccess(User $user, WhatsappTicket $ticket): void
+    {
+        if ($ticket->assigned_to_id !== null && $ticket->assigned_to_id !== $user->id) {
+            abort(409, __('whatsapp.ticket_locked_by_other'));
+        }
     }
 
     private function authorizeTicket(Request $request, WhatsappTicket $ticket): void

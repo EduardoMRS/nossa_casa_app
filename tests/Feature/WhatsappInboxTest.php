@@ -97,3 +97,68 @@ test('webhook receives inbound message and users can assume, reply, and forward 
 
     expect($ticket->messages()->where('direction', 'internal_note')->count())->toBe(1);
 });
+
+test('evolution manager proxy is restricted strictly to system users', function (UserRole $role, bool $allowed) {
+    Http::fake([
+        'http://evolution-go:8080/*' => Http::response('<html>Evolution Manager</html>', 200, ['Content-Type' => 'text/html']),
+    ]);
+
+    $user = User::factory()->create(['role' => $role]);
+    $response = $this->actingAs($user)->get('/manager/evolution');
+
+    if ($allowed) {
+        $response->assertOk()->assertSee('Evolution Manager');
+    } else {
+        $response->assertForbidden();
+    }
+})->with([
+    'system' => [UserRole::SYSTEM, true],
+    'superadmin' => [UserRole::SUPERADMIN, false],
+    'church_leader' => [UserRole::CHURCH_LEADER, false],
+    'media' => [UserRole::MEDIA, false],
+    'member' => [UserRole::MEMBER, false],
+]);
+
+test('only one agent can interact with a locked whatsapp ticket until released', function () {
+    $church = Church::factory()->create();
+    $leaderA = User::factory()->create(['role' => UserRole::LEADER]);
+    $leaderB = User::factory()->create(['role' => UserRole::LEADER]);
+    $church->assignMember($leaderA);
+    $church->assignMember($leaderB);
+
+    $instance = WhatsappInstance::query()->create([
+        'church_id' => $church->id,
+        'instance_name' => 'church-wa-lock',
+        'label' => 'Secretaria',
+        'status' => 'connected',
+        'api_token' => 'inst-token',
+        'allowed_roles' => [UserRole::LEADER->value],
+    ]);
+
+    $ticket = WhatsappTicket::query()->create([
+        'church_id' => $church->id,
+        'whatsapp_instance_id' => $instance->id,
+        'contact_phone' => '5511977776666',
+        'contact_name' => 'Visitante',
+        'status' => 'open',
+    ]);
+
+    $this->actingAs($leaderA)->postJson("/api/whatsapp/tickets/{$ticket->id}/assume")
+        ->assertOk()
+        ->assertJsonPath('assigned_to_id', $leaderA->id);
+
+    // Second agent is blocked from assuming or replying while locked
+    $this->actingAs($leaderB)->postJson("/api/whatsapp/tickets/{$ticket->id}/assume")->assertStatus(409);
+    $this->actingAs($leaderB)->postJson("/api/whatsapp/tickets/{$ticket->id}/messages", [
+        'body' => 'Tentativa concorrente',
+    ])->assertStatus(409);
+
+    // Agent A releases the ticket, allowing Agent B to assume
+    $this->actingAs($leaderA)->postJson("/api/whatsapp/tickets/{$ticket->id}/release")
+        ->assertOk()
+        ->assertJsonPath('assigned_to_id', null);
+
+    $this->actingAs($leaderB)->postJson("/api/whatsapp/tickets/{$ticket->id}/assume")
+        ->assertOk()
+        ->assertJsonPath('assigned_to_id', $leaderB->id);
+});

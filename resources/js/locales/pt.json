@@ -1917,6 +1917,7 @@
             "unassigned": "Aguardando na fila",
             "empty_tickets": "Nenhuma conversa encontrada.",
             "assume": "Assumir",
+            "release": "Deixar conversa",
             "forward": "Encaminhar",
             "close": "Encerrar",
             "reply_placeholder": "Digite uma mensagem...",

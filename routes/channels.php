@@ -29,3 +29,15 @@ Broadcast::channel('chat.conversation.{conversationId}', function (User $user, s
 
     return $conversation !== null && app(ChatAccess::class)->canView($user, $conversation);
 }, ['guards' => ['sanctum']]);
+
+Broadcast::channel('whatsapp.church.{churchId}', function (User $user, string $churchId): bool {
+    if ($user->role === UserRole::SYSTEM) {
+        return true;
+    }
+
+    if (in_array($user->role, [UserRole::GUEST, UserRole::MEMBER], true)) {
+        return false;
+    }
+
+    return $user->churches()->where('churches.id', $churchId)->exists();
+}, ['guards' => ['sanctum']]);
