@@ -1,7 +1,7 @@
 services:
   app:
-    ports:
-      - "127.0.0.1:${VITE_APP_PORT:-5173}:5173"
+    expose:
+      - "5173"
     build:
       context: .
       dockerfile: ./docker/Dockerfile
@@ -230,13 +230,13 @@ services:
       context: .
       dockerfile: ./docker/mediamtx/Dockerfile
     expose:
+      - "9997"
       - "8554"
       - "8889"
       - "8189/udp"
     ports:
-      - "${MEDIA_API_BIND_IP:-127.0.0.1}:${MEDIAMTX_API_PORT:-9997}:9997"
       - "${MEDIAMTX_RTMP_PORT:-1935}:1935"
-      - "${MEDIAMTX_WEBRTC_UDP_PORT:-8189}:8189/udp"
+      - "${MEDIAMTX_RTSP_PORT:-8554}:8554"
     volumes:
       - mediarecordings:/recordings
       - ./docker/mediamtx:/config
@@ -296,8 +296,7 @@ services:
     command: server /data --console-address ":9001"
     expose:
       - "9000"
-    ports:
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
