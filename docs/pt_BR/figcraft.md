@@ -2,6 +2,14 @@
 
 Este projeto utiliza o **FigCraft** (`.figcraft`) e o `figcraft-cli` para versionar mocks de interface, wireframes e protótipos de telas junto com o código-fonte.
 
+## Fluxo Design-First (aprovação antes do código)
+
+Toda atualização de layout ou criação de nova tela segue o fluxo **design-first**:
+
+1. Atualize primeiro o arquivo [`docs/design/nossa-casa-ui.figcraft`](../design/nossa-casa-ui.figcraft) com a tela completa (incluindo menus reais da sidebar/portal e componentes).
+2. Abra no FigCraft para revisão e aprovação visual antes de alterar o código Vue/Tailwind.
+3. Mantenha o arquivo `docs/design/nossa-casa-ui.figcraft` versionado no Git junto com o código.
+
 ## Arquivo de design
 
 - Arquivo principal versionado: [`docs/design/nossa-casa-ui.figcraft`](../design/nossa-casa-ui.figcraft)

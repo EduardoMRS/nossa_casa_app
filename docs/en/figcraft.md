@@ -2,6 +2,14 @@
 
 This project uses **FigCraft** (`.figcraft`) and `figcraft-cli` to version UI mocks, wireframes, and screen prototypes alongside the codebase.
 
+## Design-first workflow
+
+Every visual layout change or new screen follows a **design-first** process:
+
+1. Update [`docs/design/nossa-casa-ui.figcraft`](../design/nossa-casa-ui.figcraft) first, including the real sidebar/public menus and screen elements.
+2. Review and approve the layout in FigCraft before editing Vue/Tailwind code.
+3. Keep `docs/design/nossa-casa-ui.figcraft` versioned in Git together with the implementation.
+
 ## Design file
 
 - Main design file: [`docs/design/nossa-casa-ui.figcraft`](../design/nossa-casa-ui.figcraft)
