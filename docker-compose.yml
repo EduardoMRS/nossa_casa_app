@@ -1,7 +1,5 @@
 services:
   app:
-    expose:
-      - "5173"
     build:
       context: .
       dockerfile: ./docker/Dockerfile
@@ -15,8 +13,6 @@ services:
       - frameworkcache:/var/www/storage/framework
       - bootstrapcache:/var/www/bootstrap/cache
       - mediarecordings:/recordings
-    expose:
-      - "5173"
     environment:
       DB_CONNECTION: mysql
       DB_HOST: db
