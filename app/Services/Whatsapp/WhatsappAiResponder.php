@@ -42,7 +42,7 @@ class WhatsappAiResponder
                     'provider' => $name,
                     'url' => $url,
                     'token' => $token,
-                    'model' => (string) ($models[0] ?? 'gpt-4o-mini'),
+                    'model' => (string) ($models[0] ?? 'auto'),
                 ];
             }
         }

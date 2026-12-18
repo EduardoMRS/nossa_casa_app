@@ -146,8 +146,8 @@ return [
             'list_models' => env('IA_COMPATIBLE_MODELS_URL'),
             'models' => array_values(array_filter(array_map(
                 'trim',
-                explode(',', (string) env('IA_COMPATIBLE_MODEL', '')),
-            ))),
+                explode(',', (string) env('IA_COMPATIBLE_MODEL', 'auto')),
+            ))) ?: ['auto'],
         ],
     ],
 
