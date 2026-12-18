@@ -1928,6 +1928,10 @@
             "forward_role": "Ou cargo/setor de destino",
             "forward_note": "Nota interna de transferência",
             "allowed_roles": "Cargos com permissão para acessar esta central",
+            "human_requested": "Humano solicitado",
+            "ai_enabled": "Ativar atendimento inicial por IA neste número",
+            "ai_guide": "Guia personalizado da IA para este número",
+            "ai_guide_placeholder": "Adicione instruções ou perguntas frequentes específicas para este número...",
             "filters": {
                 "all": "Todas",
                 "open": "Aguardando",

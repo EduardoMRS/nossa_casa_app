@@ -140,6 +140,15 @@ return [
                 'gemini-3-flash-preview',
             ],
         ],
+        'openai_compatible' => [
+            'token' => env('IA_COMPATIBLE_TOKEN'),
+            'url' => env('IA_COMPATIBLE_URL'),
+            'list_models' => env('IA_COMPATIBLE_MODELS_URL'),
+            'models' => array_values(array_filter(array_map(
+                'trim',
+                explode(',', (string) env('IA_COMPATIBLE_MODEL', '')),
+            ))),
+        ],
     ],
 
 ];

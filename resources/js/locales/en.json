@@ -1917,6 +1917,10 @@
             "forward_role": "Or target role/department",
             "forward_note": "Internal handoff note",
             "allowed_roles": "Roles allowed to access this WhatsApp inbox",
+            "human_requested": "Human requested",
+            "ai_enabled": "Enable initial AI auto-reply for this number",
+            "ai_guide": "Custom AI guide for this number",
+            "ai_guide_placeholder": "Add specific instructions or FAQs for this WhatsApp number...",
             "filters": {
                 "all": "All",
                 "open": "Waiting",

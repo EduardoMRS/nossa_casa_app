@@ -1933,6 +1933,10 @@
             "forward_role": "O rol/departamento de destino",
             "forward_note": "Nota interna de transferencia",
             "allowed_roles": "Roles permitidos para acceder a esta central",
+            "human_requested": "Humano solicitado",
+            "ai_enabled": "Activar atención inicial por IA en este número",
+            "ai_guide": "Guía personalizada de IA para este número",
+            "ai_guide_placeholder": "Agrega instrucciones o preguntas frecuentes específicas para este número...",
             "filters": {
                 "all": "Todas",
                 "open": "En espera",

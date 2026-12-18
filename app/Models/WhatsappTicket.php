@@ -21,6 +21,8 @@ class WhatsappTicket extends Model
         'assigned_to_id',
         'department_role',
         'status',
+        'ai_paused',
+        'human_requested',
         'unread_count',
         'last_message_at',
         'closed_at',
@@ -28,12 +30,16 @@ class WhatsappTicket extends Model
 
     protected $attributes = [
         'status' => 'open',
+        'ai_paused' => false,
+        'human_requested' => false,
         'unread_count' => 0,
     ];
 
     protected function casts(): array
     {
         return [
+            'ai_paused' => 'boolean',
+            'human_requested' => 'boolean',
             'unread_count' => 'integer',
             'last_message_at' => 'datetime',
             'closed_at' => 'datetime',

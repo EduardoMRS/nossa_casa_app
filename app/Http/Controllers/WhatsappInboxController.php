@@ -10,6 +10,7 @@ use App\Models\WhatsappInstance;
 use App\Models\WhatsappMessage;
 use App\Models\WhatsappTicket;
 use App\Services\Whatsapp\EvolutionGoClient;
+use App\Services\Whatsapp\WhatsappAiResponder;
 use App\Support\ChurchDomainContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,7 @@ class WhatsappInboxController extends Controller
     public function __construct(
         private readonly ChurchDomainContext $domainContext,
         private readonly EvolutionGoClient $evolution,
+        private readonly WhatsappAiResponder $aiResponder,
     ) {}
 
     public function index(Request $request): Response
@@ -65,6 +67,8 @@ class WhatsappInboxController extends Controller
                     'assigned_to_name' => $ticket->assignedTo?->name,
                     'department_role' => $ticket->department_role,
                     'status' => $ticket->status,
+                    'ai_paused' => (bool) $ticket->ai_paused,
+                    'human_requested' => (bool) $ticket->human_requested,
                     'unread_count' => $ticket->unread_count,
                     'last_message_at' => $ticket->last_message_at?->toIso8601String(),
                 ])
@@ -122,6 +126,8 @@ class WhatsappInboxController extends Controller
             ])],
             'allowed_user_ids' => ['sometimes', 'array'],
             'allowed_user_ids.*' => ['string', 'exists:users,id'],
+            'ai_enabled' => ['sometimes', 'boolean'],
+            'ai_guide' => ['nullable', 'string', 'max:4000'],
         ]);
 
         $allowedUserIds = [];
@@ -153,12 +159,16 @@ class WhatsappInboxController extends Controller
                 'status' => $remote['qrcode'] ? 'connecting' : 'disconnected',
                 'allowed_roles' => $validated['allowed_roles'],
                 'allowed_user_ids' => $allowedUserIds,
+                'ai_enabled' => $request->boolean('ai_enabled', false),
+                'ai_guide' => $validated['ai_guide'] ?? null,
             ]);
         } else {
             $instance->update([
                 'label' => $validated['label'] ?? $instance->label,
                 'allowed_roles' => $validated['allowed_roles'],
                 'allowed_user_ids' => $allowedUserIds,
+                'ai_enabled' => $request->has('ai_enabled') ? $request->boolean('ai_enabled') : $instance->ai_enabled,
+                'ai_guide' => array_key_exists('ai_guide', $validated) ? $validated['ai_guide'] : $instance->ai_guide,
             ]);
         }
 
@@ -235,6 +245,8 @@ class WhatsappInboxController extends Controller
         $ticket->update([
             'assigned_to_id' => $request->user()->id,
             'status' => 'in_progress',
+            'ai_paused' => true,
+            'human_requested' => false,
         ]);
 
         WhatsappInboxUpdated::dispatch($ticket->church_id, $ticket->id, 'assumed');
@@ -434,6 +446,15 @@ class WhatsappInboxController extends Controller
                 return response()->json(['ok' => true]);
             }
 
+            $messageData = (array) $request->input('data.message', []);
+            $hasMedia = collect([
+                'audioMessage',
+                'imageMessage',
+                'videoMessage',
+                'documentMessage',
+                'stickerMessage',
+            ])->contains(fn (string $key): bool => isset($messageData[$key]));
+
             $body = (string) (
                 $request->input('data.message.conversation')
                 ?: $request->input('data.message.extendedTextMessage.text')
@@ -460,14 +481,29 @@ class WhatsappInboxController extends Controller
                 'whatsapp_ticket_id' => $ticket->id,
                 'external_id' => $request->input('data.key.id'),
                 'direction' => 'inbound',
-                'body' => $body,
+                'body' => $body !== '' ? $body : ($hasMedia ? '[media]' : ''),
+                'media_type' => $hasMedia ? 'media' : null,
                 'sent_at' => now(),
             ]);
 
             $ticket->increment('unread_count');
             $ticket->update(['last_message_at' => now()]);
 
-            WhatsappInboxUpdated::dispatch($instance->church_id, $ticket->id, 'inbound');
+            $humanRequested = $hasMedia || $this->aiResponder->wantsHuman($body);
+
+            if ($humanRequested) {
+                $ticket->update([
+                    'ai_paused' => true,
+                    'human_requested' => true,
+                ]);
+                WhatsappInboxUpdated::dispatch($instance->church_id, $ticket->id, 'human_requested');
+            } else {
+                WhatsappInboxUpdated::dispatch($instance->church_id, $ticket->id, 'inbound');
+
+                if ($instance->ai_enabled && ! $ticket->ai_paused && $ticket->assigned_to_id === null && $body !== '') {
+                    $this->aiResponder->reply($ticket->refresh(), $body);
+                }
+            }
         }
 
         return response()->json(['ok' => true]);

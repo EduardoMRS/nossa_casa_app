@@ -22,6 +22,8 @@ class WhatsappInstance extends Model
         'api_token',
         'allowed_roles',
         'allowed_user_ids',
+        'ai_enabled',
+        'ai_guide',
         'qr_code',
         'last_connected_at',
     ];
@@ -32,6 +34,7 @@ class WhatsappInstance extends Model
 
     protected $attributes = [
         'status' => 'disconnected',
+        'ai_enabled' => false,
     ];
 
     protected function casts(): array
@@ -40,6 +43,7 @@ class WhatsappInstance extends Model
             'api_token' => 'encrypted',
             'allowed_roles' => 'array',
             'allowed_user_ids' => 'array',
+            'ai_enabled' => 'boolean',
             'last_connected_at' => 'datetime',
         ];
     }
@@ -74,7 +78,7 @@ class WhatsappInstance extends Model
     }
 
     /**
-     * @return array{id: string, church_id: string, instance_name: string, label: string|null, phone_number: string|null, status: string, allowed_roles: list<string>, allowed_user_ids: list<string>, qr_code: string|null, last_connected_at: string|null}
+     * @return array{id: string, church_id: string, instance_name: string, label: string|null, phone_number: string|null, status: string, allowed_roles: list<string>, allowed_user_ids: list<string>, ai_enabled: bool, ai_guide: string|null, qr_code: string|null, last_connected_at: string|null}
      */
     public function toPublicArray(): array
     {
@@ -87,6 +91,8 @@ class WhatsappInstance extends Model
             'status' => $this->status,
             'allowed_roles' => array_values($this->allowed_roles ?? []),
             'allowed_user_ids' => array_values($this->allowed_user_ids ?? []),
+            'ai_enabled' => (bool) $this->ai_enabled,
+            'ai_guide' => $this->ai_guide,
             'qr_code' => $this->qr_code,
             'last_connected_at' => $this->last_connected_at?->toIso8601String(),
         ];

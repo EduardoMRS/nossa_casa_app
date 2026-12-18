@@ -23,6 +23,8 @@ type TicketItem = {
     assigned_to_name: string | null;
     department_role: string | null;
     status: string;
+    ai_paused?: boolean;
+    human_requested?: boolean;
     unread_count: number;
     last_message_at: string | null;
 };
@@ -47,6 +49,8 @@ type InstanceItem = {
     phone_number: string | null;
     status: string;
     allowed_roles: string[];
+    ai_enabled?: boolean;
+    ai_guide?: string | null;
     qr_code: string | null;
 };
 
@@ -92,6 +96,8 @@ const settingsOpen = ref(false);
 const allowedRoles = ref<string[]>([
     ...(props.instance?.allowed_roles ?? ['church_leader', 'leader']),
 ]);
+const aiEnabled = ref<boolean>(props.instance?.ai_enabled ?? false);
+const aiGuide = ref<string>(props.instance?.ai_guide ?? '');
 
 const selectedTicket = computed(
     () =>
@@ -183,10 +189,13 @@ const closeTicket = async (): Promise<void> => {
 const saveInstanceRoles = async (): Promise<void> => {
     await axios.post('/api/whatsapp/instance', {
         church_id: props.churchId,
+        instance_id: props.instance?.id ?? null,
         allowed_roles: allowedRoles.value,
+        ai_enabled: aiEnabled.value,
+        ai_guide: aiGuide.value || null,
     });
     settingsOpen.value = false;
-    router.reload({ only: ['instance'] });
+    router.reload({ only: ['instance', 'instances'] });
 };
 </script>
 
@@ -250,6 +259,12 @@ const saveInstanceRoles = async (): Promise<void> => {
                             <p class="truncate text-sm font-bold text-slate-900">
                                 {{ ticket.contact_name }}
                             </p>
+                            <span
+                                v-if="ticket.human_requested"
+                                class="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900"
+                            >
+                                {{ t('admin.whatsapp.human_requested') }}
+                            </span>
                             <p class="truncate text-xs text-slate-500">
                                 {{
                                     ticket.assigned_to_name ||
@@ -478,6 +493,25 @@ const saveInstanceRoles = async (): Promise<void> => {
                             class="rounded border-slate-300"
                         />
                         {{ role }}
+                    </label>
+                </div>
+                <div class="space-y-2 border-t pt-3">
+                    <label class="flex items-center gap-2 text-xs font-bold">
+                        <input
+                            v-model="aiEnabled"
+                            type="checkbox"
+                            class="rounded border-slate-300"
+                        />
+                        {{ t('admin.whatsapp.ai_enabled') }}
+                    </label>
+                    <label class="block text-xs font-bold">
+                        {{ t('admin.whatsapp.ai_guide') }}
+                        <textarea
+                            v-model="aiGuide"
+                            rows="3"
+                            class="mt-1 w-full rounded-lg border-slate-300 text-sm font-normal"
+                            :placeholder="t('admin.whatsapp.ai_guide_placeholder')"
+                        />
                     </label>
                 </div>
                 <div class="flex justify-end gap-2">

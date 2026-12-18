@@ -280,18 +280,14 @@ Pacote de melhorias estruturais de interface, fluxos internos, segmentação de 
       - Acima de 2 GB exige storage próprio (**FTP/SFTP, OneDrive, Google Drive, Supabase, R2, S3 e MinIO**).
 - [x] Testes de feature (`tests/Feature/StorageQuotaAndQuizFormsTest.php`) + frontend (80/80).
 
-## 17. Atendimento inicial por IA no WhatsApp e provedores OpenAI-compatíveis — 📋 planejado
+## 17. Atendimento inicial por IA no WhatsApp e provedores OpenAI-compatíveis — ✅ concluído
 
 Automatizar o primeiro contato em cada número de WhatsApp conectado e expandir o provedor de IA para qualquer API compatível com o padrão OpenAI.
 
-- [ ] **Atendimento inicial por IA (por instância WhatsApp)**:
-      - Toggle ativar/desativar por número configurado (**desativado por padrão** ao conectar um novo WhatsApp).
-      - Campo de **guia/instruções customizadas** por número, combinado às informações públicas da church (horários, endereço, grupos, eventos, links).
-      - Interrupção automática da IA quando:
-            - Um atendente humano **assumir** a conversa;
-            - O contato pedir para **falar com um humano**;
-            - For recebido **áudio ou mídia** (sinalizando na central que foi solicitado atendimento humano).
-- [ ] **Provedor de IA compatível com OpenAI API**:
-      - Suporte configurável via `.env` a provedores compatíveis (ex.: **FreeLLMApi**, **OpenRouter**, Ollama/LM Studio/outros) ajustando base URL e API key.
-      - Caso nenhum provedor esteja configurado no ambiente, manter o recurso de IA desativado de forma segura.
-- [ ] Testes de feature (handoff humano, detecção de mídia/áudio, toggle por instância, provedores mockados) + Pint.
+- [x] **Atendimento inicial por IA (por instância WhatsApp)**:
+      - Campos `ai_enabled` (desativado por padrão) e `ai_guide` em `whatsapp_instances`, além de `ai_paused` e `human_requested` em `whatsapp_tickets`.
+      - `WhatsappAiResponder` responde com base nas informações públicas da church + guia customizado do número.
+      - Interrupção automática quando um humano assume, quando o contato pede para falar com um humano ou quando envia áudio/mídia (exibindo selo **"Humano solicitado"** na central).
+- [x] **Provedor de IA compatível com OpenAI API**:
+      - Adicionado `openai_compatible` em `config/services.php` (`IA_COMPATIBLE_URL`, `IA_COMPATIBLE_TOKEN`, `IA_COMPATIBLE_MODEL`, `IA_COMPATIBLE_MODELS_URL`), compatível com FreeLLMApi, OpenRouter, Ollama e similares; fica desativado quando nenhum provedor está configurado.
+- [x] Testes de feature (`tests/Feature/WhatsappAiResponderTest.php`).
