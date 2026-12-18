@@ -41,6 +41,9 @@ services:
       MINIO_URL: ${MINIO_URL:-http://localhost:9000/nossa-casa}
       MINIO_TEMPORARY_URL: ${MINIO_TEMPORARY_URL:-http://localhost:9000}
       MINIO_ENDPOINT: http://minio:9000
+      EVOLUTION_GO_URL: ${EVOLUTION_GO_URL:-http://evolution-go:8080}
+      EVOLUTION_GO_API_KEY: ${EVOLUTION_GO_API_KEY:-change-me-evolution-api-key}
+      EVOLUTION_GO_WEBHOOK_SECRET: ${EVOLUTION_GO_WEBHOOK_SECRET:-}
     networks:
       - laravel_network
     healthcheck:
@@ -309,6 +312,26 @@ services:
       retries: 30
       start_period: 5s
 
+  evolution-go:
+    image: evoapicloud/evolution-go:latest
+    expose:
+      - "8080"
+    environment:
+      SERVER_PORT: "8080"
+      CLIENT_NAME: ${EVOLUTION_GO_CLIENT_NAME:-evolution}
+      GLOBAL_API_KEY: ${EVOLUTION_GO_API_KEY:-change-me-evolution-api-key}
+      DATABASE_SAVE_MESSAGES: "false"
+      WADEBUG: ${EVOLUTION_GO_LOG_LEVEL:-INFO}
+      LOGTYPE: console
+      CONNECT_ON_STARTUP: "false"
+      WEBHOOK_FILES: "true"
+    volumes:
+      - evolutiondata:/app/dbdata
+      - evolutionlogs:/app/logs
+    networks:
+      - laravel_network
+    restart: unless-stopped
+
 volumes:
   dbdata:
   phpvendor:
@@ -317,6 +340,8 @@ volumes:
   bootstrapcache:
   mediarecordings:
   miniodata:
+  evolutiondata:
+  evolutionlogs:
 
 networks:
   laravel_network:
