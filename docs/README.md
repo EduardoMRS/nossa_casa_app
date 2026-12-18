@@ -23,6 +23,7 @@ the equivalent pt-BR document with the same structure and content:
 - [Transmissions](en/transmission.md)
 - [Core and storage deployment](en/media-core-deployment.md)
 - [Media-node deployment](en/media-node-deployment.md)
+- [FigCraft CLI (mocks and prototypes)](en/figcraft.md)
 
 ### Portuguese (pt-BR)
 
@@ -36,6 +37,7 @@ topic structure:
 - [Transmissões](pt_BR/transmission.md)
 - [Implantação do core e storage](pt_BR/media-core-deployment.md)
 - [Implantação do media-node](pt_BR/media-node-deployment.md)
+- [FigCraft CLI (mocks e protótipos)](pt_BR/figcraft.md)
 
 ## Documentation conventions
 
