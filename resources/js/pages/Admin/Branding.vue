@@ -18,7 +18,7 @@ import {
     Plus,
     Trash2,
 } from '@lucide/vue';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import BrandingController from '@/actions/App/Http/Controllers/Settings/BrandingController';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import InputError from '@/components/InputError.vue';
@@ -524,6 +524,28 @@ const testStorageConnection = async (): Promise<void> => {
         isTestingStorage.value = false;
     }
 };
+
+const mapEmbedInput = ref(props.branding.map_embed ?? '');
+watch(
+    () => props.branding.map_embed,
+    (value) => {
+        mapEmbedInput.value = value ?? '';
+    },
+);
+
+const isCustomMapEmbed = computed(() => {
+    const val = mapEmbedInput.value.trim().toLowerCase();
+    return val !== '' && !val.includes('openstreetmap.org');
+});
+
+const clearToAutomaticMap = (): void => {
+    mapEmbedInput.value = '';
+};
+
+const previewMapEmbedUrl = computed(() => {
+    const val = mapEmbedInput.value.trim();
+    return val.startsWith('https://') ? val : '';
+});
 </script>
 
 <template>
@@ -608,6 +630,9 @@ const testStorageConnection = async (): Promise<void> => {
                         </option>
                         <option value="en">
                             {{ t('portal.fields.language_en') }}
+                        </option>
+                        <option value="es">
+                            {{ t('portal.fields.language_es') }}
                         </option>
                     </select>
                     <InputError :message="errors.default_locale" />
@@ -1389,15 +1414,25 @@ const testStorageConnection = async (): Promise<void> => {
                     </p>
 
                     <div class="grid gap-2">
-                        <Label for="map_embed">{{
-                            t('admin.branding.map_embed')
-                        }}</Label>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <Label for="map_embed">{{
+                                t('admin.branding.map_embed')
+                            }}</Label>
+                            <button
+                                v-if="isCustomMapEmbed"
+                                type="button"
+                                class="text-xs font-bold text-primary hover:underline"
+                                @click="clearToAutomaticMap"
+                            >
+                                {{ t('admin.branding.use_automatic_map') }}
+                            </button>
+                        </div>
                         <textarea
                             id="map_embed"
+                            v-model="mapEmbedInput"
                             name="map_embed"
                             rows="4"
                             class="rounded-xl border border-input bg-background px-3 py-2 font-mono text-xs text-foreground"
-                            :value="props.branding.map_embed"
                             :placeholder="
                                 t('admin.branding.map_embed_placeholder')
                             "
@@ -1406,6 +1441,17 @@ const testStorageConnection = async (): Promise<void> => {
                             {{ t('admin.branding.map_embed_hint') }}
                         </p>
                         <InputError :message="errors.map_embed" />
+                        <div
+                            v-if="previewMapEmbedUrl"
+                            class="mt-2 overflow-hidden rounded-xl border border-border"
+                        >
+                            <iframe
+                                :src="previewMapEmbedUrl"
+                                class="h-52 w-full border-0"
+                                loading="lazy"
+                                referrerpolicy="no-referrer-when-downgrade"
+                            />
+                        </div>
                     </div>
                     <a
                         v-if="props.registrationProof"
@@ -2998,6 +3044,24 @@ const testStorageConnection = async (): Promise<void> => {
                         </div>
                     </div>
                 </section>
+
+                <div
+                    v-if="Object.keys(errors).length > 0"
+                    class="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+                    role="alert"
+                >
+                    <p class="font-bold">
+                        {{ t('admin.branding.validation_errors_summary') }}
+                    </p>
+                    <ul class="mt-2 list-disc space-y-1 pl-5 text-xs">
+                        <li
+                            v-for="(message, field) in errors"
+                            :key="field"
+                        >
+                            <strong>{{ field }}:</strong> {{ message }}
+                        </li>
+                    </ul>
+                </div>
 
                 <div class="flex items-center gap-4 pt-2">
                     <Button :disabled="processing">{{

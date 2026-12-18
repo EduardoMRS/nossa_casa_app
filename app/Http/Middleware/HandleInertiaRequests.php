@@ -139,13 +139,20 @@ class HandleInertiaRequests extends Middleware
             $branding['latitude'] = $addressModel?->latitude ?? $branding['latitude'];
             $branding['longitude'] = $addressModel?->longitude ?? $branding['longitude'];
 
-            if (blank($branding['map_embed']) && is_numeric($branding['latitude']) && is_numeric($branding['longitude'])) {
-                $delta = 0.01;
-                $branding['map_embed'] = 'https://www.openstreetmap.org/export/embed.html?'.http_build_query([
-                    'bbox' => implode(',', [(float) $branding['longitude'] - $delta, (float) $branding['latitude'] - $delta, (float) $branding['longitude'] + $delta, (float) $branding['latitude'] + $delta]),
-                    'layer' => 'mapnik',
-                    'marker' => $branding['latitude'].','.$branding['longitude'],
-                ]);
+            if (blank($branding['map_embed'])) {
+                if (is_numeric($branding['latitude']) && is_numeric($branding['longitude'])) {
+                    $delta = 0.01;
+                    $branding['map_embed'] = 'https://www.openstreetmap.org/export/embed.html?'.http_build_query([
+                        'bbox' => implode(',', [(float) $branding['longitude'] - $delta, (float) $branding['latitude'] - $delta, (float) $branding['longitude'] + $delta, (float) $branding['latitude'] + $delta]),
+                        'layer' => 'mapnik',
+                        'marker' => $branding['latitude'].','.$branding['longitude'],
+                    ]);
+                } elseif (filled($branding['address'])) {
+                    $branding['map_embed'] = 'https://maps.google.com/maps?'.http_build_query([
+                        'q' => (string) $branding['address'],
+                        'output' => 'embed',
+                    ]);
+                }
             }
         }
 

@@ -233,13 +233,21 @@ class BrandingController extends Controller
         );
 
         $coordinates = ['latitude' => null, 'longitude' => null];
+        $addressString = '';
 
         if (collect($addressData)->contains(fn (mixed $value): bool => filled($value))) {
-            if (blank($addressData['latitude'] ?? null) || blank($addressData['longitude'] ?? null)) {
-                $addressData = array_merge($addressData, $this->addressGeocoder->coordinates($addressData) ?? []);
+            $existingAddress = $church->address()->first();
+            $addressChanged = $existingAddress === null || collect(['country', 'state', 'city', 'neighborhood', 'street', 'number', 'zipcode'])
+                ->contains(fn (string $field): bool => (string) ($existingAddress->{$field} ?? '') !== (string) ($addressData[$field] ?? ''));
+
+            if ((blank($addressData['latitude'] ?? null) || blank($addressData['longitude'] ?? null)) || ($addressChanged && (float) ($addressData['latitude'] ?? 0) === (float) ($existingAddress?->latitude ?? 0) && (float) ($addressData['longitude'] ?? 0) === (float) ($existingAddress?->longitude ?? 0))) {
+                $geocoded = $this->addressGeocoder->coordinates($addressData);
+                if ($geocoded !== null) {
+                    $addressData = array_merge($addressData, $geocoded);
+                }
             }
 
-            $addressModel = $church->address()->first() ?? $church->address()->make();
+            $addressModel = $existingAddress ?? $church->address()->make();
             $addressModel->fill($addressData);
             $addressModel->save();
 
@@ -247,25 +255,30 @@ class BrandingController extends Controller
                 'latitude' => $addressModel->latitude,
                 'longitude' => $addressModel->longitude,
             ];
+            $addressString = $addressModel->to_string;
         } else {
             $church->address()->delete();
         }
 
-        // Map embed resolution: a custom provider embed (e.g. Google Maps)
-        // supplied by the user is always kept. Otherwise the embed is generated
-        // from the address coordinates (OpenStreetMap) so it reflects the saved
-        // location, and is cleared when there is no location.
+        // Map embed resolution:
+        // - If user submitted a custom embed (e.g. Google Maps), use it.
+        // - If user explicitly cleared the field (empty string) or no custom embed exists,
+        //   generate the automatic free embed (OSM from coordinates, or free address query embed).
         $existingEmbed = (string) ($currentBranding['map_embed'] ?? '');
+        $mapEmbedSubmitted = $request->exists('map_embed');
 
-        if ($submittedMapEmbed !== '' && ! $this->isOpenStreetMapEmbed($submittedMapEmbed)) {
+        if ($submittedMapEmbed !== '') {
             $options['branding']['map_embed'] = $submittedMapEmbed;
-        } elseif ($existingEmbed !== '' && ! $this->isOpenStreetMapEmbed($existingEmbed)) {
+        } elseif (! $mapEmbedSubmitted && $existingEmbed !== '' && ! $this->isOpenStreetMapEmbed($existingEmbed)) {
             $options['branding']['map_embed'] = $existingEmbed;
         } else {
-            $options['branding']['map_embed'] = $this->buildOpenStreetMapEmbed(
+            $osmEmbed = $this->buildOpenStreetMapEmbed(
                 $coordinates['latitude'],
                 $coordinates['longitude'],
             );
+            $options['branding']['map_embed'] = $osmEmbed !== ''
+                ? $osmEmbed
+                : $this->buildFreeQueryMapEmbed($addressString);
         }
 
         $church->update(['domain' => $domain]);
@@ -485,6 +498,18 @@ class BrandingController extends Controller
         ]);
     }
 
+    private function buildFreeQueryMapEmbed(string $addressString): string
+    {
+        if (trim($addressString) === '') {
+            return '';
+        }
+
+        return 'https://maps.google.com/maps?'.http_build_query([
+            'q' => $addressString,
+            'output' => 'embed',
+        ]);
+    }
+
     private function sanitizeMapEmbed(?string $mapEmbed): string
     {
         if (! $mapEmbed) {
@@ -509,6 +534,27 @@ class BrandingController extends Controller
             throw ValidationException::withMessages([
                 'map_embed' => __('church.map_embed_secure_required'),
             ]);
+        }
+
+        // Normalize standard Google Maps share URLs into embeddable URLs when needed.
+        if (($host === 'google.com' || str_ends_with($host, '.google.com')) && ! str_contains($mapUrl, '/embed') && ! str_contains($mapUrl, 'output=embed')) {
+            $path = (string) parse_url($mapUrl, PHP_URL_PATH);
+            $query = (string) parse_url($mapUrl, PHP_URL_QUERY);
+            parse_str($query, $queryParams);
+
+            if (filled($queryParams['q'] ?? null)) {
+                return 'https://maps.google.com/maps?'.http_build_query([
+                    'q' => (string) $queryParams['q'],
+                    'output' => 'embed',
+                ]);
+            }
+
+            if (preg_match('#/maps/place/([^/]+)#', $path, $placeMatch)) {
+                return 'https://maps.google.com/maps?'.http_build_query([
+                    'q' => urldecode(str_replace('+', ' ', $placeMatch[1])),
+                    'output' => 'embed',
+                ]);
+            }
         }
 
         return $mapUrl;

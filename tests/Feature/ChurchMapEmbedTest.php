@@ -29,3 +29,17 @@ test('OpenStreetMap embeds are detected and other providers are not', function (
     expect(invokeBrandingMethod('isOpenStreetMapEmbed', ['https://www.openstreetmap.org/export/embed.html?bbox=1,2,3,4']))->toBeTrue()
         ->and(invokeBrandingMethod('isOpenStreetMapEmbed', ['https://www.google.com/maps/embed?pb=xyz']))->toBeFalse();
 });
+
+test('free query map embed is built from an address string', function (): void {
+    $embed = invokeBrandingMethod('buildFreeQueryMapEmbed', ['Av. Paulista, 1000, São Paulo, SP']);
+
+    expect($embed)->toContain('https://maps.google.com/maps?')
+        ->and($embed)->toContain('output=embed');
+});
+
+test('standard google maps place URLs are normalized to embed URLs', function (): void {
+    $normalized = invokeBrandingMethod('sanitizeMapEmbed', ['https://www.google.com/maps/place/Av+Paulista,+Sao+Paulo']);
+
+    expect($normalized)->toContain('https://maps.google.com/maps?')
+        ->and($normalized)->toContain('output=embed');
+});
