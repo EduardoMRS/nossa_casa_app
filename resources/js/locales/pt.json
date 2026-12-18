@@ -2340,5 +2340,15 @@
         "my_conversations": "Minhas conversas",
         "select_conversation": "Selecione uma conversa",
         "no_conversations": "Você ainda não tem conversas."
+    },
+    "media_editor": {
+        "edit": "Recortar / Girar",
+        "title": "Editar imagem",
+        "description": "Recorte, dê zoom ou gire a foto antes de enviar. A transparência (PNG/WebP) é preservada.",
+        "free": "Livre",
+        "zoom": "Zoom",
+        "pan_x": "Posição horizontal",
+        "pan_y": "Posição vertical",
+        "apply": "Aplicar alterações"
     }
 }

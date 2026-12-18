@@ -5,6 +5,7 @@ namespace App\Actions\Media;
 use App\Enums\CategoryType;
 use App\Enums\MediaStatus;
 use App\Enums\RecordingStatus;
+use App\Jobs\OptimizeMediaJob;
 use App\Models\Category;
 use App\Models\Media;
 use App\Models\Recording;
@@ -41,6 +42,7 @@ class FinalizeRecording
                 ]);
 
                 $media->categories()->syncWithoutDetaching([$category->id]);
+                OptimizeMediaJob::dispatch($media->id)->afterCommit();
             }
 
             $recording->update([

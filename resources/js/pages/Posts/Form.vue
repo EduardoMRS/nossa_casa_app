@@ -4,6 +4,7 @@ import { ArrowLeft, Save } from '@lucide/vue';
 import { computed, watch } from 'vue';
 import { store, update } from '@/actions/App/Http/Controllers/PostController';
 import CategorySelector from '@/components/CategorySelector.vue';
+import ImageCropRotateEditor from '@/components/ImageCropRotateEditor.vue';
 import MarkdownWysiwyg from '@/components/MarkdownWysiwyg.vue';
 import { useI18n } from '@/lib/i18n';
 import { index } from '@/routes/posts';
@@ -340,6 +341,11 @@ const submit = () => {
                                 })
                             }}
                         </p>
+                        <ImageCropRotateEditor
+                            v-if="form.images.length"
+                            v-model="form.images"
+                            multiple
+                        />
                         <label
                             v-if="form.images.length"
                             class="flex items-center gap-2 pt-1 text-xs font-bold text-foreground"

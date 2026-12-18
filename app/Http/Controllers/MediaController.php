@@ -7,6 +7,7 @@ use App\Enums\MediaStatus;
 use App\Http\Requests\Media\StoreMediaRequest;
 use App\Http\Requests\Media\UpdateMediaRequest;
 use App\Http\Requests\Media\UpdateMediaStatusRequest;
+use App\Jobs\OptimizeMediaJob;
 use App\Models\Church;
 use App\Models\Media;
 use App\Support\ChurchDomainContext;
@@ -84,6 +85,7 @@ class MediaController extends Controller
             'disk' => $diskName,
         ]);
         $media->categories()->sync($this->syncChurchCategories($request, CategoryType::MEDIA->value, $church->id));
+        OptimizeMediaJob::dispatch($media->id);
 
         if ($request->header('X-Inertia')) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('common.notifications.media_submitted')]);

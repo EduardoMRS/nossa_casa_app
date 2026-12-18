@@ -2329,5 +2329,15 @@
         "my_conversations": "My conversations",
         "select_conversation": "Select a conversation",
         "no_conversations": "You have no conversations yet."
+    },
+    "media_editor": {
+        "edit": "Crop / Rotate",
+        "title": "Edit image",
+        "description": "Crop, zoom, or rotate the photo before uploading. Transparency (PNG/WebP) is preserved.",
+        "free": "Free",
+        "zoom": "Zoom",
+        "pan_x": "Horizontal position",
+        "pan_y": "Vertical position",
+        "apply": "Apply changes"
     }
 }

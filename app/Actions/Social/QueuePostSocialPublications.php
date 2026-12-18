@@ -7,6 +7,7 @@ use App\Enums\MediaStatus;
 use App\Enums\SocialPlatform;
 use App\Enums\SocialPostStatus;
 use App\Enums\UserRole;
+use App\Jobs\OptimizeMediaJob;
 use App\Jobs\PublishPostToMetaJob;
 use App\Models\Category;
 use App\Models\Church;
@@ -69,6 +70,7 @@ class QueuePostSocialPublications
                 ]);
 
                 $attachedMediaIds[] = $media->id;
+                OptimizeMediaJob::dispatch($media->id);
             }
 
             if ($attachedMediaIds !== []) {
