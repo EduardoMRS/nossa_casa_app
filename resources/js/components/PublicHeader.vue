@@ -167,23 +167,30 @@ const allNavCatalog = computed(() => ({
     },
 }));
 
+const hasPaymentMethod = computed(
+    () => Boolean((page.props.churchContext as { hasPaymentMethod?: boolean } | undefined)?.hasPaymentMethod),
+);
+
 const navItems = computed(() => {
     const catalog = allNavCatalog.value;
     const configuredMenu = portal.value?.header_menu;
 
+    const isAllowed = (key: string): boolean => {
+        if (key === 'network' && !hasNetworkConnections.value) {
+            return false;
+        }
+        if (key === 'groups' && !user.value) {
+            return false;
+        }
+        if (key === 'give' && !hasPaymentMethod.value) {
+            return false;
+        }
+        return key in catalog;
+    };
+
     if (Array.isArray(configuredMenu) && configuredMenu.length > 0) {
         return configuredMenu
-            .filter((item) => {
-                if (!item.enabled) {
-                    return false;
-                }
-
-                if (item.key === 'network' && !hasNetworkConnections.value) {
-                    return false;
-                }
-
-                return item.key in catalog;
-            })
+            .filter((item) => item.enabled && isAllowed(item.key))
             .map((item) => catalog[item.key as keyof typeof catalog]);
     }
 
@@ -192,8 +199,10 @@ const navItems = computed(() => {
         ...(hasNetworkConnections.value ? [catalog.network] : []),
         catalog.posts,
         catalog.events,
+        ...(user.value ? [catalog.groups] : []),
         catalog.gallery,
         catalog.library,
+        ...(hasPaymentMethod.value ? [catalog.give] : []),
     ];
 });
 const desktopNavItems = computed(() =>

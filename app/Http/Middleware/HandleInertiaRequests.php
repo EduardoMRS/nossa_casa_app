@@ -181,6 +181,13 @@ class HandleInertiaRequests extends Middleware
             ],
             'churchContext' => [
                 'isMainDomain' => $domainContext->isMainDomain(),
+                'hasPaymentMethod' => $currentChurch
+                    ? \App\Models\TreasurySetting::query()
+                        ->where('church_id', $currentChurch->id)
+                        ->where('accepts_contributions', true)
+                        ->get()
+                        ->contains(fn ($ts): bool => filled($ts->pix_key) || filled($ts->bank_account))
+                    : false,
                 'church' => $currentChurch ? [
                     'id' => $currentChurch->id,
                     'name' => $currentChurch->name,

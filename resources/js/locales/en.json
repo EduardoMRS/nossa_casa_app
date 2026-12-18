@@ -167,7 +167,8 @@
         "upload": "Upload",
         "delete": "Delete",
         "accept": "Accept",
-        "reject": "Reject"
+        "reject": "Reject",
+        "send": "Send"
     },
     "share": {
         "button": "Share",
@@ -991,7 +992,14 @@
                 "processing": "Maintenance mode active...",
                 "error": "The backup operation could not be completed."
             },
-            "stats": ["Users", "Events", "Posts", "Comments", "Media", "Forms"]
+            "stats": [
+                "Users",
+                "Events",
+                "Posts",
+                "Comments",
+                "Media",
+                "Forms"
+            ]
         },
         "live_streams": {
             "title": "Live stream control",
@@ -1091,7 +1099,10 @@
             "anonymous": "Anonymous request",
             "mine": "My request",
             "send_anonymously": "Send anonymously",
-            "stats": ["Requests sent", "Church requests"]
+            "stats": [
+                "Requests sent",
+                "Church requests"
+            ]
         },
         "wall": {
             "title": "Moderate wall",
@@ -1141,7 +1152,11 @@
             "no_community": "No community",
             "members": "{count} members",
             "empty_networks": "No links registered.",
-            "stats": ["Churches", "Communities", "Headquarters/branch links"],
+            "stats": [
+                "Churches",
+                "Communities",
+                "Headquarters/branch links"
+            ],
             "status": {
                 "active": "Active",
                 "inactive": "Inactive",
@@ -1163,7 +1178,11 @@
             "reset_password": "Send password reset",
             "protected": "Protected account",
             "delete_confirm": "Delete user \"{name}\"?",
-            "stats": ["Total users", "Administrators", "Members"]
+            "stats": [
+                "Total users",
+                "Administrators",
+                "Members"
+            ]
         },
         "media": {
             "title": "Moderate gallery",
@@ -1195,8 +1214,16 @@
             "approve": "Approve",
             "reject": "Reject",
             "empty": "No media registered yet.",
-            "actions": ["Open public gallery", "Go to dashboard"],
-            "stats": ["Media submitted", "Pending", "Approved", "Rejected"],
+            "actions": [
+                "Open public gallery",
+                "Go to dashboard"
+            ],
+            "stats": [
+                "Media submitted",
+                "Pending",
+                "Approved",
+                "Rejected"
+            ],
             "status": {
                 "pending": "Pending",
                 "approved": "Approved",
@@ -1322,7 +1349,11 @@
                     "Published posts",
                     "Published events"
                 ],
-                "actions": ["Manage posts", "Open events", "Church settings"]
+                "actions": [
+                    "Manage posts",
+                    "Open events",
+                    "Church settings"
+                ]
             },
             "library": {
                 "title": "Library and verse",
@@ -1333,7 +1364,10 @@
                     "Registered verses",
                     "Content categories"
                 ],
-                "actions": ["Open public home", "Review highlights"]
+                "actions": [
+                    "Open public home",
+                    "Review highlights"
+                ]
             },
             "prayer_requests": {
                 "title": "Intercession requests",
@@ -1344,7 +1378,10 @@
                     "Anonymous requests",
                     "Identified requests"
                 ],
-                "actions": ["Open my prayers", "Go to dashboard"]
+                "actions": [
+                    "Open my prayers",
+                    "Go to dashboard"
+                ]
             }
         },
         "church_network": {
@@ -1403,6 +1440,89 @@
             "total": "Total",
             "count": "Records",
             "export": "Export CSV"
+        },
+        "social": {
+            "title": "Instagram & Facebook",
+            "description": "Connect your church's Facebook Page and Instagram Professional account to publish and track posts.",
+            "select_church": "Select church",
+            "connect_meta": "Connect Meta (Facebook / Instagram)",
+            "meta_not_configured": "Meta integration (META_APP_ID / META_APP_SECRET) is not configured in this environment.",
+            "select_page_title": "Select the Facebook Page to link",
+            "confirm_page": "Link selected page",
+            "disconnect": "Disconnect",
+            "disconnect_confirm": "Disconnect \"{name}\"?",
+            "no_accounts": "No Facebook or Instagram accounts connected yet.",
+            "publications_title": "Social media publications",
+            "no_publications": "No social media publications recorded yet.",
+            "view_post": "View post",
+            "retry": "Retry",
+            "sync_metrics": "Refresh metrics",
+            "delete_publication_confirm": "Remove publication \"{title}\"?",
+            "metrics_summary": "{likes} likes · {comments} comments · {shares} shares",
+            "platforms": {
+                "facebook": "Facebook",
+                "instagram": "Instagram"
+            },
+            "status": {
+                "pending": "Pending",
+                "scheduled": "Scheduled",
+                "published": "Published",
+                "failed": "Failed"
+            }
+        },
+        "kids_checkin": {
+            "title": "Kids Check-in",
+            "description": "Manage children check-in, authorized pickup guardians, and facial recognition verification.",
+            "start_camera": "Start camera",
+            "register_child": "Register child",
+            "new_checkin": "New check-in",
+            "child": "Child",
+            "pickup_guardian": "Authorized pickup guardian",
+            "room": "Room / Class",
+            "confirm_checkin": "Confirm check-in",
+            "checkin_error": "Could not complete check-in.",
+            "active_title": "Active check-ins",
+            "checkout": "Check-out",
+            "empty_active": "No children currently checked in.",
+            "child_name": "Child name",
+            "allergies": "Allergies / medical notes",
+            "guardian_name": "Guardian name",
+            "guardian_phone": "Guardian phone",
+            "guardian_relationship": "Relationship"
+        },
+        "whatsapp": {
+            "title": "WhatsApp Support Desk",
+            "description": "Shared multi-role WhatsApp inbox powered by Evolution Go.",
+            "instance_settings": "WhatsApp & Roles",
+            "unassigned": "Waiting in queue",
+            "empty_tickets": "No conversations found.",
+            "assume": "Assume",
+            "release": "Release",
+            "forward": "Forward",
+            "close": "Close",
+            "reply_placeholder": "Type a message...",
+            "internal_note": "Save as internal note (not sent to WhatsApp)",
+            "select_ticket": "Select a conversation to view messages.",
+            "forward_title": "Forward conversation",
+            "forward_user": "Target user",
+            "forward_role": "Or target role/department",
+            "forward_note": "Internal handoff note",
+            "allowed_roles": "Roles allowed to access this WhatsApp inbox",
+            "human_requested": "Human requested",
+            "ai_enabled": "Enable initial AI auto-reply for this number",
+            "ai_guide": "Custom AI guide for this number",
+            "ai_guide_placeholder": "Add specific instructions or FAQs for this WhatsApp number...",
+            "filters": {
+                "all": "All",
+                "open": "Waiting",
+                "in_progress": "Active",
+                "closed": "Closed"
+            }
+        },
+        "table": {
+            "search_placeholder": "Search...",
+            "actions": "Actions",
+            "empty": "No records found."
         }
     },
     "library": {
@@ -1849,89 +1969,6 @@
                 "title": "Live streams",
                 "description": "Monitor and manage live streams across the platform."
             }
-        },
-        "social": {
-            "title": "Instagram & Facebook",
-            "description": "Connect your church's Facebook Page and Instagram Professional account to publish and track posts.",
-            "select_church": "Select church",
-            "connect_meta": "Connect Meta (Facebook / Instagram)",
-            "meta_not_configured": "Meta integration (META_APP_ID / META_APP_SECRET) is not configured in this environment.",
-            "select_page_title": "Select the Facebook Page to link",
-            "confirm_page": "Link selected page",
-            "disconnect": "Disconnect",
-            "disconnect_confirm": "Disconnect \"{name}\"?",
-            "no_accounts": "No Facebook or Instagram accounts connected yet.",
-            "publications_title": "Social media publications",
-            "no_publications": "No social media publications recorded yet.",
-            "view_post": "View post",
-            "retry": "Retry",
-            "sync_metrics": "Refresh metrics",
-            "delete_publication_confirm": "Remove publication \"{title}\"?",
-            "metrics_summary": "{likes} likes · {comments} comments · {shares} shares",
-            "platforms": {
-                "facebook": "Facebook",
-                "instagram": "Instagram"
-            },
-            "status": {
-                "pending": "Pending",
-                "scheduled": "Scheduled",
-                "published": "Published",
-                "failed": "Failed"
-            }
-        },
-        "kids_checkin": {
-            "title": "Kids Check-in",
-            "description": "Manage children check-in, authorized pickup guardians, and facial recognition verification.",
-            "start_camera": "Start camera",
-            "register_child": "Register child",
-            "new_checkin": "New check-in",
-            "child": "Child",
-            "pickup_guardian": "Authorized pickup guardian",
-            "room": "Room / Class",
-            "confirm_checkin": "Confirm check-in",
-            "checkin_error": "Could not complete check-in.",
-            "active_title": "Active check-ins",
-            "checkout": "Check-out",
-            "empty_active": "No children currently checked in.",
-            "child_name": "Child name",
-            "allergies": "Allergies / medical notes",
-            "guardian_name": "Guardian name",
-            "guardian_phone": "Guardian phone",
-            "guardian_relationship": "Relationship"
-        },
-        "whatsapp": {
-            "title": "WhatsApp Support Desk",
-            "description": "Shared multi-role WhatsApp inbox powered by Evolution Go.",
-            "instance_settings": "WhatsApp & Roles",
-            "unassigned": "Waiting in queue",
-            "empty_tickets": "No conversations found.",
-            "assume": "Assume",
-            "release": "Release",
-            "forward": "Forward",
-            "close": "Close",
-            "reply_placeholder": "Type a message...",
-            "internal_note": "Save as internal note (not sent to WhatsApp)",
-            "select_ticket": "Select a conversation to view messages.",
-            "forward_title": "Forward conversation",
-            "forward_user": "Target user",
-            "forward_role": "Or target role/department",
-            "forward_note": "Internal handoff note",
-            "allowed_roles": "Roles allowed to access this WhatsApp inbox",
-            "human_requested": "Human requested",
-            "ai_enabled": "Enable initial AI auto-reply for this number",
-            "ai_guide": "Custom AI guide for this number",
-            "ai_guide_placeholder": "Add specific instructions or FAQs for this WhatsApp number...",
-            "filters": {
-                "all": "All",
-                "open": "Waiting",
-                "in_progress": "Active",
-                "closed": "Closed"
-            }
-        },
-        "table": {
-            "search_placeholder": "Search...",
-            "actions": "Actions",
-            "empty": "No records found."
         },
         "kpis": {
             "events": "Events",

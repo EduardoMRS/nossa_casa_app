@@ -52,21 +52,24 @@ const findNearby = (): void => {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-background text-foreground">
+    <div class="flex min-h-screen flex-col bg-slate-50 text-slate-950 dark:bg-background dark:text-foreground">
         <Head :title="t('groups.title')" />
-        <PublicHeader />
-        <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-10">
-            <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <PublicHeader active="groups" />
+        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+            <header
+                class="mb-8 flex flex-wrap items-end justify-between gap-4 rounded-2xl p-6 text-white shadow-sm sm:p-8"
+                :style="{ background: 'linear-gradient(135deg, var(--church-primary, #312e81), var(--church-secondary, #4f46e5))' }"
+            >
                 <div>
-                    <h1 class="text-2xl font-black">{{ t('groups.title') }}</h1>
-                    <p class="mt-1 text-sm text-muted-foreground">
+                    <h1 class="text-3xl font-black">{{ t('groups.title') }}</h1>
+                    <p class="mt-2 max-w-2xl text-sm text-white/85">
                         {{ t('groups.subtitle') }}
                     </p>
                 </div>
                 <button
                     type="button"
                     :disabled="locating"
-                    class="inline-flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-muted disabled:opacity-50"
+                    class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-slate-950 shadow-sm hover:opacity-90 disabled:opacity-50"
                     @click="findNearby"
                 >
                     <Navigation class="size-4" />

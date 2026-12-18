@@ -167,7 +167,8 @@
         "upload": "Enviar",
         "delete": "Excluir",
         "accept": "Aceitar",
-        "reject": "Recusar"
+        "reject": "Recusar",
+        "send": "Enviar"
     },
     "share": {
         "button": "Compartilhar",
@@ -1098,7 +1099,10 @@
             "anonymous": "Pedido anônimo",
             "mine": "Meu pedido",
             "send_anonymously": "Enviar anonimamente",
-            "stats": ["Pedidos enviados", "Pedidos da igreja"]
+            "stats": [
+                "Pedidos enviados",
+                "Pedidos da igreja"
+            ]
         },
         "wall": {
             "title": "Moderar parede",
@@ -1148,7 +1152,11 @@
             "no_community": "Nenhuma comunidade",
             "members": "{count} membros",
             "empty_networks": "Nenhum link registrado.",
-            "stats": ["Igrejas", "Comunidades", "Vínculos de sede/filial"],
+            "stats": [
+                "Igrejas",
+                "Comunidades",
+                "Vínculos de sede/filial"
+            ],
             "status": {
                 "active": "Ativo",
                 "inactive": "Inativo",
@@ -1170,7 +1178,11 @@
             "reset_password": "Enviar redefinição de senha",
             "protected": "Conta protegida",
             "delete_confirm": "Excluir usuário \"{name}\"?",
-            "stats": ["Total de usuários", "Administradores", "Membros"]
+            "stats": [
+                "Total de usuários",
+                "Administradores",
+                "Membros"
+            ]
         },
         "media": {
             "title": "Moderar galeria",
@@ -1202,8 +1214,16 @@
             "approve": "Aprovar",
             "reject": "Rejeitar",
             "empty": "Nenhuma mídia registrada ainda.",
-            "actions": ["Abrir galeria pública", "Ir para o painel"],
-            "stats": ["Mídia submetida", "Pendente", "Aprovado", "Rejeitado"],
+            "actions": [
+                "Abrir galeria pública",
+                "Ir para o painel"
+            ],
+            "stats": [
+                "Mídia submetida",
+                "Pendente",
+                "Aprovado",
+                "Rejeitado"
+            ],
             "status": {
                 "pending": "Pendente",
                 "approved": "Aprovado",
@@ -1344,7 +1364,10 @@
                     "Versículos registrados",
                     "Categorias de conteúdo"
                 ],
-                "actions": ["Abrir página pública", "Revisar destaques"]
+                "actions": [
+                    "Abrir página pública",
+                    "Revisar destaques"
+                ]
             },
             "prayer_requests": {
                 "title": "Pedidos de intercessão",
@@ -1355,7 +1378,10 @@
                     "Solicitações anônimas",
                     "Solicitações identificadas"
                 ],
-                "actions": ["Abrir minhas orações", "Ir para o painel"]
+                "actions": [
+                    "Abrir minhas orações",
+                    "Ir para o painel"
+                ]
             }
         },
         "church_network": {
@@ -1414,6 +1440,89 @@
             "total": "Total",
             "count": "Registros",
             "export": "Exportar CSV"
+        },
+        "social": {
+            "title": "Instagram e Facebook",
+            "description": "Conecte a Página do Facebook e a conta profissional do Instagram da igreja para publicar e acompanhar postagens.",
+            "select_church": "Selecionar igreja",
+            "connect_meta": "Conectar Meta (Facebook / Instagram)",
+            "meta_not_configured": "A integração com a Meta (META_APP_ID / META_APP_SECRET) não está configurada neste ambiente.",
+            "select_page_title": "Selecione a Página do Facebook para vincular",
+            "confirm_page": "Vincular página selecionada",
+            "disconnect": "Desconectar",
+            "disconnect_confirm": "Desconectar \"{name}\"?",
+            "no_accounts": "Nenhuma conta do Facebook ou Instagram conectada ainda.",
+            "publications_title": "Publicações em redes sociais",
+            "no_publications": "Nenhuma publicação em redes sociais registrada ainda.",
+            "view_post": "Ver publicação",
+            "retry": "Tentar novamente",
+            "sync_metrics": "Atualizar métricas",
+            "delete_publication_confirm": "Remover a publicação \"{title}\"?",
+            "metrics_summary": "{likes} curtidas · {comments} comentários · {shares} compartilhamentos",
+            "platforms": {
+                "facebook": "Facebook",
+                "instagram": "Instagram"
+            },
+            "status": {
+                "pending": "Pendente",
+                "scheduled": "Agendado",
+                "published": "Publicado",
+                "failed": "Falhou"
+            }
+        },
+        "kids_checkin": {
+            "title": "Check-in Kids",
+            "description": "Gerencie o check-in infantil, responsáveis autorizados para retirada e verificação por reconhecimento facial.",
+            "start_camera": "Ligar câmera",
+            "register_child": "Cadastrar criança",
+            "new_checkin": "Novo check-in",
+            "child": "Criança",
+            "pickup_guardian": "Responsável pela retirada",
+            "room": "Sala / Turma",
+            "confirm_checkin": "Confirmar check-in",
+            "checkin_error": "Não foi possível concluir o check-in.",
+            "active_title": "Check-ins ativos",
+            "checkout": "Liberar (Check-out)",
+            "empty_active": "Nenhuma criança em sala no momento.",
+            "child_name": "Nome da criança",
+            "allergies": "Alergias / observações médicas",
+            "guardian_name": "Nome do responsável",
+            "guardian_phone": "Telefone do responsável",
+            "guardian_relationship": "Parentesco"
+        },
+        "whatsapp": {
+            "title": "Central WhatsApp",
+            "description": "Central de atendimento compartilhada entre múltiplos cargos via Evolution Go.",
+            "instance_settings": "WhatsApp e Cargos",
+            "unassigned": "Aguardando na fila",
+            "empty_tickets": "Nenhuma conversa encontrada.",
+            "assume": "Assumir",
+            "release": "Deixar conversa",
+            "forward": "Encaminhar",
+            "close": "Encerrar",
+            "reply_placeholder": "Digite uma mensagem...",
+            "internal_note": "Salvar como nota interna (não envia no WhatsApp)",
+            "select_ticket": "Selecione uma conversa para visualizar as mensagens.",
+            "forward_title": "Encaminhar conversa",
+            "forward_user": "Usuário de destino",
+            "forward_role": "Ou cargo/setor de destino",
+            "forward_note": "Nota interna de transferência",
+            "allowed_roles": "Cargos com permissão para acessar esta central",
+            "human_requested": "Humano solicitado",
+            "ai_enabled": "Ativar atendimento inicial por IA neste número",
+            "ai_guide": "Guia personalizado da IA para este número",
+            "ai_guide_placeholder": "Adicione instruções ou perguntas frequentes específicas para este número...",
+            "filters": {
+                "all": "Todas",
+                "open": "Aguardando",
+                "in_progress": "Em atendimento",
+                "closed": "Encerradas"
+            }
+        },
+        "table": {
+            "search_placeholder": "Buscar...",
+            "actions": "Ações",
+            "empty": "Nenhum registro encontrado."
         }
     },
     "library": {
@@ -1860,89 +1969,6 @@
                 "title": "Transmissões",
                 "description": "Acompanhe e gerencie as transmissões da plataforma."
             }
-        },
-        "social": {
-            "title": "Instagram e Facebook",
-            "description": "Conecte a Página do Facebook e a conta profissional do Instagram da igreja para publicar e acompanhar postagens.",
-            "select_church": "Selecionar igreja",
-            "connect_meta": "Conectar Meta (Facebook / Instagram)",
-            "meta_not_configured": "A integração com a Meta (META_APP_ID / META_APP_SECRET) não está configurada neste ambiente.",
-            "select_page_title": "Selecione a Página do Facebook para vincular",
-            "confirm_page": "Vincular página selecionada",
-            "disconnect": "Desconectar",
-            "disconnect_confirm": "Desconectar \"{name}\"?",
-            "no_accounts": "Nenhuma conta do Facebook ou Instagram conectada ainda.",
-            "publications_title": "Publicações em redes sociais",
-            "no_publications": "Nenhuma publicação em redes sociais registrada ainda.",
-            "view_post": "Ver publicação",
-            "retry": "Tentar novamente",
-            "sync_metrics": "Atualizar métricas",
-            "delete_publication_confirm": "Remover a publicação \"{title}\"?",
-            "metrics_summary": "{likes} curtidas · {comments} comentários · {shares} compartilhamentos",
-            "platforms": {
-                "facebook": "Facebook",
-                "instagram": "Instagram"
-            },
-            "status": {
-                "pending": "Pendente",
-                "scheduled": "Agendado",
-                "published": "Publicado",
-                "failed": "Falhou"
-            }
-        },
-        "kids_checkin": {
-            "title": "Check-in Kids",
-            "description": "Gerencie o check-in infantil, responsáveis autorizados para retirada e verificação por reconhecimento facial.",
-            "start_camera": "Ligar câmera",
-            "register_child": "Cadastrar criança",
-            "new_checkin": "Novo check-in",
-            "child": "Criança",
-            "pickup_guardian": "Responsável pela retirada",
-            "room": "Sala / Turma",
-            "confirm_checkin": "Confirmar check-in",
-            "checkin_error": "Não foi possível concluir o check-in.",
-            "active_title": "Check-ins ativos",
-            "checkout": "Liberar (Check-out)",
-            "empty_active": "Nenhuma criança em sala no momento.",
-            "child_name": "Nome da criança",
-            "allergies": "Alergias / observações médicas",
-            "guardian_name": "Nome do responsável",
-            "guardian_phone": "Telefone do responsável",
-            "guardian_relationship": "Parentesco"
-        },
-        "whatsapp": {
-            "title": "Central WhatsApp",
-            "description": "Central de atendimento compartilhada entre múltiplos cargos via Evolution Go.",
-            "instance_settings": "WhatsApp e Cargos",
-            "unassigned": "Aguardando na fila",
-            "empty_tickets": "Nenhuma conversa encontrada.",
-            "assume": "Assumir",
-            "release": "Deixar conversa",
-            "forward": "Encaminhar",
-            "close": "Encerrar",
-            "reply_placeholder": "Digite uma mensagem...",
-            "internal_note": "Salvar como nota interna (não envia no WhatsApp)",
-            "select_ticket": "Selecione uma conversa para visualizar as mensagens.",
-            "forward_title": "Encaminhar conversa",
-            "forward_user": "Usuário de destino",
-            "forward_role": "Ou cargo/setor de destino",
-            "forward_note": "Nota interna de transferência",
-            "allowed_roles": "Cargos com permissão para acessar esta central",
-            "human_requested": "Humano solicitado",
-            "ai_enabled": "Ativar atendimento inicial por IA neste número",
-            "ai_guide": "Guia personalizado da IA para este número",
-            "ai_guide_placeholder": "Adicione instruções ou perguntas frequentes específicas para este número...",
-            "filters": {
-                "all": "Todas",
-                "open": "Aguardando",
-                "in_progress": "Em atendimento",
-                "closed": "Encerradas"
-            }
-        },
-        "table": {
-            "search_placeholder": "Buscar...",
-            "actions": "Ações",
-            "empty": "Nenhum registro encontrado."
         },
         "kpis": {
             "events": "Eventos",

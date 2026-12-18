@@ -176,12 +176,12 @@ Route::group([
     Route::view('/privacy-and-terms', 'legal.privacy')->name('legal.privacy');
     Route::get('/communities/{community:slug}', PortalCommunityController::class)->name('communities.show');
     Route::get('/network', PublicChurchNetworkController::class)->name('church.network');
-    Route::get('/groups', [GroupPortalController::class, 'index'])->name('groups.index');
     Route::get('/give', [TreasuryController::class, 'show'])->name('treasury.show');
     Route::post('/give', [TreasuryController::class, 'contribute'])
         ->middleware('throttle:10,1')
         ->name('treasury.contribute');
     Route::middleware('auth')->group(function () {
+        Route::get('/groups', [GroupPortalController::class, 'index'])->name('groups.index');
         Route::get('/chat', fn () => Inertia::render('Chat/Index'))->name('chat.index');
         Route::get('/classrooms', [ClassroomPortalController::class, 'index'])->name('portal.classrooms.index');
         Route::get('/classrooms/{classroom:slug}', [ClassroomPortalController::class, 'show'])->name('portal.classrooms.show');

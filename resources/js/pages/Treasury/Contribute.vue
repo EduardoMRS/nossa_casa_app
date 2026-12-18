@@ -39,20 +39,22 @@ const submit = (): void => {
 </script>
 
 <template>
-    <div class="flex min-h-screen flex-col bg-background text-foreground">
+    <div class="flex min-h-screen flex-col bg-slate-50 text-slate-950 dark:bg-background dark:text-foreground">
         <Head :title="t('treasury.title')" />
-        <PublicHeader />
-        <main class="mx-auto w-full max-w-2xl flex-1 px-4 py-10">
-            <header class="mb-8">
-                <h1 class="flex items-center gap-2 text-2xl font-black">
-                    <HandCoins class="size-6 text-indigo-600" />{{
-                        t('treasury.title')
-                    }}
+        <PublicHeader active="give" />
+        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+            <header
+                class="mb-8 rounded-2xl p-6 text-white shadow-sm sm:p-8"
+                :style="{ background: 'linear-gradient(135deg, var(--church-primary, #312e81), var(--church-secondary, #4f46e5))' }"
+            >
+                <h1 class="flex items-center gap-2 text-3xl font-black">
+                    <HandCoins class="size-7" />{{ t('treasury.title') }}
                 </h1>
-                <p class="mt-1 text-sm text-muted-foreground">
+                <p class="mt-2 max-w-2xl text-sm text-white/85">
                     {{ t('treasury.subtitle') }}
                 </p>
             </header>
+            <div class="mx-auto max-w-2xl">
 
             <p
                 v-if="!treasury"
@@ -153,6 +155,7 @@ const submit = (): void => {
                     </button>
                 </form>
             </template>
+            </div>
         </main>
         <PublicFooter />
     </div>
