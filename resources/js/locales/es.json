@@ -1043,6 +1043,35 @@
             "end_on_disconnect_hint": "Marca la transmisión en vivo como finalizada automáticamente cuando el emisor deja de enviar video.",
             "creating": "Creando…",
             "create": "Crear transmisión",
+            "restream": {
+                "manage_button": "Destinos de retransmisión",
+                "modal_title": "Destinos de retransmisión",
+                "modal_description": "Configura destinos RTMP/RTMPS para retransmitir tus transmisiones. Hasta {max} retransmisiones simultáneas por transmisión.",
+                "stream_title": "Retransmisiones simultáneas",
+                "stream_limit_hint": "Seleccionados {count} de {max} permitidos por transmisión.",
+                "no_active_targets": "No hay destinos de retransmisión activos configurados para esta iglesia.",
+                "empty_targets": "Aún no hay destinos de retransmisión registrados.",
+                "name": "Nombre del destino",
+                "name_placeholder": "YouTube Principal",
+                "platform": "Plataforma",
+                "rtmp_url": "URL RTMP / RTMPS",
+                "stream_key": "Clave de transmisión (Stream Key)",
+                "stream_key_placeholder": "Pega la clave de transmisión de la plataforma",
+                "stream_key_keep_hint": "Déjalo en blanco para mantener la clave guardada",
+                "active": "Activo",
+                "add_target": "Agregar destino",
+                "update_target": "Guardar cambios",
+                "save_error": "No se pudo guardar el destino de retransmisión.",
+                "sync_error": "No se pudieron actualizar los destinos de retransmisión de esta transmisión.",
+                "delete_confirm": "¿Eliminar el destino de retransmisión \"{name}\"?",
+                "platforms": {
+                    "youtube": "YouTube",
+                    "facebook": "Facebook",
+                    "instagram": "Instagram",
+                    "twitch": "Twitch",
+                    "custom": "RTMP Personalizado"
+                }
+            },
             "status": {
                 "ready": "Listo",
                 "live": "En vivo",
@@ -1726,7 +1755,14 @@
             "category_title": "Categorías de la publicación",
             "category_hint": "Selecciona categorías de esta iglesia",
             "allow_comments": "Permitir comentarios",
-            "allow_reactions": "Permitir reacciones"
+            "allow_reactions": "Permitir reacciones",
+            "images": "Fotos (opcional)",
+            "images_selected": "{count} foto(s) seleccionada(s)",
+            "add_to_gallery": "Mostrar fotos en la galería de la iglesia",
+            "publish_destinations": "Publicar en",
+            "destination_app": "App / Portal",
+            "instagram_image_hint": "Instagram requiere al menos una imagen adjunta.",
+            "tag_social_category": "Etiquetar también con la categoría \"Redes Sociales\""
         }
     },
     "dashboard": {
@@ -1823,6 +1859,79 @@
             "live_streams": {
                 "title": "Transmisiones en vivo",
                 "description": "Supervisa y administra las transmisiones en vivo de toda la plataforma."
+            }
+        },
+        "social": {
+            "title": "Instagram y Facebook",
+            "description": "Conecta la Página de Facebook y la cuenta profesional de Instagram de la iglesia para publicar y seguir publicaciones.",
+            "select_church": "Seleccionar iglesia",
+            "connect_meta": "Conectar Meta (Facebook / Instagram)",
+            "meta_not_configured": "La integración con Meta (META_APP_ID / META_APP_SECRET) no está configurada en este entorno.",
+            "select_page_title": "Selecciona la Página de Facebook para vincular",
+            "confirm_page": "Vincular página seleccionada",
+            "disconnect": "Desconectar",
+            "disconnect_confirm": "¿Desconectar \"{name}\"?",
+            "no_accounts": "Aún no hay cuentas de Facebook o Instagram conectadas.",
+            "publications_title": "Publicaciones en redes sociales",
+            "no_publications": "Aún no hay publicaciones en redes sociales registradas.",
+            "view_post": "Ver publicación",
+            "retry": "Reintentar",
+            "sync_metrics": "Actualizar métricas",
+            "delete_publication_confirm": "¿Eliminar la publicación \"{title}\"?",
+            "metrics_summary": "{likes} me gusta · {comments} comentarios · {shares} compartidos",
+            "platforms": {
+                "facebook": "Facebook",
+                "instagram": "Instagram"
+            },
+            "status": {
+                "pending": "Pendiente",
+                "scheduled": "Programado",
+                "published": "Publicado",
+                "failed": "Falló"
+            }
+        },
+        "kids_checkin": {
+            "title": "Check-in Kids",
+            "description": "Administra el check-in infantil, responsables autorizados para el retiro y verificación por reconocimiento facial.",
+            "start_camera": "Encender cámara",
+            "register_child": "Registrar niño",
+            "new_checkin": "Nuevo check-in",
+            "child": "Niño",
+            "pickup_guardian": "Responsable del retiro",
+            "room": "Sala / Clase",
+            "confirm_checkin": "Confirmar check-in",
+            "checkin_error": "No se pudo completar el check-in.",
+            "active_title": "Check-ins activos",
+            "checkout": "Liberar (Check-out)",
+            "empty_active": "No hay niños registrados en sala en este momento.",
+            "child_name": "Nombre del niño",
+            "allergies": "Alergias / notas médicas",
+            "guardian_name": "Nombre del responsable",
+            "guardian_phone": "Teléfono del responsable",
+            "guardian_relationship": "Parentesco"
+        },
+        "whatsapp": {
+            "title": "Central de WhatsApp",
+            "description": "Central de atención compartida entre múltiples roles vía Evolution Go.",
+            "instance_settings": "WhatsApp y Roles",
+            "unassigned": "Esperando en fila",
+            "empty_tickets": "No se encontraron conversaciones.",
+            "assume": "Asumir",
+            "forward": "Reenviar",
+            "close": "Cerrar",
+            "reply_placeholder": "Escribe un mensaje...",
+            "internal_note": "Guardar como nota interna (no se envía a WhatsApp)",
+            "select_ticket": "Selecciona una conversación para ver los mensajes.",
+            "forward_title": "Reenviar conversación",
+            "forward_user": "Usuario de destino",
+            "forward_role": "O rol/departamento de destino",
+            "forward_note": "Nota interna de transferencia",
+            "allowed_roles": "Roles permitidos para acceder a esta central",
+            "filters": {
+                "all": "Todas",
+                "open": "En espera",
+                "in_progress": "Activas",
+                "closed": "Cerradas"
             }
         },
         "kpis": {

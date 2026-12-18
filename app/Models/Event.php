@@ -24,6 +24,7 @@ class Event extends Model
         'church_id',
         'author_id',
         'chat_enabled',
+        'facial_checkin_enabled',
     ];
 
     protected $casts = [
@@ -32,6 +33,7 @@ class Event extends Model
         'tags' => 'array',
         'price' => 'decimal:2',
         'chat_enabled' => 'boolean',
+        'facial_checkin_enabled' => 'boolean',
     ];
 
     protected $appends = [

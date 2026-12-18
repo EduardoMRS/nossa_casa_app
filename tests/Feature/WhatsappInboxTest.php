@@ -1,0 +1,99 @@
+<?php
+
+use App\Enums\UserRole;
+use App\Models\Church;
+use App\Models\User;
+use App\Models\WhatsappInstance;
+use App\Models\WhatsappTicket;
+use Illuminate\Support\Facades\Http;
+
+beforeEach(function () {
+    config()->set('services.evolution_go.base_url', 'http://evolution-go:8080');
+    config()->set('services.evolution_go.api_key', 'evo-global-key');
+    config()->set('services.evolution_go.webhook_secret', 'evo-webhook-secret');
+    Http::preventStrayRequests();
+});
+
+test('church leader can configure evolution go instance and share with multiple roles', function () {
+    $church = Church::factory()->create(['slug' => 'nossa-casa']);
+    $pastor = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
+    $treasurer = User::factory()->create(['role' => UserRole::TREASURER]);
+    $media = User::factory()->create(['role' => UserRole::MEDIA]);
+    $church->assignMember($pastor);
+    $church->assignMember($treasurer);
+    $church->assignMember($media);
+
+    Http::fake([
+        'http://evolution-go:8080/instance/create' => Http::response([
+            'instance' => ['instanceName' => 'nossa-casa-evo'],
+            'hash' => 'instance-secret-token',
+            'qrcode' => ['base64' => 'data:image/png;base64,QR'],
+        ], 201),
+    ]);
+
+    $this->actingAs($pastor)->postJson('/api/whatsapp/instance', [
+        'church_id' => $church->id,
+        'allowed_roles' => [UserRole::TREASURER->value, UserRole::LEADER->value],
+    ])->assertCreated()->assertJsonPath('instance_name', 'nossa-casa-evo');
+
+    // Treasurer is in allowed_roles, Media is not
+    $this->actingAs($treasurer)->get('/dashboard/whatsapp?church_id='.$church->id)->assertOk();
+    $this->actingAs($media)->get('/dashboard/whatsapp?church_id='.$church->id)->assertForbidden();
+});
+
+test('webhook receives inbound message and users can assume, reply, and forward tickets', function () {
+    $church = Church::factory()->create();
+    $pastor = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
+    $treasurer = User::factory()->create(['role' => UserRole::TREASURER]);
+    $church->assignMember($pastor);
+    $church->assignMember($treasurer);
+
+    $instance = WhatsappInstance::query()->create([
+        'church_id' => $church->id,
+        'instance_name' => 'church-wa-1',
+        'status' => 'connected',
+        'api_token' => 'inst-token',
+        'allowed_roles' => [UserRole::TREASURER->value, UserRole::CHURCH_LEADER->value],
+    ]);
+
+    $this->withHeaders(['X-Webhook-Secret' => 'evo-webhook-secret'])
+        ->postJson('/api/webhooks/evolution-go/church-wa-1', [
+            'event' => 'messages.upsert',
+            'data' => [
+                'key' => ['id' => 'msg-1', 'fromMe' => false, 'remoteJid' => '5511988887777@s.whatsapp.net'],
+                'pushName' => 'João Visitante',
+                'message' => ['conversation' => 'Olá, qual o horário do culto?'],
+            ],
+        ])
+        ->assertOk();
+
+    $ticket = WhatsappTicket::query()->firstOrFail();
+
+    expect($ticket->contact_phone)->toBe('5511988887777')
+        ->and($ticket->unread_count)->toBe(1)
+        ->and($ticket->messages()->count())->toBe(1);
+
+    // Pastor assumes ticket
+    $this->actingAs($pastor)->postJson("/api/whatsapp/tickets/{$ticket->id}/assume")
+        ->assertOk()
+        ->assertJsonPath('assigned_to_id', $pastor->id)
+        ->assertJsonPath('status', 'in_progress');
+
+    // Pastor replies via Evolution Go
+    Http::fake([
+        'http://evolution-go:8080/message/sendText/*' => Http::response(['key' => ['id' => 'out-1']], 200),
+    ]);
+
+    $this->actingAs($pastor)->postJson("/api/whatsapp/tickets/{$ticket->id}/messages", [
+        'body' => 'Culto às 19h!',
+    ])->assertCreated()->assertJsonPath('direction', 'outbound');
+
+    // Pastor forwards ticket to Treasurer with internal note
+    $this->actingAs($pastor)->postJson("/api/whatsapp/tickets/{$ticket->id}/forward", [
+        'target_user_id' => $treasurer->id,
+        'department_role' => UserRole::TREASURER->value,
+        'note' => 'Dúvida sobre dízimo',
+    ])->assertOk()->assertJsonPath('assigned_to_id', $treasurer->id);
+
+    expect($ticket->messages()->where('direction', 'internal_note')->count())->toBe(1);
+});

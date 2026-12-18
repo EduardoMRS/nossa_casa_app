@@ -16,10 +16,13 @@ use App\Http\Controllers\EventController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\FormResponseController;
 use App\Http\Controllers\HighlightController;
+use App\Http\Controllers\KidsCheckinController;
+use App\Http\Controllers\WhatsappInboxController;
 use App\Http\Controllers\Internal\MediaAuthController;
 use App\Http\Controllers\Internal\MediaServerWebhookController;
 use App\Http\Controllers\Internal\RecordingSegmentController;
 use App\Http\Controllers\Internal\StoredRecordingController;
+use App\Http\Controllers\LiveRestreamTargetController;
 use App\Http\Controllers\LiveStreamController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NetworkController;
@@ -195,6 +198,34 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
             ->only(['index', 'store', 'show', 'destroy']);
         Route::post('live-streams/{liveStream}/stop', [LiveStreamController::class, 'stop']);
         Route::post('live-streams/{liveStream}/rotate-token', [LiveStreamController::class, 'rotateToken']);
+        Route::post('live-streams/{liveStream}/restreams', [LiveStreamController::class, 'syncRestreams']);
+        Route::apiResource('live-restream-targets', LiveRestreamTargetController::class)
+            ->parameters(['live-restream-targets' => 'liveRestreamTarget'])
+            ->only(['index', 'store', 'update', 'destroy']);
+    });
+
+    Route::middleware('role:leader|media|church_leader|system')->prefix('kids-checkin')->group(function () {
+        Route::post('children', [KidsCheckinController::class, 'storeChild']);
+        Route::post('face-profiles', [KidsCheckinController::class, 'storeFaceProfile']);
+        Route::post('identify', [KidsCheckinController::class, 'identify']);
+        Route::post('check-in', [KidsCheckinController::class, 'checkIn']);
+        Route::post('{kidsCheckin}/check-out', [KidsCheckinController::class, 'checkOut']);
+    });
+
+    Route::middleware('role:leader|media|church_leader|system')->group(function () {
+        Route::post('events/{event}/facial-checkin', [KidsCheckinController::class, 'facialCheckInEvent']);
+        Route::post('classrooms/{classroom}/facial-checkin', [KidsCheckinController::class, 'facialCheckInClassroom']);
+    });
+
+    Route::middleware('role:leader|media|treasurer|church_leader|system')->prefix('whatsapp')->group(function () {
+        Route::post('instance', [WhatsappInboxController::class, 'upsertInstance']);
+        Route::post('instance/connect', [WhatsappInboxController::class, 'connectInstance']);
+        Route::delete('instance', [WhatsappInboxController::class, 'disconnectInstance']);
+        Route::get('tickets/{ticket}/messages', [WhatsappInboxController::class, 'messages']);
+        Route::post('tickets/{ticket}/assume', [WhatsappInboxController::class, 'assume']);
+        Route::post('tickets/{ticket}/forward', [WhatsappInboxController::class, 'forward']);
+        Route::post('tickets/{ticket}/messages', [WhatsappInboxController::class, 'sendMessage']);
+        Route::post('tickets/{ticket}/close', [WhatsappInboxController::class, 'close']);
     });
 
     // Acesso Exclusivo para Moderação de Mídia e Destaques (Media e Superiores)
@@ -225,6 +256,9 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
 | new integrations use the plural English resource names above.
 |--------------------------------------------------------------------------
 */
+Route::post('webhooks/evolution-go/{instanceName}', [WhatsappInboxController::class, 'webhook'])
+    ->name('api.webhooks.evolution-go');
+
 if (! $isWayfinderGeneration) {
     Route::middleware('church.context:public')->group(function () {
         Route::get('community', [CommunityController::class, 'index']);

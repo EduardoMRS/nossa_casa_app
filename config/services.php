@@ -58,6 +58,19 @@ return [
         'user_agent' => env('LINK_PREVIEW_USER_AGENT', env('APP_NAME', 'Laravel').'/link-preview'),
     ],
 
+    'meta' => [
+        'app_id' => env('META_APP_ID'),
+        'app_secret' => env('META_APP_SECRET'),
+        'graph_version' => env('META_GRAPH_VERSION', 'v22.0'),
+        'redirect_uri' => env('META_REDIRECT_URI'),
+    ],
+
+    'evolution_go' => [
+        'base_url' => env('EVOLUTION_GO_URL', 'http://127.0.0.1:8080'),
+        'api_key' => env('EVOLUTION_GO_API_KEY'),
+        'webhook_secret' => env('EVOLUTION_GO_WEBHOOK_SECRET'),
+    ],
+
     'native_push' => [
         'default' => env('NATIVE_PUSH_PROVIDER', 'null'),
         'fcm' => [

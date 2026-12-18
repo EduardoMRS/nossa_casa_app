@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Actions\Media\CreateLiveStream;
 use App\Actions\Media\RotateLiveStreamToken;
 use App\Actions\Media\StopLiveStream;
+use App\Actions\Media\SyncLiveStreamRestreamTargets;
 use App\Enums\UserRole;
 use App\Http\Requests\Media\StoreLiveStreamRequest;
+use App\Http\Requests\Media\SyncLiveStreamRestreamsRequest;
 use App\Models\LiveStream;
 use App\Support\ChurchAccess;
 use Illuminate\Http\JsonResponse;
@@ -49,9 +51,10 @@ class LiveStreamController extends Controller
             'is_public' => $request->boolean('is_public', true),
             'ends_on_disconnect' => $request->boolean('ends_on_disconnect'),
             'church_id' => $request->validated('church_id'),
+            'restream_target_ids' => $request->validated('restream_target_ids', []),
         ]);
 
-        return response()->json($liveStream, 201);
+        return response()->json($liveStream->load('restreamTargets'), 201);
     }
 
     /**
@@ -93,6 +96,21 @@ class LiveStreamController extends Controller
         return response()->json([
             'token' => $token,
             'token_rotated_at' => $liveStream->refresh()->token_rotated_at,
+        ]);
+    }
+
+    public function syncRestreams(
+        SyncLiveStreamRestreamsRequest $request,
+        LiveStream $liveStream,
+        SyncLiveStreamRestreamTargets $syncRestreams,
+    ): JsonResponse {
+        $targetIds = $syncRestreams->handle(
+            $liveStream,
+            $request->validated('restream_target_ids', []),
+        );
+
+        return response()->json([
+            'restream_target_ids' => $targetIds,
         ]);
     }
 

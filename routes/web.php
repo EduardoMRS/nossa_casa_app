@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\EventRegistrationController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\LibraryVerseController;
 use App\Http\Controllers\Admin\LiveStreamControlController;
+use App\Http\Controllers\Admin\SocialIntegrationController;
 use App\Http\Controllers\Admin\StopLiveStreamController;
 use App\Http\Controllers\BrandingAssetController;
 use App\Http\Controllers\ChurchOnboardingController;
@@ -21,6 +22,8 @@ use App\Http\Controllers\ContentEmbedController;
 use App\Http\Controllers\DiscoveryController;
 use App\Http\Controllers\EventPrivateAreaController;
 use App\Http\Controllers\GroupPortalController;
+use App\Http\Controllers\KidsCheckinController;
+use App\Http\Controllers\WhatsappInboxController;
 use App\Http\Controllers\PortalCommunityController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PublicChurchNetworkController;
@@ -454,6 +457,28 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
         ->middleware('role:media|church_leader|superadmin|system')
         ->name('admin.liveStreams.index');
 
+    Route::prefix('dashboard/social')
+        ->name('admin.social.')
+        ->middleware('role:media|church_leader|system')
+        ->group(function () {
+            Route::get('/', [SocialIntegrationController::class, 'index'])->name('index');
+            Route::get('/oauth/redirect', [SocialIntegrationController::class, 'oauthRedirect'])->name('oauth.redirect');
+            Route::get('/oauth/callback', [SocialIntegrationController::class, 'oauthCallback'])->name('oauth.callback');
+            Route::post('/connect-page', [SocialIntegrationController::class, 'connectPage'])->name('connectPage');
+            Route::delete('/accounts/{socialAccount}', [SocialIntegrationController::class, 'destroyAccount'])->name('accounts.destroy');
+            Route::post('/publications/{publication}/retry', [SocialIntegrationController::class, 'retryPublication'])->name('publications.retry');
+            Route::post('/publications/{publication}/sync-metrics', [SocialIntegrationController::class, 'syncMetrics'])->name('publications.syncMetrics');
+            Route::delete('/publications/{publication}', [SocialIntegrationController::class, 'destroyPublication'])->name('publications.destroy');
+        });
+
+    Route::get('/dashboard/kids-checkin', [KidsCheckinController::class, 'index'])
+        ->middleware('role:leader|media|church_leader|system')
+        ->name('admin.kidsCheckin.index');
+
+    Route::get('/dashboard/whatsapp', [WhatsappInboxController::class, 'index'])
+        ->middleware('role:leader|media|treasurer|church_leader|system')
+        ->name('admin.whatsapp.index');
+
     Route::prefix('dashboard/events/{event}/content')
         ->name('admin.events.content.')
         ->middleware('role:leader|church_leader|superadmin|system')
@@ -638,10 +663,24 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
         ]);
     })->name('posts.index');
     Route::get('/dashboard/posts/create', function () {
+        $user = request()->user();
+        $churchId = app(ChurchDomainContext::class)->churchId() ?? $user?->church?->id;
+        $canPublishSocial = $user !== null && in_array($user->role, [UserRole::MEDIA, UserRole::CHURCH_LEADER, UserRole::SYSTEM], true);
+
         return Inertia::render('Posts/Form', [
             'categories' => categoriesForChurchAndType(request(), CategoryType::POST->value),
             'returnUrl' => safeReturnUrl(request(), route('posts.index')),
-            'forms' => Form::query()->where('church_id', app(ChurchDomainContext::class)->churchId() ?? request()->user()?->church?->id)->orderBy('title')->get(['id', 'title', 'description']),
+            'forms' => Form::query()->where('church_id', $churchId)->orderBy('title')->get(['id', 'title', 'description']),
+            'canPublishSocial' => $canPublishSocial,
+            'connectedSocialAccounts' => $canPublishSocial && $churchId
+                ? \App\Models\SocialAccount::query()
+                    ->where('church_id', $churchId)
+                    ->where('is_active', true)
+                    ->get()
+                    ->map(fn ($account): array => $account->toPublicArray())
+                    ->values()
+                    ->all()
+                : [],
         ]);
     })->name('posts.create');
     Route::get('/dashboard/posts/{post}/edit', function ($post) {

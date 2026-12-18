@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Media;
 
 use App\Enums\UserRole;
+use App\Models\LiveStream;
 use App\Support\ChurchAccess;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -52,6 +53,8 @@ class StoreLiveStreamRequest extends FormRequest
                 'exists:churches,id',
                 Rule::when(! $isGlobalAdministrator, Rule::in($scopeChurchIds)),
             ],
+            'restream_target_ids' => ['sometimes', 'array', 'max:'.max(1, (int) config('media.restream.max_targets_per_stream', LiveStream::MAX_RESTREAM_TARGETS))],
+            'restream_target_ids.*' => ['string', 'exists:live_restream_targets,id'],
         ];
     }
 }

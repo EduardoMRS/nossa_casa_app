@@ -27,11 +27,20 @@ type CategoryOption = {
     type: string;
 };
 
+type ConnectedSocialAccount = {
+    id: string;
+    platform: string;
+    name: string;
+    username: string | null;
+};
+
 const props = defineProps<{
     post?: PostResource;
     categories: CategoryOption[];
     privateEvent?: { id: string; title: string } | null;
     returnUrl?: string;
+    canPublishSocial?: boolean;
+    connectedSocialAccounts?: ConnectedSocialAccount[];
 }>();
 
 const { t } = useI18n();
@@ -57,7 +66,39 @@ const form = useForm({
     category_ids: props.post?.category_ids ? [...props.post.category_ids] : [],
     comments_enabled: props.post?.comments_enabled ?? true,
     reactions_enabled: props.post?.reactions_enabled ?? true,
+    publish_to_app: true,
+    add_to_gallery: true,
+    tag_social_category: true,
+    social_platforms: [] as string[],
+    images: [] as File[],
 });
+
+const hasFacebookAccount = computed(() =>
+    (props.connectedSocialAccounts ?? []).some(
+        (account) => account.platform === 'facebook',
+    ),
+);
+const hasInstagramAccount = computed(() =>
+    (props.connectedSocialAccounts ?? []).some(
+        (account) => account.platform === 'instagram',
+    ),
+);
+
+const onImagesSelected = (event: Event): void => {
+    const input = event.target as HTMLInputElement;
+    form.images = input.files ? Array.from(input.files).slice(0, 10) : [];
+};
+
+const toggleSocialPlatform = (platform: string): void => {
+    if (form.social_platforms.includes(platform)) {
+        form.social_platforms = form.social_platforms.filter(
+            (item) => item !== platform,
+        );
+        return;
+    }
+
+    form.social_platforms = [...form.social_platforms, platform];
+};
 
 const slugify = (value: string): string => {
     return value
@@ -273,6 +314,126 @@ const submit = () => {
                         </p>
                     </div>
                 </div>
+
+                <section
+                    v-if="!isEditing && !privateEvent"
+                    class="space-y-4 rounded-xl border border-border bg-background p-4"
+                >
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-foreground">{{
+                            t('posts.form.images')
+                        }}</label>
+                        <input
+                            type="file"
+                            multiple
+                            accept="image/*"
+                            class="block w-full text-sm text-foreground file:mr-3 file:rounded-lg file:border-0 file:bg-primary/10 file:px-3 file:py-2 file:text-xs file:font-bold file:text-primary"
+                            @change="onImagesSelected"
+                        />
+                        <p
+                            v-if="form.images.length"
+                            class="text-xs text-muted-foreground"
+                        >
+                            {{
+                                t('posts.form.images_selected', {
+                                    count: form.images.length,
+                                })
+                            }}
+                        </p>
+                        <label
+                            v-if="form.images.length"
+                            class="flex items-center gap-2 pt-1 text-xs font-bold text-foreground"
+                        >
+                            <input
+                                v-model="form.add_to_gallery"
+                                type="checkbox"
+                                class="rounded border-input"
+                            />
+                            {{ t('posts.form.add_to_gallery') }}
+                        </label>
+                    </div>
+
+                    <div
+                        v-if="canPublishSocial"
+                        class="space-y-3 border-t border-border pt-4"
+                    >
+                        <p class="text-sm font-bold text-foreground">
+                            {{ t('posts.form.publish_destinations') }}
+                        </p>
+                        <div class="flex flex-wrap gap-3">
+                            <label
+                                class="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-bold"
+                            >
+                                <input
+                                    v-model="form.publish_to_app"
+                                    type="checkbox"
+                                    class="rounded border-input"
+                                />
+                                {{ t('posts.form.destination_app') }}
+                            </label>
+                            <label
+                                class="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-bold"
+                                :class="{ 'opacity-50': !hasFacebookAccount }"
+                            >
+                                <input
+                                    type="checkbox"
+                                    :disabled="!hasFacebookAccount"
+                                    :checked="
+                                        form.social_platforms.includes(
+                                            'facebook',
+                                        )
+                                    "
+                                    class="rounded border-input"
+                                    @change="toggleSocialPlatform('facebook')"
+                                />
+                                Facebook
+                            </label>
+                            <label
+                                class="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-bold"
+                                :class="{ 'opacity-50': !hasInstagramAccount }"
+                            >
+                                <input
+                                    type="checkbox"
+                                    :disabled="!hasInstagramAccount"
+                                    :checked="
+                                        form.social_platforms.includes(
+                                            'instagram',
+                                        )
+                                    "
+                                    class="rounded border-input"
+                                    @change="toggleSocialPlatform('instagram')"
+                                />
+                                Instagram
+                            </label>
+                        </div>
+                        <p
+                            v-if="
+                                form.social_platforms.includes('instagram') &&
+                                !form.images.length
+                            "
+                            class="text-xs font-medium text-amber-600"
+                        >
+                            {{ t('posts.form.instagram_image_hint') }}
+                        </p>
+                        <label
+                            v-if="form.social_platforms.length"
+                            class="flex items-center gap-2 text-xs font-bold text-foreground"
+                        >
+                            <input
+                                v-model="form.tag_social_category"
+                                type="checkbox"
+                                class="rounded border-input"
+                            />
+                            {{ t('posts.form.tag_social_category') }}
+                        </label>
+                        <p
+                            v-if="form.errors.social_platforms"
+                            class="text-xs text-red-600"
+                        >
+                            {{ form.errors.social_platforms }}
+                        </p>
+                    </div>
+                </section>
 
                 <div class="flex justify-end pt-2">
                     <button

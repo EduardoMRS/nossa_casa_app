@@ -109,6 +109,16 @@ class Church extends Model
         return $this->hasMany(LiveStream::class);
     }
 
+    public function liveRestreamTargets()
+    {
+        return $this->hasMany(LiveRestreamTarget::class);
+    }
+
+    public function socialAccounts()
+    {
+        return $this->hasMany(SocialAccount::class);
+    }
+
     public function comments()
     {
         return $this->morphMany(Comment::class, 'commentable');

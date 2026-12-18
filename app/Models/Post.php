@@ -111,6 +111,11 @@ class Post extends Model
         return $this->morphMany(Reaction::class, 'reactionable');
     }
 
+    public function socialPublications()
+    {
+        return $this->hasMany(SocialPostPublication::class);
+    }
+
     public function scopeVisible($query)
     {
         $user = auth()->user();

@@ -2,6 +2,7 @@
 
 namespace App\Services\Media;
 
+use App\Models\LiveRestreamTarget;
 use App\Models\LiveStream;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -16,6 +17,20 @@ class MediaMtxClient
         $this->request()
             ->post('/v3/config/paths/add/'.rawurlencode($liveStream->path), $this->pathConfiguration($liveStream))
             ->throw();
+    }
+
+    public function patchPath(LiveStream $liveStream): void
+    {
+        $response = $this->request()
+            ->patch('/v3/config/paths/patch/'.rawurlencode($liveStream->path), $this->pathConfiguration($liveStream, includeEmptyRestream: true));
+
+        if ($response->notFound()) {
+            $this->addPath($liveStream);
+
+            return;
+        }
+
+        $response->throw();
     }
 
     /** @return list<string> */
@@ -64,11 +79,11 @@ class MediaMtxClient
     }
 
     /**
-     * @return array{source: string, sourceOnDemand: bool, record: bool, recordPath: string, recordSegmentDuration: mixed, recordDeleteAfter: string}
+     * @return array<string, mixed>
      */
-    private function pathConfiguration(LiveStream $liveStream): array
+    private function pathConfiguration(LiveStream $liveStream, bool $includeEmptyRestream = false): array
     {
-        return [
+        $config = [
             'source' => $liveStream->input_mode === 'publisher' ? 'publisher' : $liveStream->source_url,
             'sourceOnDemand' => $liveStream->source_on_demand,
             'record' => $liveStream->record,
@@ -77,5 +92,44 @@ class MediaMtxClient
             'recordSegmentDuration' => config('media.mediamtx.record_segment_duration'),
             'recordDeleteAfter' => '0s',
         ];
+
+        $restreamCommand = $this->buildRestreamCommand($liveStream);
+
+        if ($restreamCommand !== null) {
+            $config['runOnReady'] = $restreamCommand;
+            $config['runOnReadyRestart'] = true;
+        } elseif ($includeEmptyRestream) {
+            $config['runOnReady'] = '';
+            $config['runOnReadyRestart'] = false;
+        }
+
+        return $config;
+    }
+
+    private function buildRestreamCommand(LiveStream $liveStream): ?string
+    {
+        $maxTargets = max(1, (int) config('media.restream.max_targets_per_stream', LiveStream::MAX_RESTREAM_TARGETS));
+
+        $targets = $liveStream->restreamTargets()
+            ->where('is_active', true)
+            ->limit($maxTargets)
+            ->get();
+
+        if ($targets->isEmpty()) {
+            return null;
+        }
+
+        $teeOutputs = $targets
+            ->map(function (LiveRestreamTarget $target): string {
+                $destination = str_replace(['\\', '|', '[', ']'], ['\\\\', '\\|', '\\[', '\\]'], $target->destinationUrl());
+
+                return '[f=flv:onfail=ignore]'.$destination;
+            })
+            ->implode('|');
+
+        $ffmpeg = escapeshellarg((string) config('media.restream.ffmpeg_bin', 'ffmpeg'));
+        $teeArg = escapeshellarg($teeOutputs);
+
+        return "{$ffmpeg} -hide_banner -loglevel error -i \"rtmp://127.0.0.1:1935/\$MTX_PATH\" -c copy -f tee {$teeArg}";
     }
 }

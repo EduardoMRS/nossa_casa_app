@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\Social\QueuePostSocialPublications;
 use App\Enums\CategoryType;
+use App\Enums\SocialPlatform;
 use App\Models\Form;
 use App\Models\Post;
 use App\Services\UniqueSlugger;
 use App\Traits\ManagesChurchCategories;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -42,7 +45,7 @@ class PostController extends Controller
         return response()->json($posts);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, QueuePostSocialPublications $queueSocialPublications)
     {
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -55,15 +58,40 @@ class PostController extends Controller
             'form_id' => 'nullable|string|exists:forms,id',
             'comments_enabled' => 'sometimes|boolean',
             'reactions_enabled' => 'sometimes|boolean',
+            'publish_to_app' => 'sometimes|boolean',
+            'add_to_gallery' => 'sometimes|boolean',
+            'tag_social_category' => 'sometimes|boolean',
+            'social_platforms' => 'sometimes|array',
+            'social_platforms.*' => ['string', Rule::enum(SocialPlatform::class)],
+            'images' => 'sometimes|array|max:10',
+            'images.*' => 'image|max:10240',
         ]);
 
         $validated['author_id'] = $request->user()->id;
         $validated['church_id'] = $this->managedChurchId($request, missingMessage: __('church.membership_post_create_required'));
         $validated['slug'] = $this->slugs->make($validated['title'], 'posts');
 
+        if ($request->has('publish_to_app') && ! $request->boolean('publish_to_app')) {
+            $validated['visibility'] = 'social_only';
+        }
+
         $post = Post::create($validated);
         $post->categories()->sync($this->syncChurchCategories($request, CategoryType::POST->value, $validated['church_id']));
         $this->syncRegistrationForm($post, $request->input('form_id'), $validated['church_id']);
+
+        $scheduledAt = isset($validated['published_at']) && $validated['published_at'] !== null
+            ? Carbon::parse($validated['published_at'])
+            : null;
+
+        $queueSocialPublications->handle(
+            user: $request->user(),
+            post: $post,
+            images: $request->file('images', []),
+            addToGallery: $request->boolean('add_to_gallery', true),
+            platforms: $request->input('social_platforms', []),
+            tagSocialCategory: $request->boolean('tag_social_category', true),
+            scheduledAt: $scheduledAt,
+        );
 
         if ($request->header('X-Inertia')) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('common.notifications.post_created')]);
@@ -71,7 +99,7 @@ class PostController extends Controller
             return redirect()->route('posts.index');
         }
 
-        return response()->json($post, 201);
+        return response()->json($post->load(['medias', 'socialPublications']), 201);
     }
 
     public function show(string $id)

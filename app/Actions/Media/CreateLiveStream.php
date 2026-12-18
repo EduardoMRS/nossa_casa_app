@@ -17,10 +17,13 @@ use Throwable;
 
 class CreateLiveStream
 {
-    public function __construct(private MediaMtxClient $mediaMtx) {}
+    public function __construct(
+        private MediaMtxClient $mediaMtx,
+        private SyncLiveStreamRestreamTargets $syncRestreams,
+    ) {}
 
     /**
-     * @param  array{name: string, source_url: string, input_mode?: string, source_on_demand?: bool, record?: bool, is_public?: bool, ends_on_disconnect?: bool, church_id?: string|null}  $data
+     * @param  array{name: string, source_url: string, input_mode?: string, source_on_demand?: bool, record?: bool, is_public?: bool, ends_on_disconnect?: bool, church_id?: string|null, restream_target_ids?: list<string>}  $data
      */
     public function handle(User $user, array $data): LiveStream
     {
@@ -53,7 +56,7 @@ class CreateLiveStream
                     ]);
                 }
 
-                return LiveStream::query()->create([
+                $liveStream = LiveStream::query()->create([
                     'name' => $data['name'],
                     'source_url' => $inputMode === 'publisher' ? 'publisher' : $data['source_url'],
                     'input_mode' => $inputMode,
@@ -70,6 +73,12 @@ class CreateLiveStream
                     'active_slot' => $activeSlot,
                     'worker_id' => config('media.worker_id'),
                 ]);
+
+                if (! empty($data['restream_target_ids'])) {
+                    $this->syncRestreams->handle($liveStream, $data['restream_target_ids'], syncMediaMtx: false);
+                }
+
+                return $liveStream;
             });
         } catch (UniqueConstraintViolationException) {
             throw ValidationException::withMessages([

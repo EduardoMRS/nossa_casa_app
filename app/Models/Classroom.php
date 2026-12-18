@@ -32,6 +32,7 @@ class Classroom extends Model
         'church_id',
         'teacher_id',
         'chat_enabled',
+        'facial_checkin_enabled',
     ];
 
     protected $appends = [
@@ -43,6 +44,7 @@ class Classroom extends Model
     {
         return [
             'is_kids' => 'boolean',
+            'facial_checkin_enabled' => 'boolean',
             'portal_enabled' => 'boolean',
             'portal_settings' => 'array',
             'chat_enabled' => 'boolean',

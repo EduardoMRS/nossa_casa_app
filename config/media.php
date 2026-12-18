@@ -21,4 +21,9 @@ return [
         'timeout' => (float) env('MEDIAMTX_TIMEOUT', 10),
         'record_segment_duration' => env('MEDIAMTX_RECORD_SEGMENT_DURATION', '15m'),
     ],
+
+    'restream' => [
+        'max_targets_per_stream' => (int) env('MEDIA_RESTREAM_MAX_TARGETS', 2),
+        'ffmpeg_bin' => env('MEDIA_FFMPEG_BIN', 'ffmpeg'),
+    ],
 ];

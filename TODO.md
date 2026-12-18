@@ -208,3 +208,76 @@ Mecanismo flexível de cupons promocionais ou isenções aplicável a itens da l
       - Em casos de 100% de desconto, explicitar no checkout, comprovante e inscrição que o valor foi R$ 0,00 (isenção total).
       - Destacar o percentual e valor nominal reduzido no detalhamento do pedido e nos relatórios de fechamento para não distorcer a contagem contábil.
 - [ ] Testes de feature (regras de validação, expiração, aplicação cruzada loja/evento, permissões) + Pint.
+
+## 12. Check-in Kids e check-in facial opcional (eventos e salas) — ✅ concluído
+
+Fluxo dedicado para ministério infantil com segurança na entrega e retirada das crianças via reconhecimento facial, além de expansão opcional para demais eventos e salas.
+
+- [x] **Cadastro e captura facial**: `KidsChild`, `KidsGuardian` e `FaceProfile` com armazenamento criptografado (`encrypted:array`) de descritores faciais e consentimento LGPD (`consent_given_at`).
+- [x] **Check-in rápido por reconhecimento facial**: identificação via `FaceMatcher` (`POST /api/kids-checkin/identify`) retornando os candidatos mais próximos para **confirmação prévia por um dos tutores** antes de efetivar o check-in.
+- [x] **Check-in do responsável pela retirada**: vínculo de `expected_pickup_guardian_id` e geração de `pickup_code` no momento da entrada (`KidsCheckin`).
+- [x] **Liberação (check-out) segura**: validação facial do responsável na saída (`POST /api/kids-checkin/{kidsCheckin}/check-out`) comparando com os responsáveis autorizados da criança ou confirmação manual pelo tutor.
+- [x] **Check-in fácil opcional em outros eventos e salas**: campo `facial_checkin_enabled` em `Event` e `Classroom` + endpoints `POST /api/events/{event}/facial-checkin` e `POST /api/classrooms/{classroom}/facial-checkin`.
+- [x] Painel `Admin/KidsCheckin.vue` e testes de feature (`tests/Feature/KidsCheckinTest.php`).
+
+## 13. Retransmissão de lives (simulcast / multistream) — ✅ concluído
+
+Permitir que uma transmissão iniciada na church seja retransmitida simultaneamente para outros aplicativos/plataformas (YouTube, Facebook, Instagram, Twitch ou destino RTMP/RTMPS personalizado).
+
+- [x] **Configuração de destinos por igreja**: cadastro de alvos de retransmissão (`LiveRestreamTarget`) com URL RTMP/RTMPS, stream key criptografada e toggle ativo/inativo, limitado a **no máximo 2 retransmissões simultâneas por live** para mitigar uso de rede e hardware.
+- [x] **Integração com o nó de mídia (MediaMTX + FFmpeg)**: disparo automático de relay via `runOnReady` usando FFmpeg `tee` muxer (`-c copy`, sem re-encoding) ao iniciar a transmissão no MediaMTX, com atualização dinâmica via `patchPath`.
+- [x] **Controle e gerenciamento no painel**: modal de destinos em `Admin/LiveStreams.vue` (presets de plataforma e chaves mascaradas) e seleção de até 2 destinos na criação ou durante a live.
+- [x] Segurança (chaves criptografadas com `encrypted` e ocultas na UI após salvas) e testes de feature (`tests/Feature/LiveRestreamTargetTest.php`).
+
+> Nota de ambiente: `vendor/` ausente nesta máquina; validação feita via `php -l` em todos os arquivos PHP e `npm run test:frontend` (80/80). Rodar `php artisan migrate`, `php artisan test --filter=LiveRestreamTarget` e `vendor/bin/pint --dirty` no ambiente com dependências PHP instaladas.
+
+## 14. Integração com WhatsApp (Evolution Go) e central de atendimento — ✅ concluído
+
+Permitir que cada church conecte seu próprio número de WhatsApp via **Evolution Go**, alimentando uma central interna de atendimento multiusuário (inspirada no SZ.chat) com compartilhamento entre múltiplos cargos.
+
+- [x] **Gestão de instâncias por igreja**: `WhatsappInstance` + `EvolutionGoClient` (criação de instância, QR Code, status de conexão, webhook `POST /api/webhooks/evolution-go/{instanceName}` e token criptografado).
+- [x] **Central interna de atendimento (estilo SZ.chat)**:
+      - Painel `Admin/WhatsappInbox.vue` com filas (`open`, `in_progress`, `closed`), contador de não lidas, histórico de mensagens e notas internas (`internal_note`).
+      - Envio e recebimento de mensagens via Evolution Go (`WhatsappTicket`, `WhatsappMessage`).
+- [x] **Compartilhamento entre múltiplos cargos e transferência**:
+      - Configuração de `allowed_roles` por igreja para compartilhar o acesso à central com múltiplos cargos.
+      - Ações de **assumir conversa** (`assume`), **encaminhar/transferir** (`forward`) para outro usuário da igreja ou cargo/setor com nota interna de transferência e encerramento (`close`).
+- [x] Testes de feature (`tests/Feature/WhatsappInboxTest.php`).
+
+## 15. Integração com Instagram e Facebook (Meta Graph API) — ✅ concluído
+
+Integrar páginas do Facebook e contas profissionais do Instagram por church para criar, acompanhar e gerenciar postagens diretamente pelo painel, com publicação simultânea no app.
+
+- [x] **Controle de acesso restrito**: acesso exclusivo para **pastores (`church_leader`) e equipe de mídia (`media`)** da igreja (além de `system` no escopo administrativo).
+- [x] **Conexão OAuth2 (Meta Graph API)**: fluxo de autenticação (`SocialIntegrationController` + `MetaGraphClient`) para vincular Página do Facebook e conta Instagram Business/Creator à church (`SocialAccount`), com armazenamento criptografado de tokens.
+- [x] **Publicação simultânea (App + Facebook + Instagram) e Galeria**:
+      - Compositor em `Posts/Form.vue` + `PostController::store` + `QueuePostSocialPublications` permitindo selecionar **App**, **Facebook** e **Instagram** simultaneamente (com envio assíncrono via `PublishPostToMetaJob`).
+      - Fotos enviadas na publicação são registradas como `Media` com `gallery = true` para aparecerem automaticamente na galeria da igreja.
+      - Rastreamento por canal (`SocialPostPublication`) + categoria `"Redes Sociais"` (`slug: social-media`) aplicada automaticamente quando selecionada.
+- [x] **Acompanhamento e gerenciamento**: painel `Admin/SocialMedia.vue` com listagem de publicações, atualização de métricas (curtidas, comentários, compartilhamentos), reenvio de falhas e exclusão.
+- [x] Testes de feature (`tests/Feature/SocialMediaIntegrationTest.php`) com mocks HTTP.
+
+> Nota de ambiente: `vendor/` ausente nesta máquina; validação feita via `php -l` em todos os arquivos PHP e `npm run test:frontend` (80/80). Rodar `php artisan migrate`, `php artisan test --compact --filter=SocialMediaIntegration` e `vendor/bin/pint --dirty --format agent` no ambiente com dependências PHP instaladas.
+
+## 16. Evolução de UX/UI, Portal, Formulários de Salas, Rede de Igrejas e Cota de Storage — 📋 planejado
+
+Pacote de melhorias estruturais de interface, fluxos internos, segmentação de conteúdo e governança de armazenamento.
+
+- [ ] **UX/UI da Dashboard, Tabelas e Modais**:
+      - Refinar layout, hierarquia visual e consistência das telas administrativas da dashboard.
+      - Padronizar componentes de tabela (ordenação, paginação, filtros, estados vazios) e modais (`AppModal` / confirmações / formulários) em toda a dashboard.
+- [ ] **Layouts dinâmicos do acesso público, widgets e atualização do portal**:
+      - Melhorar layouts dinâmicos e widgets das páginas públicas da church.
+      - Atualizar o portal público para refletir os novos recursos implementados (check-in, redes sociais, grupos, transmissões, etc.).
+- [ ] **Fluxos dos chats internos**:
+      - Revisar e aprimorar usabilidade, notificações e fluxos de conversa nos chats internos (geral, eventos e salas).
+- [ ] **Separação de formulários (Eventos vs. Questionários/Provas de Salas)**:
+      - Separar formulários de inscrição/pesquisa normais (eventos) dos **questionários com gabarito/respostas** usados em salas (`Classroom`), permitindo testes, provas e desafios com pontuação/correção.
+- [ ] **Fluxo entre churches filiais e matrizes**:
+      - Melhorar a gestão, visualização, permissões e herança/sincronização entre matriz e filiais na rede de igrejas.
+- [ ] **Escopo denominacional**:
+      - Remover referências/suporte a igrejas católicas do projeto, mantendo inicialmente o foco em igrejas cristãs/protestantes e similares que seguem a Jesus.
+- [ ] **Limite de 2 GB no storage público e revisão dos drivers de storage**:
+      - Limitar o uso do storage padrão/público da plataforma a **no máximo 2 GB por church**; acima desse limite, exigir que a church configure um storage próprio nas configurações.
+      - Garantir/validar suporte completo aos drivers de storage próprio já estruturados no item 8 (**FTP/SFTP, OneDrive, Google Drive, Supabase, R2, S3 e MinIO**).
+- [ ] Testes de feature/frontend + Pint para cada frente implementada.

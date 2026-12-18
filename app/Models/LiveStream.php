@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Carbon;
@@ -25,6 +26,8 @@ class LiveStream extends Model
 {
     /** @use HasFactory<LiveStreamFactory> */
     use HasFactory, HasUlids;
+
+    public const int MAX_RESTREAM_TARGETS = 2;
 
     protected $fillable = [
         'church_id',
@@ -114,6 +117,13 @@ class LiveStream extends Model
     public function recordings(): HasMany
     {
         return $this->hasMany(Recording::class);
+    }
+
+    /** @return BelongsToMany<LiveRestreamTarget, $this> */
+    public function restreamTargets(): BelongsToMany
+    {
+        return $this->belongsToMany(LiveRestreamTarget::class, 'live_stream_restream_target')
+            ->withTimestamps();
     }
 
     /**
