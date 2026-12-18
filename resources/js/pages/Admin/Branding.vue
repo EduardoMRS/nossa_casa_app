@@ -218,6 +218,13 @@ type StorageSettingsData = {
     config: StorageConfig;
     is_inherited?: boolean;
     source_church_name?: string | null;
+    quota?: {
+        used_bytes: number;
+        limit_bytes: number;
+        percent_used: number;
+        is_custom_storage: boolean;
+        quota_exceeded: boolean;
+    };
 };
 
 const props = defineProps<{
@@ -546,6 +553,16 @@ const previewMapEmbedUrl = computed(() => {
     const val = mapEmbedInput.value.trim();
     return val.startsWith('https://') ? val : '';
 });
+
+const formatBytes = (bytes: number): string => {
+    if (bytes >= 1024 ** 3) {
+        return `${(bytes / 1024 ** 3).toFixed(2)} GB`;
+    }
+    if (bytes >= 1024 ** 2) {
+        return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+    }
+    return `${Math.round(bytes / 1024)} KB`;
+};
 </script>
 
 <template>
@@ -2375,6 +2392,61 @@ const previewMapEmbedUrl = computed(() => {
                                 {{ t('admin.branding.storage.description') }}
                             </p>
                         </div>
+                    </div>
+
+                    <div
+                        v-if="props.storageSettings?.quota"
+                        class="space-y-2 rounded-xl border border-border bg-background p-4"
+                    >
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span class="font-bold text-foreground">
+                                {{ t('admin.branding.storage.quota_title') }}
+                            </span>
+                            <span
+                                v-if="props.storageSettings.quota.is_custom_storage"
+                                class="rounded-full bg-emerald-100 px-2.5 py-0.5 font-bold text-emerald-800"
+                            >
+                                {{ t('admin.branding.storage.quota_custom_unlimited') }}
+                            </span>
+                            <span
+                                v-else
+                                class="font-semibold"
+                                :class="
+                                    props.storageSettings.quota.quota_exceeded
+                                        ? 'text-destructive'
+                                        : 'text-muted-foreground'
+                                "
+                            >
+                                {{ formatBytes(props.storageSettings.quota.used_bytes) }}
+                                /
+                                {{ formatBytes(props.storageSettings.quota.limit_bytes) }}
+                                ({{ props.storageSettings.quota.percent_used }}%)
+                            </span>
+                        </div>
+                        <div
+                            v-if="!props.storageSettings.quota.is_custom_storage"
+                            class="h-2 w-full overflow-hidden rounded-full bg-muted"
+                        >
+                            <div
+                                class="h-full rounded-full transition-all"
+                                :class="
+                                    props.storageSettings.quota.percent_used >= 95
+                                        ? 'bg-destructive'
+                                        : props.storageSettings.quota.percent_used >= 80
+                                          ? 'bg-amber-500'
+                                          : 'bg-emerald-500'
+                                "
+                                :style="{
+                                    width: `${Math.min(100, props.storageSettings.quota.percent_used)}%`,
+                                }"
+                            />
+                        </div>
+                        <p
+                            v-if="props.storageSettings.quota.quota_exceeded"
+                            class="text-xs font-semibold text-destructive"
+                        >
+                            {{ t('admin.branding.storage.quota_exceeded_hint') }}
+                        </p>
                     </div>
 
                     <div

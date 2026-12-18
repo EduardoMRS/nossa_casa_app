@@ -3,6 +3,7 @@
 return [
     'disk' => env('MEDIA_DISK', 'media'),
     'archive_disk' => env('MEDIA_ARCHIVE_DISK', 'recordings'),
+    'public_storage_quota_bytes' => (int) env('MEDIA_PUBLIC_STORAGE_QUOTA_BYTES', 2 * 1024 * 1024 * 1024),
     'role' => env('MEDIA_NODE_ROLE', 'core'),
     'worker_id' => env('MEDIA_WORKER_ID', gethostname() ?: 'worker'),
     'worker_token' => env('MEDIA_WORKER_TOKEN'),

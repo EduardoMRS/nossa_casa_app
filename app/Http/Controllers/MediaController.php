@@ -62,8 +62,10 @@ class MediaController extends Controller
         }
 
         $storageManager = app(ChurchStorageManager::class);
-        $diskName = $storageManager->diskNameFor($church);
         $fileData = getFileMetadata($fileInput);
+        $incomingSize = (int) ($validated['size'] ?? ($fileInput instanceof UploadedFile ? $fileInput->getSize() : ($fileData['size'] ?? 0)));
+        $storageManager->ensureWithinPublicQuota($church, $incomingSize);
+        $diskName = $storageManager->diskNameFor($church);
         $mediaPath = $this->handleMediaUpload($fileInput, "church/{$church->id}/media", null, $diskName);
         $fileName = $fileInput instanceof UploadedFile ? $fileInput->getClientOriginalName() : $fileData['name'];
         $title = filled($validated['title'] ?? null) ? $validated['title'] : null;

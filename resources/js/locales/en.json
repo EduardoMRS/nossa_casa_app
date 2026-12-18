@@ -723,6 +723,9 @@
                 "allow_branches": "Share with sub-churches (branches)",
                 "inherited_from": "Inherited from {church}",
                 "using_inherited": "This church is using the storage configuration inherited from {church}.",
+                "quota_title": "Public storage quota (2 GB max)",
+                "quota_custom_unlimited": "Custom storage active",
+                "quota_exceeded_hint": "The 2 GB public storage limit has been reached. Configure a custom storage provider below to continue uploading.",
                 "test_connection": "Test connection",
                 "testing_connection": "Testing…",
                 "connection_ok": "Connection successful.",
@@ -1919,6 +1922,11 @@
                 "in_progress": "Active",
                 "closed": "Closed"
             }
+        },
+        "table": {
+            "search_placeholder": "Search...",
+            "actions": "Actions",
+            "empty": "No records found."
         },
         "kpis": {
             "events": "Events",

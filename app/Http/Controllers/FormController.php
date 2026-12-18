@@ -23,7 +23,11 @@ class FormController extends Controller
 
         return response()->json(Form::query()
             ->where('church_id', $churchId)
-            ->with(['events:id,title', 'posts:id,title'])
+            ->when(
+                in_array($request->string('kind')->toString(), ['form', 'quiz'], true),
+                fn ($query) => $query->where('kind', $request->string('kind')->toString()),
+            )
+            ->with(['events:id,title', 'posts:id,title', 'classroom:id,name'])
             ->withCount('responses')
             ->latest()
             ->paginate(15)
@@ -47,11 +51,19 @@ class FormController extends Controller
         abort_unless($church?->exists, 422, __('church.membership_form_create_required'));
 
         $validated = $request->validated();
-        $form = $church->forms()->create($request->safe()->only(['title', 'description', 'schema']));
+        $form = $church->forms()->create($request->safe()->only([
+            'title',
+            'description',
+            'schema',
+            'kind',
+            'passing_score',
+            'show_correct_answers',
+            'classroom_id',
+        ]));
 
         $this->syncRelations($form, $validated, $church->id);
 
-        return response()->json($form->load(['events:id,title', 'posts:id,title']), 201);
+        return response()->json($form->load(['events:id,title', 'posts:id,title', 'classroom:id,name']), 201);
     }
 
     public function update(UpdateFormRequest $request, Form $form): JsonResponse
@@ -59,10 +71,18 @@ class FormController extends Controller
         $this->ensureChurchAccess($request, $form->church_id);
 
         $validated = $request->validated();
-        $form->update($request->safe()->only(['title', 'description', 'schema']));
+        $form->update($request->safe()->only([
+            'title',
+            'description',
+            'schema',
+            'kind',
+            'passing_score',
+            'show_correct_answers',
+            'classroom_id',
+        ]));
         $this->syncRelations($form, $validated, $form->church_id);
 
-        return response()->json($form->load(['events:id,title', 'posts:id,title']));
+        return response()->json($form->load(['events:id,title', 'posts:id,title', 'classroom:id,name']));
     }
 
     public function destroy(Request $request, Form $form): JsonResponse

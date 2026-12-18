@@ -44,6 +44,8 @@ class QueuePostSocialPublications
 
         if ($images !== []) {
             $storageManager = app(ChurchStorageManager::class);
+            $totalIncomingBytes = (int) collect($images)->sum(fn (UploadedFile $file): int => (int) ($file->getSize() ?: 0));
+            $storageManager->ensureWithinPublicQuota($church, $totalIncomingBytes);
             $diskName = $storageManager->diskNameFor($church);
 
             foreach ($images as $file) {

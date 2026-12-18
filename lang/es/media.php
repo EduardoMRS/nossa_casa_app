@@ -18,4 +18,5 @@ return [
     'recording_segment_verify_failed' => 'No se pudo verificar el segmento de la grabación en el almacenamiento compartido.',
     'public_file_read_failed' => 'No se pudo leer el archivo público: :path.',
     'private_file_store_failed' => 'No se pudo almacenar el archivo privado: :path.',
+    'public_storage_quota_exceeded' => 'Esta iglesia alcanzó el límite de 2 GB del almacenamiento público. Configura un proveedor de almacenamiento propio en la Configuración de la Iglesia para seguir subiendo archivos.',
 ];

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\EventUser;
 use App\Models\Form;
 use App\Models\FormResponse;
+use App\Services\Forms\QuizGrader;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -56,6 +57,10 @@ class FormResponseController extends Controller
             throw ValidationException::withMessages($errors);
         }
 
+        $grading = $form->isQuiz()
+            ? app(QuizGrader::class)->grade($form, $answers)
+            : null;
+
         $response = FormResponse::updateOrCreate(
             [
                 'form_id' => $form->id,
@@ -63,6 +68,11 @@ class FormResponseController extends Controller
             ],
             [
                 'answers' => $answers,
+                'score' => $grading['score'] ?? null,
+                'max_score' => $grading['max_score'] ?? null,
+                'percentage' => $grading['percentage'] ?? null,
+                'passed' => $grading['passed'] ?? null,
+                'grading_details' => $grading['details'] ?? null,
             ]
         );
 

@@ -118,6 +118,7 @@ class BrandingController extends Controller
                 'source_church_name' => $storageResolved && $storageResolved['is_inherited']
                     ? $storageResolved['source_church']?->name
                     : null,
+                'quota' => $this->storageManager->quotaSummary($church),
             ],
             'portal' => $this->portalResolver->resolve($church),
             'registrationProof' => $this->registrationProofData($church),

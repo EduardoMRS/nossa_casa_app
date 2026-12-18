@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Form;
 
+use App\Enums\FormKind;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -18,9 +19,15 @@ class StoreFormRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'kind' => ['sometimes', Rule::enum(FormKind::class)],
+            'passing_score' => ['nullable', 'integer', 'between:0,100'],
+            'show_correct_answers' => ['sometimes', 'boolean'],
+            'classroom_id' => ['nullable', 'string', 'exists:classrooms,id'],
             'schema' => ['required', 'array:fields'],
             'schema.fields' => ['required', 'array', 'min:1'],
-            'schema.fields.*' => ['array:id,name,label,type,required,options,width,mobile_width,size,height,placeholder,help_text'],
+            'schema.fields.*' => ['array:id,name,label,type,required,options,width,mobile_width,size,height,placeholder,help_text,correct_answer,points'],
+            'schema.fields.*.correct_answer' => ['nullable'],
+            'schema.fields.*.points' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'schema.fields.*.id' => ['nullable', 'string', 'max:64', 'distinct'],
             'schema.fields.*.name' => ['nullable', 'string', 'alpha_dash:ascii', 'max:64', 'distinct'],
             'schema.fields.*.label' => ['nullable', 'string', 'max:255'],

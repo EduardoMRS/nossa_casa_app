@@ -21,6 +21,8 @@ import {
     School,
     PanelsTopLeft,
     Radio,
+    Share2,
+    UserCheck,
     Wallet,
 } from '@lucide/vue';
 import { computed } from 'vue';
@@ -293,6 +295,35 @@ const ministriesNavItems = computed<NavItem[]>(() => [
                   title: t('admin.classrooms.kids_title'),
                   href: adminKidsMinistryIndex(),
                   icon: School,
+              },
+          ]
+        : []),
+    ...(['leader', 'media', 'church_leader', 'system'].includes(role.value)
+        ? [
+              {
+                  title: t('admin.kids_checkin.title'),
+                  href: '/dashboard/kids-checkin',
+                  icon: UserCheck,
+              },
+          ]
+        : []),
+    ...(['media', 'church_leader', 'system'].includes(role.value)
+        ? [
+              {
+                  title: t('admin.social.title'),
+                  href: '/dashboard/social',
+                  icon: Share2,
+              },
+          ]
+        : []),
+    ...(['leader', 'media', 'treasurer', 'church_leader', 'system'].includes(
+        role.value,
+    )
+        ? [
+              {
+                  title: t('admin.whatsapp.title'),
+                  href: '/dashboard/whatsapp',
+                  icon: MessageCircle,
               },
           ]
         : []),

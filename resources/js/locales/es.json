@@ -723,6 +723,9 @@
                 "allow_branches": "Compartir con filiales/congregaciones",
                 "inherited_from": "Heredado de {church}",
                 "using_inherited": "Esta iglesia está usando la configuración de almacenamiento heredada de {church}.",
+                "quota_title": "Cuota de almacenamiento público (máx. 2 GB)",
+                "quota_custom_unlimited": "Almacenamiento propio activo",
+                "quota_exceeded_hint": "Se alcanzó el límite de 2 GB del almacenamiento público. Configura un proveedor de almacenamiento propio abajo para seguir subiendo archivos.",
                 "test_connection": "Probar conexión",
                 "testing_connection": "Probando…",
                 "connection_ok": "Conexión exitosa.",
@@ -1935,6 +1938,11 @@
                 "in_progress": "Activas",
                 "closed": "Cerradas"
             }
+        },
+        "table": {
+            "search_placeholder": "Buscar...",
+            "actions": "Acciones",
+            "empty": "No se encontraron registros."
         },
         "kpis": {
             "events": "Eventos",

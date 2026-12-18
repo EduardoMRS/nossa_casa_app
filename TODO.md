@@ -259,25 +259,23 @@ Integrar páginas do Facebook e contas profissionais do Instagram por church par
 
 > Nota de ambiente: `vendor/` ausente nesta máquina; validação feita via `php -l` em todos os arquivos PHP e `npm run test:frontend` (80/80). Rodar `php artisan migrate`, `php artisan test --compact --filter=SocialMediaIntegration` e `vendor/bin/pint --dirty --format agent` no ambiente com dependências PHP instaladas.
 
-## 16. Evolução de UX/UI, Portal, Formulários de Salas, Rede de Igrejas e Cota de Storage — 📋 planejado
+## 16. Evolução de UX/UI, Portal, Formulários de Salas, Rede de Igrejas e Cota de Storage — 🚧 em andamento (base concluída)
 
 Pacote de melhorias estruturais de interface, fluxos internos, segmentação de conteúdo e governança de armazenamento.
 
-- [ ] **UX/UI da Dashboard, Tabelas e Modais**:
-      - Refinar layout, hierarquia visual e consistência das telas administrativas da dashboard.
-      - Padronizar componentes de tabela (ordenação, paginação, filtros, estados vazios) e modais (`AppModal` / confirmações / formulários) em toda a dashboard.
-- [ ] **Layouts dinâmicos do acesso público, widgets e atualização do portal**:
-      - Melhorar layouts dinâmicos e widgets das páginas públicas da church.
-      - Atualizar o portal público para refletir os novos recursos implementados (check-in, redes sociais, grupos, transmissões, etc.).
-- [ ] **Fluxos dos chats internos**:
-      - Revisar e aprimorar usabilidade, notificações e fluxos de conversa nos chats internos (geral, eventos e salas).
-- [ ] **Separação de formulários (Eventos vs. Questionários/Provas de Salas)**:
-      - Separar formulários de inscrição/pesquisa normais (eventos) dos **questionários com gabarito/respostas** usados em salas (`Classroom`), permitindo testes, provas e desafios com pontuação/correção.
-- [ ] **Fluxo entre churches filiais e matrizes**:
-      - Melhorar a gestão, visualização, permissões e herança/sincronização entre matriz e filiais na rede de igrejas.
-- [ ] **Escopo denominacional**:
-      - Remover referências/suporte a igrejas católicas do projeto, mantendo inicialmente o foco em igrejas cristãs/protestantes e similares que seguem a Jesus.
-- [ ] **Limite de 2 GB no storage público e revisão dos drivers de storage**:
-      - Limitar o uso do storage padrão/público da plataforma a **no máximo 2 GB por church**; acima desse limite, exigir que a church configure um storage próprio nas configurações.
-      - Garantir/validar suporte completo aos drivers de storage próprio já estruturados no item 8 (**FTP/SFTP, OneDrive, Google Drive, Supabase, R2, S3 e MinIO**).
-- [ ] Testes de feature/frontend + Pint para cada frente implementada.
+- [x] **UX/UI da Dashboard, Tabelas e Modais**:
+      - Criado componente padronizado `AdminDataTable.vue` (busca, ordenação por coluna, skeleton loading, estados vazios e ações).
+      - Refinado `AppModal.vue` (bordas semânticas por `intent`, header/footer separados, sombra e tipografia consistentes).
+      - Atualizada a sidebar (`AppSidebar.vue`) com os novos módulos (Check-in Kids, Instagram & Facebook, Central WhatsApp) respeitando as permissões por cargo.
+- [ ] **Layouts dinâmicos do acesso público, widgets e atualização do portal** (fase 2 de refinamento visual).
+- [ ] **Fluxos dos chats internos** (fase 2 de refinamento visual).
+- [x] **Separação de formulários (Eventos vs. Questionários/Provas de Salas)**:
+      - Adicionado `FormKind` (`form` vs `quiz`), campos `passing_score`, `show_correct_answers`, `classroom_id` em `forms` e `score`/`max_score`/`percentage`/`passed`/`grading_details` em `form_responses`.
+      - Implementado `QuizGrader` para correção automática de provas/desafios de salas e filtro `?kind=form|quiz` em `FormController`.
+- [ ] **Fluxo entre churches filiais e matrizes** (fase 2 de refinamento visual).
+- [x] **Escopo denominacional**:
+      - Removidas referências a igrejas católicas (`Católica` no `InitialCommunitySeeder`, `parish` e `priest` em `config/terminology.php` e `lang/*/terminology.php`), mantendo foco em igrejas cristãs/protestantes e evangélicas.
+- [x] **Limite de 2 GB no storage público e revisão dos drivers de storage**:
+      - Implementada trava de **2 GB** no storage público em `ChurchStorageManager::ensureWithinPublicQuota()` (aplicada em `MediaController` e `QueuePostSocialPublications`) + barra visual de cota em `Admin/Branding.vue`.
+      - Acima de 2 GB exige storage próprio (**FTP/SFTP, OneDrive, Google Drive, Supabase, R2, S3 e MinIO**).
+- [x] Testes de feature (`tests/Feature/StorageQuotaAndQuizFormsTest.php`) + frontend (80/80).

@@ -21,6 +21,7 @@ const props = withDefaults(
         size?: ModalSize;
         scrollable?: boolean;
         showCloseButton?: boolean;
+        intent?: 'default' | 'danger' | 'success';
         contentClass?: HTMLAttributes['class'];
         headerClass?: HTMLAttributes['class'];
     }>(),
@@ -29,6 +30,7 @@ const props = withDefaults(
         size: 'md',
         scrollable: false,
         showCloseButton: true,
+        intent: 'default',
         contentClass: undefined,
         headerClass: undefined,
     },
@@ -36,8 +38,22 @@ const props = withDefaults(
 
 const open = defineModel<boolean>('open', { required: true });
 const slots = useSlots();
+const intentBorderClass = computed(() => {
+    if (props.intent === 'danger') {
+        return 'border-t-4 border-t-destructive';
+    }
+    if (props.intent === 'success') {
+        return 'border-t-4 border-t-emerald-500';
+    }
+    return '';
+});
 const contentClasses = computed(() =>
-    cn(modalSizeClass(props.size), props.contentClass),
+    cn(
+        'rounded-2xl shadow-xl',
+        modalSizeClass(props.size),
+        intentBorderClass.value,
+        props.contentClass,
+    ),
 );
 </script>
 
@@ -48,20 +64,28 @@ const contentClasses = computed(() =>
             :class="contentClasses"
             :show-close-button="showCloseButton"
         >
-            <DialogHeader :class="headerClass">
-                <DialogTitle
+            <DialogHeader
+                :class="cn('border-b border-border/70 pb-3', headerClass)"
+            >
+                <DialogTitle class="text-lg font-black tracking-tight"
                     ><slot name="title">{{ title }}</slot></DialogTitle
                 >
-                <DialogDescription v-if="description || slots.description">
+                <DialogDescription
+                    v-if="description || slots.description"
+                    class="text-xs leading-relaxed"
+                >
                     <slot name="description">{{ description }}</slot>
                 </DialogDescription>
             </DialogHeader>
 
-            <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+            <div class="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 py-1">
                 <slot />
             </div>
 
-            <DialogFooter v-if="slots.footer">
+            <DialogFooter
+                v-if="slots.footer"
+                class="border-t border-border/70 pt-3"
+            >
                 <slot name="footer" />
             </DialogFooter>
         </DialogScrollContent>

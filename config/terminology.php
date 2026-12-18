@@ -8,7 +8,6 @@ return [
                 'church',
                 'temple',
                 'congregation',
-                'parish',
                 'community',
                 'ministry',
                 'headquarters',
@@ -22,7 +21,6 @@ return [
                 'church',
                 'temple',
                 'congregation',
-                'parish',
                 'community',
                 'ministry',
                 'campus',
@@ -55,7 +53,7 @@ return [
         ],
         'church_leader' => [
             'default' => 'church_leader',
-            'options' => ['church_leader', 'pastor', 'local_pastor', 'priest', 'minister'],
+            'options' => ['church_leader', 'pastor', 'local_pastor', 'minister'],
         ],
         'superadmin' => [
             'default' => 'senior_leader',

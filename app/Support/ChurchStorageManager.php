@@ -17,10 +17,66 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class ChurchStorageManager
 {
+    public const int PUBLIC_STORAGE_QUOTA_BYTES = 2 * 1024 * 1024 * 1024;
+
+    public function hasCustomStorage(?Church $church): bool
+    {
+        $resolved = $this->resolveFor($church);
+
+        return $resolved !== null && $resolved['setting']->driver !== 'default';
+    }
+
+    public function publicQuotaLimitBytes(): int
+    {
+        return max(1, (int) config('media.public_storage_quota_bytes', self::PUBLIC_STORAGE_QUOTA_BYTES));
+    }
+
+    public function usedBytes(Church $church): int
+    {
+        return (int) Media::query()
+            ->where('church_id', $church->id)
+            ->sum('size');
+    }
+
+    /**
+     * @return array{used_bytes: int, limit_bytes: int, percent_used: float, is_custom_storage: bool, quota_exceeded: bool}
+     */
+    public function quotaSummary(Church $church): array
+    {
+        $usedBytes = $this->usedBytes($church);
+        $limitBytes = $this->publicQuotaLimitBytes();
+        $isCustom = $this->hasCustomStorage($church);
+        $percent = $limitBytes > 0 ? min(100.0, round(($usedBytes / $limitBytes) * 100, 1)) : 0.0;
+
+        return [
+            'used_bytes' => $usedBytes,
+            'limit_bytes' => $limitBytes,
+            'percent_used' => $percent,
+            'is_custom_storage' => $isCustom,
+            'quota_exceeded' => ! $isCustom && $usedBytes >= $limitBytes,
+        ];
+    }
+
+    public function ensureWithinPublicQuota(Church $church, int $incomingBytes = 0): void
+    {
+        if ($this->hasCustomStorage($church)) {
+            return;
+        }
+
+        $usedBytes = $this->usedBytes($church);
+        $limitBytes = $this->publicQuotaLimitBytes();
+
+        if (($usedBytes + max(0, $incomingBytes)) > $limitBytes) {
+            throw ValidationException::withMessages([
+                'file' => __('media.public_storage_quota_exceeded'),
+            ]);
+        }
+    }
     /**
      * Resolves the active storage setting for a church, supporting network inheritance.
      *

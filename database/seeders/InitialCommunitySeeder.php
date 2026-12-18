@@ -38,21 +38,15 @@ class InitialCommunitySeeder extends Seeder
                 'default_locale' => 'pt',
             ],
             [
-                'name' => 'Católica',
-                'slug' => 'catolica',
-                'description' => 'Comunidade para igrejas católicas.',
-                'default_locale' => 'pt',
-            ],
-            [
-                'name' => 'Ortodoxa',
-                'slug' => 'ortodoxa',
-                'description' => 'Comunidade para igrejas cristãs ortodoxas.',
+                'name' => 'Evangélica',
+                'slug' => 'evangelica',
+                'description' => 'Comunidade para igrejas evangélicas e ministérios cristãos.',
                 'default_locale' => 'pt',
             ],
             [
                 'name' => 'Outras comunidades cristãs',
                 'slug' => 'outras-comunidades-cristas',
-                'description' => 'Comunidade para outras tradições e movimentos cristãos.',
+                'description' => 'Comunidade para outras tradições e movimentos cristãos que seguem a Jesus.',
                 'default_locale' => 'pt',
             ],
         ];

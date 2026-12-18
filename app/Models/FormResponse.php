@@ -13,10 +13,20 @@ class FormResponse extends Model
         'form_id',
         'user_id',
         'answers',
+        'score',
+        'max_score',
+        'percentage',
+        'passed',
+        'grading_details',
     ];
 
     protected $casts = [
-        'answers' => 'array', // Transforma o JSON automaticamente em Array/Collection
+        'answers' => 'array',
+        'score' => 'float',
+        'max_score' => 'float',
+        'percentage' => 'float',
+        'passed' => 'boolean',
+        'grading_details' => 'array',
     ];
 
     public function user()
