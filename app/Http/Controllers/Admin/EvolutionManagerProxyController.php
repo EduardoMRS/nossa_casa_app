@@ -24,7 +24,7 @@ class EvolutionManagerProxyController extends Controller
             return Inertia::location($request->fullUrl());
         }
 
-        if ($path === '' && $request->isMethod('GET')) {
+        if ($path === '' && $request->isMethod('GET') && ! $request->expectsJson() && ! $request->ajax()) {
             $query = $request->getQueryString();
             $destination = self::PROXY_PREFIX.'/manager/'.($query ? '?'.$query : '');
 
@@ -89,6 +89,14 @@ class EvolutionManagerProxyController extends Controller
         $contentType = $upstream->header('Content-Type') ?: 'text/html; charset=utf-8';
         $body = $upstream->body();
 
+        if ($upstream->status() >= 400) {
+            Log::warning('Evolution Go proxy upstream error', [
+                'method' => $request->method(),
+                'target_url' => $targetUrl,
+                'status' => $upstream->status(),
+            ]);
+        }
+
         if (str_contains(strtolower($contentType), 'text/html')) {
             $body = $this->rewriteHtmlRootPaths($body);
         }
@@ -98,14 +106,23 @@ class EvolutionManagerProxyController extends Controller
 
         $location = $upstream->header('Location');
         if (is_string($location) && $location !== '') {
-            $response->header('Location', $this->rewriteLocationHeader($location));
+            $response->header('Location', $this->rewriteLocationHeader($location, $baseUrl));
         }
 
         return $response;
     }
 
-    private function rewriteLocationHeader(string $location): string
+    private function rewriteLocationHeader(string $location, string $baseUrl): string
     {
+        if ($baseUrl !== '' && str_starts_with($location, $baseUrl)) {
+            $relative = substr($location, strlen($baseUrl));
+            $relative = $relative === '' ? '/' : $relative;
+
+            return str_starts_with($relative, self::PROXY_PREFIX)
+                ? $relative
+                : self::PROXY_PREFIX.'/'.ltrim($relative, '/');
+        }
+
         if (str_starts_with($location, '/') && ! str_starts_with($location, '//') && ! str_starts_with($location, self::PROXY_PREFIX)) {
             return self::PROXY_PREFIX.$location;
         }
