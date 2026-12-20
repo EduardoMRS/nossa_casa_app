@@ -44,7 +44,7 @@ final readonly class LibraryQuery
         ]);
     }
 
-    public function bible(?Church $church, ?string $locale = null): CanonicalData
+    public function bible(?Church $church, ?string $locale = null, ?array $savedPosition = null): CanonicalData
     {
         $access = $church ? $this->access->forChurch($church) : null;
 
@@ -67,6 +67,7 @@ final readonly class LibraryQuery
         return new CanonicalData([
             'versions' => $versions,
             'defaultVersion' => $access['default_version'] ?? ($versions[0]['id'] ?? null),
+            'savedPosition' => $savedPosition,
         ]);
     }
 

@@ -140,6 +140,9 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
     Route::delete('push/devices/{deviceId}', [DevicePushTokenController::class, 'destroy'])
         ->middleware('throttle:30,1')
         ->name('api.push.devices.destroy');
+    Route::put('bible/reading-position', [\App\Http\Controllers\BibleController::class, 'saveReadingPosition'])
+        ->middleware('throttle:60,1')
+        ->name('api.bible.reading-position.update');
 
     // Acesso Geral (Membro e superiores)
     Route::middleware('role:member|leader|media|church_leader|superadmin|system')->group(function () {

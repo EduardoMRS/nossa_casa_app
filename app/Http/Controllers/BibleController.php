@@ -7,6 +7,7 @@ use App\Services\Bible\BibleAccessResolver;
 use App\Services\Bible\BibleApiClient;
 use App\Support\ChurchDomainContext;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Throwable;
 
@@ -67,6 +68,31 @@ class BibleController extends Controller
             }),
             $allowedVersion,
         );
+    }
+
+    public function saveReadingPosition(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user !== null, 401);
+
+        $validated = $request->validate([
+            'version' => ['required', 'string', 'max:100'],
+            'book' => ['required', 'string', 'max:100'],
+            'chapter' => ['required', 'integer', 'min:1', 'max:200'],
+            'book_index' => ['nullable', 'integer', 'min:0', 'max:100'],
+        ]);
+
+        $position = [
+            'version' => $validated['version'],
+            'book' => $validated['book'],
+            'chapter' => (int) $validated['chapter'],
+            'book_index' => isset($validated['book_index']) ? (int) $validated['book_index'] : null,
+            'updated_at' => now()->toIso8601String(),
+        ];
+
+        $user->update(['bible_reading_position' => $position]);
+
+        return response()->json(['position' => $position]);
     }
 
     private function allowedVersion(string $version): string

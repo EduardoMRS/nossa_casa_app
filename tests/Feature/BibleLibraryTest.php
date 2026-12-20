@@ -244,3 +244,34 @@ test('a church can only select versions approved by its community', function () 
         'default_version' => 'pt-BR-blt',
     ])->assertRedirect();
 });
+
+test('authenticated user can persist bible reading position across devices and versions sort by user language first', function () {
+    $user = User::factory()->create(['role' => UserRole::MEMBER]);
+
+    $this->actingAs($user)
+        ->putJson('/api/bible/reading-position', [
+            'version' => 'pt-br-nvi',
+            'book' => 'jo',
+            'chapter' => 3,
+            'book_index' => 42,
+        ])
+        ->assertOk()
+        ->assertJsonPath('position.version', 'pt-br-nvi')
+        ->assertJsonPath('position.book', 'jo')
+        ->assertJsonPath('position.chapter', 3)
+        ->assertJsonPath('position.book_index', 42);
+
+    expect($user->refresh()->bible_reading_position)
+        ->toMatchArray([
+            'version' => 'pt-br-nvi',
+            'book' => 'jo',
+            'chapter' => 3,
+            'book_index' => 42,
+        ]);
+
+    $versionsPt = app(\App\Services\Bible\BibleApiClient::class)->versions('pt');
+    expect($versionsPt[0]['language_code'])->toBe('por');
+
+    $versionsEn = app(\App\Services\Bible\BibleApiClient::class)->versions('en');
+    expect($versionsEn[0]['language_code'])->toBe('eng');
+});

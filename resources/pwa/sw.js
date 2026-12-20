@@ -6,7 +6,7 @@ const OPEN_ACTION = __OPEN_ACTION__;
 const OFFLINE_TITLE = __OFFLINE_TITLE__;
 const OFFLINE_MESSAGE = __OFFLINE_MESSAGE__;
 const CACHE_ROOT = 'nossa-casa';
-const CACHE_SCHEMA_VERSION = '5';
+const CACHE_SCHEMA_VERSION = '6';
 const CACHE_PREFIX = `${CACHE_ROOT}-v${CACHE_SCHEMA_VERSION}-${CACHE_SCOPE}`;
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${CACHE_VERSION}`;
 const BIBLE_CACHE = `${CACHE_PREFIX}-bible-${CACHE_VERSION}`;
@@ -555,7 +555,6 @@ async function cacheReaderPage(readerUrl) {
                 headers: {
                     'X-Inertia': 'true',
                     'X-Inertia-Version': await inertiaVersionFromHtml(htmlResponse),
-                    'X-PWA-APP': '1',
                     Accept: 'text/html, application/xhtml+xml',
                 },
                 credentials: 'same-origin',
@@ -777,18 +776,9 @@ function offlineFallbackResponse() {
 }
 
 function withPwaHeaders(request) {
-    if (request.mode === 'navigate') {
-        return request;
-    }
-
-    try {
-        const headers = new Headers(request.headers);
-        headers.set('X-PWA-APP', '1');
-
-        return new Request(request, { headers });
-    } catch {
-        return request;
-    }
+    // Only preserve explicit X-PWA-APP headers sent by standalone PWA clients;
+    // never inject X-PWA-APP onto normal web browser requests.
+    return request;
 }
 
 function escapeHtml(value) {

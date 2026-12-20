@@ -11,6 +11,8 @@ return [
         'get_bible_public_domain' => 'Texto de dominio público. Conjunto de datos de GetBible distribuido bajo la GPL.',
         'nvi_online_only' => 'Nova Versão Internacional. Edición con derechos de autor disponible solo para consulta en línea; el almacenamiento sin conexión está deshabilitado.',
         'nvt_online_only' => 'Nova Versão Transformadora. Edición con derechos de autor disponible solo para consulta en línea; el almacenamiento sin conexión está deshabilitado.',
+        'ara_online_only' => 'Almeida Revista e Atualizada. Disponible solo para consulta en línea; el almacenamiento sin conexión está deshabilitado.',
+        'acf_online_only' => 'Almeida Corrigida Fiel. Disponible solo para consulta en línea; el almacenamiento sin conexión está deshabilitado.',
     ],
     'service_unavailable' => 'El servicio de la Biblia no está disponible temporalmente. Inténtalo de nuevo en breve.',
     'version_not_available' => 'Esta versión de la Biblia no está disponible para esta iglesia.',

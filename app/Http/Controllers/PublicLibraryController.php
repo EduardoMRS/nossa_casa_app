@@ -28,7 +28,11 @@ final class PublicLibraryController extends Controller
 
         return Inertia::render(
             'Library/Bible',
-            $this->library->bible($church, app()->getLocale())->toArray(),
+            $this->library->bible(
+                $church,
+                app()->getLocale(),
+                is_array($user?->bible_reading_position) ? $user->bible_reading_position : null,
+            )->toArray(),
         );
     }
 }

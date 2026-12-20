@@ -35,6 +35,7 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
         'password',
         'birth_date',
         'role',
+        'bible_reading_position',
     ];
 
     protected $appends = [
@@ -60,6 +61,7 @@ class User extends Authenticatable implements HasLocalePreference, PasskeyUser
         'birth_date' => 'date',
         'role' => UserRole::class, // Cast automático para o Enum
         'blocked_at' => 'immutable_datetime',
+        'bible_reading_position' => 'array',
     ];
 
     /** @return HasOneThrough<Church, UserProfile, $this> */

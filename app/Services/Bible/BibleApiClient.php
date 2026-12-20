@@ -13,11 +13,29 @@ use Throwable;
 
 class BibleApiClient
 {
+    /** @var list<string> */
+    private const EXCLUDED_EDITION_KEYWORDS = [
+        'apocrypha',
+        'catholic',
+        'catolic',
+        'douay',
+        'vulgate',
+        'ave maria',
+        'jerusalem',
+        'cnbb',
+        'deuterocanon',
+        'torah',
+        'tanakh',
+        'quran',
+        'mormon',
+        'septuagint',
+    ];
+
     /** @return list<array{id: string, name: string, abbreviation: string, language: string, language_code: string, scope: string, copyright: string, offline_available: bool}> */
     public function versions(?string $language = null): array
     {
         try {
-            $remoteVersions = Cache::remember('bible-api.versions.v2', $this->cacheTtl(), function (): array {
+            $remoteVersions = Cache::remember('bible-api.versions.v3', $this->cacheTtl(), function (): array {
                 $payload = $this->cdn()->get('bibles.json')->throw()->json();
 
                 if (! is_array($payload)) {
@@ -25,7 +43,7 @@ class BibleApiClient
                 }
 
                 return array_values(collect($payload)
-                    ->filter(fn (mixed $version): bool => is_array($version) && filled($version['id'] ?? null))
+                    ->filter(fn (mixed $version): bool => is_array($version) && filled($version['id'] ?? null) && ! $this->isExcludedEdition($version))
                     ->map(fn (array $version): array => [
                         'id' => (string) $version['id'],
                         'name' => (string) ($version['localVersionName'] ?: $version['version'] ?? $version['id']),
@@ -44,13 +62,14 @@ class BibleApiClient
             $remoteVersions = [];
         }
 
-        $requestLanguages = array_values(array_unique(array_map(
-            fn (string $locale): string => strtolower(explode('-', str_replace('_', '-', trim($locale)))[0]),
-            array_filter(array_merge(
-                $language !== null ? [$language] : [],
+        $userLang = request()?->user()?->profile?->location_lang;
+        $requestLanguages = array_values(array_unique(array_filter(array_map(
+            fn (?string $locale): string => strtolower(explode('-', str_replace('_', '-', trim((string) $locale)))[0]),
+            array_merge(
+                [$language, $userLang, app()->getLocale()],
                 request()?->getLanguages() ?: [],
-            )),
-        )));
+            ),
+        ))));
 
         $data = collect($remoteVersions)
             ->keyBy('id')
@@ -60,38 +79,71 @@ class BibleApiClient
             ->merge(collect($this->offlineVersions())->mapWithKeys(
                 fn (array $version, string $id): array => [$id => $this->configuredVersionMetadata($id, $version, true)],
             ))
-            ->sortBy([
-                // 1º Critério: Prioridade baseada no idioma da requisição
-                [function ($item) use ($requestLanguages) {
-                    $langCode = strtolower($item['language_code'] ?? '');
-                    $langName = strtolower($item['language'] ?? '');
-
-                    foreach ($requestLanguages as $index => $reqLang) {
-                        $languageMatches = match ($reqLang) {
-                            'pt' => in_array($langCode, ['por', 'pt'], true) || str_contains($langName, 'portugu'),
-                            'en' => in_array($langCode, ['eng', 'en'], true) || str_contains($langName, 'english'),
-                            default => $langCode === $reqLang || str_starts_with($langCode, $reqLang),
-                        };
-
-                        if ($languageMatches) {
-                            return $index;
-                        }
-                    }
-
-                    return 9999;
-                }, 'asc'],
-
-                // 2º Critério: Ordem alfabética pelo idioma principal
-                ['language', 'asc'],
-
-                // 3º Critério: Ordem alfabética pelo nome da versão
-                ['name', 'asc'],
-            ])
             ->values()
             ->all();
 
-        // $laguagesAvailable = $data->pluck('language')->unique()->values();
+        usort($data, function (array $a, array $b) use ($requestLanguages): int {
+            $priorityA = $this->languagePriority($a, $requestLanguages);
+            $priorityB = $this->languagePriority($b, $requestLanguages);
+
+            if ($priorityA !== $priorityB) {
+                return $priorityA <=> $priorityB;
+            }
+
+            $langCmp = strcasecmp($a['language'] ?? '', $b['language'] ?? '');
+            if ($langCmp !== 0) {
+                return $langCmp;
+            }
+
+            return strcasecmp($a['name'] ?? '', $b['name'] ?? '');
+        });
+
         return $data;
+    }
+
+    /** @param array<string, mixed> $version */
+    private function isExcludedEdition(array $version): bool
+    {
+        $haystack = strtolower(implode(' ', [
+            (string) ($version['id'] ?? ''),
+            (string) ($version['version'] ?? ''),
+            (string) ($version['localVersionName'] ?? ''),
+            (string) ($version['scope'] ?? ''),
+        ]));
+
+        foreach (self::EXCLUDED_EDITION_KEYWORDS as $keyword) {
+            if (str_contains($haystack, $keyword)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param  array{id: string, name: string, abbreviation: string, language: string, language_code: string, scope: string, copyright: string, offline_available: bool}  $item
+     * @param  list<string>  $preferredLanguages
+     */
+    private function languagePriority(array $item, array $preferredLanguages): int
+    {
+        $langCode = strtolower(explode('-', str_replace('_', '-', (string) ($item['language_code'] ?? '')))[0]);
+        $langName = strtolower((string) ($item['language'] ?? ''));
+        $idPrefix = strtolower(explode('-', str_replace('_', '-', (string) ($item['id'] ?? '')))[0]);
+
+        foreach ($preferredLanguages as $index => $reqLang) {
+            $matches = match ($reqLang) {
+                'pt' => in_array($langCode, ['por', 'pt'], true) || $idPrefix === 'pt' || str_contains($langName, 'portugu'),
+                'en' => in_array($langCode, ['eng', 'en'], true) || $idPrefix === 'en' || str_contains($langName, 'english') || str_contains($langName, 'ingl'),
+                'es' => in_array($langCode, ['spa', 'es'], true) || $idPrefix === 'es' || str_contains($langName, 'spanish') || str_contains($langName, 'espa'),
+                default => $langCode === $reqLang || $idPrefix === $reqLang || str_starts_with($langCode, $reqLang),
+            };
+
+            if ($matches) {
+                return $index;
+            }
+        }
+
+        return 9999;
     }
 
     /** @return list<array{slug: string, name: string}> */

@@ -27,3 +27,16 @@ test('changing Bible version preserves the current book and chapter when availab
     assert.match(bible, /@change="changeVersion"/);
     assert.doesNotMatch(bible, /@change="loadBooks"/);
 });
+
+test('offline fallback preserves last book and chapter and syncs authenticated user position', () => {
+    assert.match(bible, /lastKnownBookIndex/);
+    assert.match(bible, /loadBooks\(preservedBook, preservedChapter, preservedBookIndex\)/);
+    assert.match(bible, /\/api\/bible\/reading-position/);
+    assert.match(bible, /orderedVersions/);
+
+    const sw = readFileSync(
+        new URL('../../resources/pwa/sw.js', import.meta.url),
+        'utf8',
+    );
+    assert.doesNotMatch(sw, /headers\.set\('X-PWA-APP', '1'\)/);
+});

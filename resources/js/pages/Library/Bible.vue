@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     CheckCircle2,
@@ -13,6 +13,7 @@ import {
     WifiOff,
     X,
 } from '@lucide/vue';
+import axios from 'axios';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from '@/lib/i18n';
 import {
@@ -52,6 +53,8 @@ type BibleReadingPosition = {
     version: string;
     book: string;
     chapter: number;
+    book_index?: number | null;
+    updated_at?: string | null;
 };
 
 type BibleHighlightColor = 'yellow' | 'green' | 'blue' | 'pink' | 'purple';
@@ -92,16 +95,49 @@ const highlightPalette: Array<{
 const props = defineProps<{
     versions: BibleVersion[];
     defaultVersion: string | null;
+    savedPosition?: BibleReadingPosition | null;
 }>();
 
-const { t } = useI18n();
+const page = usePage();
+const isAuthenticated = computed(() => Boolean(page.props.auth?.user));
+const { locale, t } = useI18n();
+const matchesUserLanguage = (item: BibleVersion, lang: string): boolean => {
+    const req = lang.toLowerCase().split(/[-_]/)[0];
+    const code = (item.language_code ?? '').toLowerCase().split(/[-_]/)[0];
+    const name = (item.language ?? '').toLowerCase();
+    const idPrefix = (item.id ?? '').toLowerCase().split(/[-_]/)[0];
+
+    if (req === 'pt') {
+        return code === 'por' || code === 'pt' || idPrefix === 'pt' || name.includes('portugu');
+    }
+    if (req === 'en') {
+        return code === 'eng' || code === 'en' || idPrefix === 'en' || name.includes('english') || name.includes('ingl');
+    }
+    if (req === 'es') {
+        return code === 'spa' || code === 'es' || idPrefix === 'es' || name.includes('spanish') || name.includes('espa');
+    }
+
+    return code === req || idPrefix === req;
+};
+const orderedVersions = computed(() =>
+    [...props.versions].sort((a, b) => {
+        const aMatch = matchesUserLanguage(a, locale.value) ? 0 : 1;
+        const bMatch = matchesUserLanguage(b, locale.value) ? 0 : 1;
+        if (aMatch !== bMatch) {
+            return aMatch - bMatch;
+        }
+        return 0;
+    }),
+);
 const version = ref(
-    props.versions.some((item) => item.id === props.defaultVersion)
+    orderedVersions.value.some((item) => item.id === props.defaultVersion)
         ? (props.defaultVersion ?? '')
-        : (props.versions[0]?.id ?? ''),
+        : (orderedVersions.value[0]?.id ?? ''),
 );
 const book = ref('');
 const chapter = ref<number | null>(null);
+const lastKnownBookIndex = ref<number>(-1);
+let remoteSyncTimer: number | null = null;
 const books = ref<BibleBook[]>([]);
 const chapters = ref<number[]>([]);
 const verses = ref<BibleVerse[]>([]);
@@ -131,8 +167,8 @@ const selectedVersion = computed(() =>
 );
 const selectableVersions = computed(() =>
     isOnline.value
-        ? props.versions
-        : props.versions.filter((item) =>
+        ? orderedVersions.value
+        : orderedVersions.value.filter((item) =>
               readyOfflineVersions.value.includes(item.id),
           ),
 );
@@ -210,19 +246,72 @@ const readStoredPosition = (): BibleReadingPosition | null => {
     }
 };
 
-const restoreReadingPosition = (): void => {
-    const position = readStoredPosition();
+const isValidPosition = (
+    position: Partial<BibleReadingPosition> | null | undefined,
+): position is BibleReadingPosition =>
+    Boolean(
+        position &&
+            typeof position.version === 'string' &&
+            typeof position.book === 'string' &&
+            typeof position.chapter === 'number' &&
+            Number.isInteger(position.chapter) &&
+            position.chapter >= 1,
+    );
 
-    if (
-        !position ||
-        !props.versions.some((item) => item.id === position.version)
-    ) {
+const restoreReadingPosition = (): void => {
+    const localPosition = readStoredPosition();
+    const serverPosition = isValidPosition(props.savedPosition)
+        ? props.savedPosition
+        : null;
+
+    let position = localPosition;
+    if (serverPosition && !localPosition) {
+        position = serverPosition;
+    } else if (serverPosition && localPosition) {
+        const serverTime = serverPosition.updated_at
+            ? Date.parse(serverPosition.updated_at)
+            : 0;
+        const localTime = localPosition.updated_at
+            ? Date.parse(localPosition.updated_at)
+            : 0;
+        if (serverTime >= localTime) {
+            position = serverPosition;
+        }
+    }
+
+    if (!position) {
         return;
     }
 
-    version.value = position.version;
     book.value = position.book;
     chapter.value = position.chapter;
+    if (
+        typeof position.book_index === 'number' &&
+        Number.isInteger(position.book_index) &&
+        position.book_index >= 0
+    ) {
+        lastKnownBookIndex.value = position.book_index;
+    }
+
+    if (props.versions.some((item) => item.id === position.version)) {
+        version.value = position.version;
+    }
+};
+
+const syncReadingPositionToServer = (payload: BibleReadingPosition): void => {
+    if (!isAuthenticated.value || !isOnline.value) {
+        return;
+    }
+
+    if (remoteSyncTimer !== null) {
+        window.clearTimeout(remoteSyncTimer);
+    }
+
+    remoteSyncTimer = window.setTimeout(() => {
+        void axios.put('/api/bible/reading-position', payload).catch(() => {
+            // Silently ignore network errors; localStorage remains authoritative offline.
+        });
+    }, 500);
 };
 
 const persistReadingPosition = (): void => {
@@ -235,18 +324,35 @@ const persistReadingPosition = (): void => {
         return;
     }
 
+    const resolvedIndex =
+        currentBookIndex.value >= 0
+            ? currentBookIndex.value
+            : lastKnownBookIndex.value >= 0
+              ? lastKnownBookIndex.value
+              : null;
+
+    if (resolvedIndex !== null) {
+        lastKnownBookIndex.value = resolvedIndex;
+    }
+
+    const payload: BibleReadingPosition = {
+        version: version.value,
+        book: book.value,
+        chapter: chapter.value,
+        book_index: resolvedIndex,
+        updated_at: new Date().toISOString(),
+    };
+
     try {
         window.localStorage.setItem(
             bibleReadingPositionKey,
-            JSON.stringify({
-                version: version.value,
-                book: book.value,
-                chapter: chapter.value,
-            } satisfies BibleReadingPosition),
+            JSON.stringify(payload),
         );
     } catch {
         // Reading still works when storage is disabled or unavailable.
     }
+
+    syncReadingPositionToServer(payload);
 };
 
 const loadTextHighlights = (): void => {
@@ -625,6 +731,10 @@ const loadBooks = (
     preferredBookIndex: number = currentBookIndex.value,
 ): Promise<void> =>
     runLoad(async () => {
+        const fallbackIndex =
+            preferredBookIndex >= 0
+                ? preferredBookIndex
+                : lastKnownBookIndex.value;
         books.value = [];
         chapters.value = [];
         verses.value = [];
@@ -637,9 +747,17 @@ const loadBooks = (
             payload.books.find((item) => item.slug === preferredBook) ??
             (preferredBookIndex >= 0
                 ? payload.books[preferredBookIndex]
-                : undefined);
+                : fallbackIndex >= 0
+                  ? payload.books[fallbackIndex]
+                  : undefined);
 
         book.value = matchingBook?.slug ?? payload.books[0]?.slug ?? '';
+        const resolvedIdx = payload.books.findIndex(
+            (item) => item.slug === book.value,
+        );
+        if (resolvedIdx >= 0) {
+            lastKnownBookIndex.value = resolvedIdx;
+        }
         await loadChapters(preferredChapter);
     });
 
@@ -858,12 +976,18 @@ const ensureSelectableVersion = async (): Promise<void> => {
         ? version.value
         : availableVersions[0].id;
     const shouldLoad = nextVersion !== version.value || !books.value.length;
+    const preservedBook = book.value;
+    const preservedChapter = chapter.value;
+    const preservedBookIndex =
+        currentBookIndex.value >= 0
+            ? currentBookIndex.value
+            : lastKnownBookIndex.value;
 
     version.value = nextVersion;
     error.value = '';
 
     if (shouldLoad) {
-        await loadBooks();
+        await loadBooks(preservedBook, preservedChapter, preservedBookIndex);
     }
 };
 

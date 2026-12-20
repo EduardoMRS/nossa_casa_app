@@ -7,7 +7,7 @@ return [
     'cache_ttl' => (int) env('BIBLE_API_CACHE_TTL', 86400),
     'default_versions' => array_values(array_filter(array_map(
         'trim',
-        explode(',', (string) env('BIBLE_DEFAULT_VERSIONS', 'pt-br-nvi,pt-br-nvt,pt-almeida-1911,pt-BR-blt')),
+        explode(',', (string) env('BIBLE_DEFAULT_VERSIONS', 'pt-br-nvi,pt-br-nvt,pt-br-ara,pt-br-acf,pt-almeida-1911,pt-BR-blt')),
     ))),
     'online_versions' => [
         'pt-br-nvi' => [
@@ -18,6 +18,24 @@ return [
             'scope' => 'Bible',
             'copyright_key' => 'bible.licenses.nvi_online_only',
             'source_url' => env('BIBLE_NVI_URL', 'https://raw.githubusercontent.com/MaatheusGois/bible/main/versions/pt-br/nvi.json'),
+        ],
+        'pt-br-ara' => [
+            'name' => 'Almeida Revista e Atualizada',
+            'abbreviation' => 'ARA',
+            'language' => 'Portuguese',
+            'language_code' => 'por',
+            'scope' => 'Bible',
+            'copyright_key' => 'bible.licenses.ara_online_only',
+            'source_url' => env('BIBLE_ARA_URL', 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_aa.json'),
+        ],
+        'pt-br-acf' => [
+            'name' => 'Almeida Corrigida Fiel',
+            'abbreviation' => 'ACF',
+            'language' => 'Portuguese',
+            'language_code' => 'por',
+            'scope' => 'Bible',
+            'copyright_key' => 'bible.licenses.acf_online_only',
+            'source_url' => env('BIBLE_ACF_URL', 'https://raw.githubusercontent.com/thiagobodruk/bible/master/json/pt_acf.json'),
         ],
         'pt-br-nvt' => [
             'name' => 'Nova Versão Transformadora',
