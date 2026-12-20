@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import {
-    ArrowLeft,
     Check,
+    Crop,
     Image,
     Pencil,
     Plus,
@@ -11,11 +11,15 @@ import {
     Upload,
 } from '@lucide/vue';
 import axios from 'axios';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AppModal from '@/components/AppModal.vue';
 import CategoryManagerModal from '@/components/CategoryManagerModal.vue';
 import type { ManagedCategory } from '@/components/CategoryManagerModal.vue';
 import CategorySelector from '@/components/CategorySelector.vue';
+import ImageCropModal from '@/components/ImageCropModal.vue';
+import ImageCropRotateEditor from '@/components/ImageCropRotateEditor.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useI18n } from '@/lib/i18n';
 
@@ -68,6 +72,88 @@ const status = ref('pending');
 const categoryIds = ref<string[]>([]);
 const processing = ref(false);
 const errors = ref<Record<string, string>>({});
+
+const savedCropOpen = ref(false);
+const savedCropTarget = ref<MediaItem | null>(null);
+const savedCropSaving = ref(false);
+const mediaCacheVersion = ref<Record<string, number>>({});
+
+const isImageMedia = (item: MediaItem | null): boolean =>
+    Boolean(item?.mimetype?.toLowerCase().startsWith('image/'));
+
+const versionedUrl = (item: MediaItem): string | null => {
+    if (!item.preview_url) {
+        return null;
+    }
+
+    const version = mediaCacheVersion.value[item.id];
+    if (!version) {
+        return item.preview_url;
+    }
+
+    const separator = item.preview_url.includes('?') ? '&' : '?';
+    return `${item.preview_url}${separator}v=${version}`;
+};
+
+const savedCropSrc = computed(() => {
+    const target = savedCropTarget.value;
+    if (!target) {
+        return null;
+    }
+
+    const version = mediaCacheVersion.value[target.id] ?? 0;
+    return `/api/media/${target.id}/source?v=${version}`;
+});
+
+const openSavedCrop = (item: MediaItem): void => {
+    if (!isImageMedia(item)) {
+        return;
+    }
+
+    savedCropTarget.value = item;
+    savedCropOpen.value = true;
+};
+
+const saveCroppedExistingImage = async (editedFile: File): Promise<void> => {
+    const target = savedCropTarget.value;
+    if (!target) {
+        return;
+    }
+
+    savedCropSaving.value = true;
+
+    try {
+        const payload = new FormData();
+        payload.append('file', editedFile);
+
+        const response = await axios.post(`/api/media/${target.id}/image`, payload);
+        const updated = response.data as Partial<MediaItem>;
+        const stamp = Date.now();
+        mediaCacheVersion.value = {
+            ...mediaCacheVersion.value,
+            [target.id]: stamp,
+        };
+
+        if (selected.value?.id === target.id) {
+            selected.value = {
+                ...selected.value,
+                file_path: updated.file_path ?? selected.value.file_path,
+                preview_url: updated.preview_url ?? selected.value.preview_url,
+                mimetype: updated.mimetype ?? selected.value.mimetype,
+                size: updated.size ?? selected.value.size,
+            };
+        }
+
+        savedCropOpen.value = false;
+        toast.success(t('media_editor.saved'));
+        router.reload({ only: ['media'] });
+    } catch {
+        toast.error(t('media_editor.save_error'));
+    } finally {
+        savedCropSaving.value = false;
+    }
+};
+
 const isBulkUpload = computed(
     () =>
         !selected.value &&
@@ -78,8 +164,7 @@ const preview = computed(
     () =>
         localPreview.value ||
         (sourceType.value === 'url' ? fileUrl.value : '') ||
-        selected.value?.preview_url ||
-        '',
+        (selected.value ? versionedUrl(selected.value) || '' : ''),
 );
 const previewKind = computed<'image' | 'video' | 'pdf'>(() => {
     const type = selectedFile.value?.type || selected.value?.mimetype || '';
@@ -102,6 +187,17 @@ const revokePreview = (): void => {
 
     localPreview.value = '';
 };
+
+watch(selectedFiles, (files) => {
+    const first = files[0] ?? null;
+    selectedFile.value = first;
+    revokePreview();
+
+    if (first) {
+        localPreview.value = URL.createObjectURL(first);
+    }
+});
+
 const openUpload = (): void => {
     selected.value = null;
     sourceType.value = 'file';
@@ -136,15 +232,8 @@ const openEditor = (item: MediaItem): void => {
 };
 const chooseFile = (event: Event): void => {
     const files = Array.from((event.target as HTMLInputElement).files ?? []);
-    const file = files[0] ?? null;
-    selectedFiles.value = files;
     uploadedFileIndexes.value = [];
-    selectedFile.value = file;
-    revokePreview();
-
-    if (file) {
-        localPreview.value = URL.createObjectURL(file);
-    }
+    selectedFiles.value = files;
 };
 const changeSource = (): void => {
     selectedFile.value = null;
@@ -265,117 +354,130 @@ onBeforeUnmount(revokePreview);
 
 <template>
     <Head :title="t('admin.media.title')" />
-    <main class="min-h-screen bg-background p-4 text-foreground md:p-8">
-        <div class="mx-auto max-w-7xl space-y-6">
-            <header
-                class="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-br from-indigo-950 to-indigo-800 p-7 text-white md:flex-row md:items-end"
+    <main class="min-h-screen bg-background p-3 text-foreground sm:p-4 md:p-8">
+        <div class="mx-auto max-w-7xl space-y-4 sm:space-y-6">
+            <AdminPageHeader
+                :kicker="t('admin.media.subtitle')"
+                :title="t('admin.media.title')"
+                :description="t('admin.media.description')"
+                :back-href="returnUrl"
+                :back-label="t('nav.back')"
             >
-                <div>
-                    <Link
-                        :href="returnUrl"
-                        class="mb-3 inline-flex items-center gap-2 text-xs font-bold text-white/80"
-                        ><ArrowLeft class="size-4" />{{ t('nav.back') }}</Link
-                    >
-                    <p
-                        class="font-mono text-[10px] font-bold tracking-widest text-cyan-200 uppercase"
-                    >
-                        {{ t('admin.media.subtitle') }}
-                    </p>
-                    <h1 class="mt-2 text-3xl font-black">
-                        {{ t('admin.media.title') }}
-                    </h1>
-                    <p class="mt-2 max-w-3xl text-sm text-indigo-100">
-                        {{ t('admin.media.description') }}
-                    </p>
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <button
-                        class="inline-flex items-center gap-2 rounded-xl border border-white/30 px-4 py-3 text-sm font-black"
-                        @click="categoriesOpen = true"
-                    >
-                        <Tags class="size-4" />{{
-                            t('admin.categories.title')
-                        }}</button
-                    ><button
-                        class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-indigo-950"
-                        @click="openUpload"
-                    >
-                        <Upload class="size-4" />{{ t('admin.media.new') }}
-                    </button>
-                </div>
-            </header>
-            <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl border border-primary-foreground/30 px-3.5 py-2.5 text-xs font-black text-primary-foreground transition hover:bg-primary-foreground/10 sm:px-4 sm:text-sm"
+                    @click="categoriesOpen = true"
+                >
+                    <Tags class="size-4 shrink-0" />
+                    <span>{{ t('admin.categories.title') }}</span>
+                </button>
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-3.5 py-2.5 text-xs font-black text-primary transition hover:opacity-90 sm:px-4 sm:text-sm"
+                    @click="openUpload"
+                >
+                    <Upload class="size-4 shrink-0" />
+                    <span>{{ t('admin.media.new') }}</span>
+                </button>
+            </AdminPageHeader>
+
+            <section class="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
                 <article
                     v-for="stat in stats"
                     :key="stat.label"
-                    class="rounded-xl border bg-white p-4 shadow-sm"
+                    class="rounded-2xl border border-border bg-card p-3.5 text-card-foreground shadow-sm sm:p-4"
                 >
-                    <p class="text-xs font-bold text-slate-400 uppercase">
+                    <p
+                        class="truncate text-[11px] font-bold tracking-wider text-muted-foreground uppercase sm:text-xs"
+                    >
                         {{ stat.label }}
                     </p>
-                    <p class="mt-2 text-3xl font-black">{{ stat.value }}</p>
+                    <p class="mt-1.5 text-2xl font-black sm:mt-2 sm:text-3xl">
+                        {{ stat.value }}
+                    </p>
                 </article>
             </section>
+
             <section
-                class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 xl:grid-cols-4"
             >
                 <article
                     v-for="item in media"
                     :key="item.id"
-                    class="group overflow-hidden rounded-2xl border bg-white shadow-sm"
+                    class="group overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm"
                 >
                     <button
-                        class="relative block aspect-square w-full overflow-hidden bg-slate-100"
+                        type="button"
+                        class="relative block aspect-square w-full overflow-hidden bg-muted"
                         @click="openEditor(item)"
                     >
                         <video
                             v-if="
-                                item.preview_url &&
+                                versionedUrl(item) &&
                                 item.mimetype?.startsWith('video/')
                             "
-                            :src="item.preview_url"
+                            :src="versionedUrl(item)!"
                             muted
                             class="h-full w-full object-cover"
                         />
                         <img
-                            v-else-if="item.preview_url"
-                            :src="item.preview_url"
+                            v-else-if="versionedUrl(item)"
+                            :src="versionedUrl(item)!"
                             class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                        /><Image
+                        />
+                        <Image
                             v-else
-                            class="absolute inset-0 m-auto size-10 text-slate-300"
-                        /><span
-                            class="absolute top-3 left-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-[10px] font-bold text-white uppercase"
-                            >{{ t(`admin.media.status.${item.status}`) }}</span
-                        ><span
+                            class="absolute inset-0 m-auto size-10 text-muted-foreground/40"
+                        />
+                        <span
+                            class="absolute top-2.5 left-2.5 rounded-full bg-slate-950/80 px-2.5 py-1 text-[10px] font-bold text-white uppercase"
+                        >
+                            {{ t(`admin.media.status.${item.status}`) }}
+                        </span>
+                        <span
                             v-if="item.gallery"
-                            class="absolute top-3 right-3 rounded-full bg-emerald-500 p-1.5 text-white"
-                            ><Check class="size-3"
-                        /></span>
+                            class="absolute top-2.5 right-2.5 rounded-full bg-emerald-500 p-1.5 text-white shadow-sm"
+                        >
+                            <Check class="size-3" />
+                        </span>
                     </button>
-                    <div class="p-4">
+                    <div class="p-3.5 sm:p-4">
                         <p class="truncate text-sm font-black">
                             {{ item.title ?? item.original_filename ?? item.file_path }}
                         </p>
-                        <p class="mt-1 text-xs text-slate-400">
+                        <p class="mt-1 truncate text-xs text-muted-foreground">
                             {{ item.uploader?.first_name }}
                             {{ item.uploader?.last_name }}
                         </p>
-                        <div class="mt-4 flex gap-2">
+                        <div class="mt-3 flex flex-wrap items-center gap-1.5 sm:mt-4 sm:gap-2">
                             <button
-                                class="flex-1 rounded-lg border px-3 py-2 text-xs font-bold text-indigo-700"
+                                type="button"
+                                class="inline-flex min-h-9 flex-1 items-center justify-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/10"
                                 @click="openEditor(item)"
                             >
-                                <Pencil class="mr-1 inline size-3" />{{
-                                    t('actions.edit')
-                                }}</button
-                            ><button
-                                class="rounded-lg border px-3 py-2 text-xs font-bold text-emerald-700"
+                                <Pencil class="size-3.5 shrink-0" />
+                                <span>{{ t('actions.edit') }}</span>
+                            </button>
+                            <button
+                                v-if="isImageMedia(item)"
+                                type="button"
+                                class="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg border border-primary/30 bg-primary/10 px-2.5 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/20"
+                                :title="t('media_editor.edit')"
+                                @click="openSavedCrop(item)"
+                            >
+                                <Crop class="size-3.5 shrink-0" />
+                            </button>
+                            <button
+                                type="button"
+                                class="inline-flex min-h-9 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-500/20 dark:text-emerald-300"
                                 @click="moderate(item, 'approved')"
                             >
-                                {{ t('admin.media.approve') }}</button
-                            ><button
-                                class="rounded-lg border px-3 py-2 text-rose-600"
+                                {{ t('admin.media.approve') }}
+                            </button>
+                            <button
+                                type="button"
+                                class="grid size-9 shrink-0 place-items-center rounded-lg border border-destructive/30 text-destructive transition hover:bg-destructive/10"
+                                :title="t('actions.delete')"
                                 @click="remove(item)"
                             >
                                 <Trash2 class="size-4" />
@@ -384,63 +486,86 @@ onBeforeUnmount(revokePreview);
                     </div>
                 </article>
                 <button
-                    class="grid min-h-64 place-items-center rounded-2xl border-2 border-dashed border-slate-300 bg-white text-sm font-bold text-slate-500 hover:border-indigo-400 hover:text-indigo-700"
+                    type="button"
+                    class="grid min-h-48 place-items-center rounded-2xl border-2 border-dashed border-border bg-card text-sm font-bold text-muted-foreground transition hover:border-primary hover:text-primary sm:min-h-64"
                     @click="openUpload"
                 >
-                    <span class="flex flex-col items-center gap-3"
-                        ><Plus class="size-8" />{{ t('admin.media.new') }}</span
-                    >
+                    <span class="flex flex-col items-center gap-2.5">
+                        <Plus class="size-7 sm:size-8" />
+                        <span>{{ t('admin.media.new') }}</span>
+                    </span>
                 </button>
             </section>
         </div>
 
         <AppModal
             v-model:open="editorOpen"
-            :title="mediaTitle ?? selected?.file_path ?? t('admin.media.crud')"
+            :title="mediaTitle || selected?.file_path || t('admin.media.crud')"
             :description="
                 selected ? t('admin.media.edit') : t('admin.media.new')
             "
             size="xl"
             scrollable
         >
-            <form class="space-y-5 contents" @submit.prevent="save">
-                <div class="flex flex-col md:flex-row overflow-auto gap-2">
-                    <div
-                        class="grid min-h-72 min-w-[50%] place-items-center overflow-hidden rounded-xl border bg-slate-100"
-                    >
-                        <video
-                            v-if="preview && previewKind === 'video'"
-                            :src="preview"
-                            controls
-                            class="max-h-[28rem] w-full"
-                        />
-                        <iframe
-                            v-else-if="preview && previewKind === 'pdf'"
-                            :src="preview"
-                            class="h-[28rem] w-full"
-                        />
-                        <img
-                            v-else-if="preview"
-                            :src="preview"
-                            class="max-h-[28rem] w-full object-contain"
-                        /><Image v-else class="size-16 text-slate-300" />
+            <form class="contents space-y-5" @submit.prevent="save">
+                <div class="flex flex-col gap-4 overflow-auto md:flex-row">
+                    <div class="flex flex-col gap-2 md:min-w-[48%] md:max-w-[50%]">
+                        <div
+                            class="grid min-h-52 place-items-center overflow-hidden rounded-xl border border-border bg-muted sm:min-h-72"
+                        >
+                            <video
+                                v-if="preview && previewKind === 'video'"
+                                :src="preview"
+                                controls
+                                class="max-h-[40dvh] w-full sm:max-h-[28rem]"
+                            />
+                            <iframe
+                                v-else-if="preview && previewKind === 'pdf'"
+                                :src="preview"
+                                class="h-[45dvh] w-full sm:h-[28rem]"
+                            />
+                            <img
+                                v-else-if="preview"
+                                :src="preview"
+                                class="max-h-[40dvh] w-full object-contain sm:max-h-[28rem]"
+                            />
+                            <Image
+                                v-else
+                                class="size-16 text-muted-foreground/40"
+                            />
+                        </div>
+                        <button
+                            v-if="selected && isImageMedia(selected)"
+                            type="button"
+                            class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-xs font-bold text-primary transition hover:bg-primary/20"
+                            @click="openSavedCrop(selected)"
+                        >
+                            <Crop class="size-4" />
+                            <span>{{ t('media_editor.edit') }}</span>
+                        </button>
                     </div>
-                    <div class="space-y-4 overflow-auto">
+                    <div class="flex-1 space-y-4 overflow-auto">
                         <div
                             v-if="selected"
-                            class="rounded-xl border border-amber-200 bg-amber-50 p-3"
+                            class="rounded-xl border border-amber-300/60 bg-amber-50/80 p-3 dark:border-amber-500/30 dark:bg-amber-950/30"
                         >
-                            <p class="text-xs font-black text-amber-950">
+                            <p
+                                class="text-xs font-black text-amber-950 dark:text-amber-200"
+                            >
                                 {{ t('admin.media.original_source') }}
                             </p>
-                            <p class="mt-1 text-xs break-all text-amber-900">
+                            <p
+                                class="mt-1 text-xs break-all text-amber-900 dark:text-amber-300"
+                            >
                                 {{ selected.file_path }}
                             </p>
-                            <p class="mt-2 text-xs text-amber-800">
+                            <p
+                                class="mt-2 text-xs text-amber-800 dark:text-amber-300/90"
+                            >
                                 {{ t('admin.media.source_locked') }}
                             </p>
                             <dl
-                                class="mt-3 grid grid-cols-2 gap-2 text-[11px] text-amber-950"
+                                class="mt-3 grid grid-cols-2 gap-2 text-[11px] text-amber-950 dark:text-amber-200"
                             >
                                 <div>
                                     <dt class="font-bold">
@@ -457,11 +582,11 @@ onBeforeUnmount(revokePreview);
                             </dl>
                         </div>
                         <template v-else>
-                            <label class="block text-xs font-bold"
-                                >{{ t('admin.media.source')
-                                }}<select
+                            <label class="block text-xs font-bold">
+                                {{ t('admin.media.source') }}
+                                <select
                                     v-model="sourceType"
-                                    class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                                    class="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                                     @change="changeSource"
                                 >
                                     <option value="file">
@@ -470,22 +595,34 @@ onBeforeUnmount(revokePreview);
                                     <option value="url">
                                         {{ t('admin.common.url') }}
                                     </option>
-                                </select></label
-                            ><label class="block text-xs font-bold"
-                                >{{ t('admin.media.file_url')
-                                }}<input
+                                </select>
+                            </label>
+                            <label class="block text-xs font-bold">
+                                {{ t('admin.media.file_url') }}
+                                <input
                                     v-if="sourceType === 'file'"
                                     type="file"
                                     accept="image/*,video/*,application/pdf"
                                     multiple
-                                    class="mt-1 w-full rounded-lg border p-2 text-sm"
-                                    @change="chooseFile" /><input
+                                    class="mt-1 w-full rounded-lg border border-input bg-background p-2 text-sm text-foreground"
+                                    @change="chooseFile"
+                                />
+                                <input
                                     v-else
                                     v-model="fileUrl"
-                                    class="mt-1 w-full rounded-lg border-slate-300 text-sm"
-                            /></label>
+                                    class="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                                />
+                            </label>
+                            <ImageCropRotateEditor
+                                v-if="sourceType === 'file' && selectedFiles.length"
+                                v-model="selectedFiles"
+                                :multiple="selectedFiles.length > 1"
+                            />
                         </template>
-                        <p v-if="isBulkUpload" class="text-xs text-slate-500">
+                        <p
+                            v-if="isBulkUpload"
+                            class="text-xs text-muted-foreground"
+                        >
                             {{
                                 t('admin.media.files_selected', {
                                     count: selectedFiles.length,
@@ -495,38 +632,42 @@ onBeforeUnmount(revokePreview);
                         <p
                             v-for="message in errors"
                             :key="message"
-                            class="text-xs text-rose-600"
+                            class="text-xs text-destructive"
                         >
                             {{ message }}
                         </p>
                         <label
                             v-if="!isBulkUpload"
                             class="block text-xs font-bold"
-                            >{{ t('admin.media.record_title')
-                            }}<input
+                        >
+                            {{ t('admin.media.record_title') }}
+                            <input
                                 v-model="mediaTitle"
                                 maxlength="255"
-                                class="mt-1 w-full rounded-lg border-slate-300 text-sm"
-                        /></label>
+                                class="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                            />
+                        </label>
                         <label
                             v-if="!isBulkUpload"
                             class="block text-xs font-bold"
-                            >{{ t('admin.media.record_description')
-                            }}<textarea
+                        >
+                            {{ t('admin.media.record_description') }}
+                            <textarea
                                 v-model="mediaDescription"
                                 maxlength="5000"
                                 rows="4"
-                                class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                                class="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                             />
                         </label>
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             <label
                                 v-if="!isBulkUpload"
                                 class="block text-xs font-bold"
-                                >{{ t('admin.common.status')
-                                }}<select
+                            >
+                                {{ t('admin.common.status') }}
+                                <select
                                     v-model="status"
-                                    class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                                    class="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                                 >
                                     <option value="pending">
                                         {{ t('admin.media.status.pending') }}
@@ -540,11 +681,11 @@ onBeforeUnmount(revokePreview);
                                 </select>
                             </label>
                             <label
-                                class="flex items-center gap-2 self-end rounded-lg border p-2.5 text-xs font-bold"
-                                ><input v-model="gallery" type="checkbox" />{{
-                                    t('admin.media.public_gallery')
-                                }}</label
+                                class="flex min-h-10 items-center gap-2 self-end rounded-lg border border-input bg-background p-2.5 text-xs font-bold"
                             >
+                                <input v-model="gallery" type="checkbox" />
+                                {{ t('admin.media.public_gallery') }}
+                            </label>
                         </div>
                         <CategorySelector
                             v-model="categoryIds"
@@ -553,7 +694,7 @@ onBeforeUnmount(revokePreview);
                         />
                         <button
                             :disabled="processing"
-                            class="w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-black text-white disabled:opacity-50"
+                            class="min-h-11 w-full rounded-xl bg-primary px-4 py-3 text-sm font-black text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
                         >
                             {{
                                 processing && isBulkUpload
@@ -570,6 +711,20 @@ onBeforeUnmount(revokePreview);
                 </div>
             </form>
         </AppModal>
+
+        <ImageCropModal
+            v-model:open="savedCropOpen"
+            :src="savedCropSrc"
+            :filename="
+                savedCropTarget?.original_filename ||
+                savedCropTarget?.title ||
+                'image.png'
+            "
+            :mime-type="savedCropTarget?.mimetype"
+            :saving="savedCropSaving"
+            @apply="saveCroppedExistingImage"
+        />
+
         <CategoryManagerModal
             :open="categoriesOpen"
             category-type="media"

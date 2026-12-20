@@ -6,6 +6,7 @@ import {
     ArrowUp,
     Check,
     Clock3,
+    Crop,
     Globe2,
     HardDrive,
     ImageUp,
@@ -21,6 +22,7 @@ import {
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import BrandingController from '@/actions/App/Http/Controllers/Settings/BrandingController';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
+import ImageCropModal from '@/components/ImageCropModal.vue';
 import InputError from '@/components/InputError.vue';
 import PhoneInput from '@/components/PhoneInput.vue';
 import TemplateVariantPreview from '@/components/TemplateVariantPreview.vue';
@@ -273,15 +275,38 @@ const logoPreview = computed(() =>
         : localLogoPreview.value || props.branding.logo_url || '',
 );
 
+const logoInputRef = ref<HTMLInputElement | null>(null);
+const selectedLogoFile = ref<File | null>(null);
+const logoCropOpen = ref(false);
+
 const chooseLogo = (event: Event): void => {
-    const file = (event.target as HTMLInputElement).files?.[0];
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
 
     if (localLogoPreview.value) {
         URL.revokeObjectURL(localLogoPreview.value);
     }
 
+    selectedLogoFile.value = file;
     localLogoPreview.value = file ? URL.createObjectURL(file) : '';
     removeLogo.value = false;
+};
+
+const applyCroppedLogo = (editedFile: File): void => {
+    if (localLogoPreview.value) {
+        URL.revokeObjectURL(localLogoPreview.value);
+    }
+
+    selectedLogoFile.value = editedFile;
+    localLogoPreview.value = URL.createObjectURL(editedFile);
+    removeLogo.value = false;
+
+    if (logoInputRef.value && typeof DataTransfer !== 'undefined') {
+        const dt = new DataTransfer();
+        dt.items.add(editedFile);
+        logoInputRef.value.files = dt.files;
+    }
+
+    logoCropOpen.value = false;
 };
 
 onBeforeUnmount(() => {
@@ -753,6 +778,7 @@ const formatBytes = (bytes: number): string => {
                     <div class="grid gap-3">
                         <input
                             id="logo"
+                            ref="logoInputRef"
                             name="logo"
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
@@ -764,22 +790,33 @@ const formatBytes = (bytes: number): string => {
                             name="remove_logo"
                             :value="removeLogo ? 1 : 0"
                         />
-                        <button
-                            v-if="
-                                (logoPreview || props.branding.logo_url) &&
-                                !props.branding.logo_inherited &&
-                                !props.branding.logo_fallback
-                            "
-                            type="button"
-                            class="justify-self-start text-xs font-bold text-destructive hover:underline"
-                            @click="removeLogo = !removeLogo"
-                        >
-                            {{
-                                removeLogo
-                                    ? t('admin.branding.keep_logo')
-                                    : t('admin.branding.remove_logo')
-                            }}
-                        </button>
+                        <div class="flex flex-wrap items-center gap-3">
+                            <button
+                                v-if="logoPreview"
+                                type="button"
+                                class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/20"
+                                @click="logoCropOpen = true"
+                            >
+                                <Crop class="size-3.5" />
+                                {{ t('media_editor.edit') }}
+                            </button>
+                            <button
+                                v-if="
+                                    (logoPreview || props.branding.logo_url) &&
+                                    !props.branding.logo_inherited &&
+                                    !props.branding.logo_fallback
+                                "
+                                type="button"
+                                class="text-xs font-bold text-destructive hover:underline"
+                                @click="removeLogo = !removeLogo"
+                            >
+                                {{
+                                    removeLogo
+                                        ? t('admin.branding.keep_logo')
+                                        : t('admin.branding.remove_logo')
+                                }}
+                            </button>
+                        </div>
                         <InputError :message="errors.logo" />
                     </div>
                 </section>
@@ -3142,5 +3179,13 @@ const formatBytes = (bytes: number): string => {
                 </div>
             </div>
         </Form>
+
+        <ImageCropModal
+            v-model:open="logoCropOpen"
+            :file="selectedLogoFile"
+            :src="selectedLogoFile ? null : logoPreview"
+            filename="church-logo.png"
+            @apply="applyCroppedLogo"
+        />
     </div>
 </template>

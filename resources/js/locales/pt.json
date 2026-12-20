@@ -2370,11 +2370,21 @@
     "media_editor": {
         "edit": "Recortar / Girar",
         "title": "Editar imagem",
-        "description": "Recorte, dê zoom ou gire a foto antes de enviar. A transparência (PNG/WebP) é preservada.",
+        "description": "Recorte, dê zoom ou gire a foto. A transparência (PNG/WebP) é preservada.",
         "free": "Livre",
         "zoom": "Zoom",
         "pan_x": "Posição horizontal",
         "pan_y": "Posição vertical",
-        "apply": "Aplicar alterações"
+        "apply": "Aplicar alterações",
+        "flip_h": "Espelhar",
+        "reset": "Redefinir",
+        "loading": "Carregando imagem...",
+        "load_error": "Não foi possível carregar esta imagem para edição.",
+        "drag_hint": "Arraste a imagem para ajustar o enquadramento",
+        "saving": "Salvando imagem...",
+        "saved": "Imagem atualizada com sucesso.",
+        "save_error": "Não foi possível salvar a imagem editada.",
+        "saved_images": "Imagens salvas",
+        "saved_images_hint": "Recorte ou gire as imagens já vinculadas a esta publicação."
     }
 }

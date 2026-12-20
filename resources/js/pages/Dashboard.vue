@@ -115,16 +115,16 @@ defineOptions({
 
     <!-- prettier-ignore -->
     <div
-        class="flex h-full min-w-0 max-w-full flex-1 flex-col gap-6 overflow-x-clip bg-background p-4 text-foreground md:p-8"
+        class="flex h-full min-w-0 max-w-full flex-1 flex-col gap-4 overflow-x-clip bg-background p-3 text-foreground sm:gap-6 sm:p-4 md:p-8"
         :style="paletteStyle"
     >
         <section
-            class="relative overflow-hidden rounded-2xl border border-slate-900/20 p-6 text-white shadow-sm md:p-8"
+            class="relative overflow-hidden rounded-2xl border border-slate-900/20 p-4 pr-14 text-white shadow-sm sm:p-6 sm:pr-16 md:p-8"
             :style="{ backgroundColor: 'var(--dashboard-primary)' }"
         >
             <button
                 type="button"
-                class="absolute top-4 right-4 grid size-10 place-items-center rounded-full border border-white/25 bg-black/15 text-white backdrop-blur-sm transition hover:bg-black/25"
+                class="absolute top-3.5 right-3.5 grid size-10 place-items-center rounded-full border border-white/25 bg-black/15 text-white backdrop-blur-sm transition hover:bg-black/25 sm:top-4 sm:right-4"
                 :aria-label="
                     resolvedAppearance === 'dark'
                         ? t('dashboard.activate_light')
@@ -140,7 +140,7 @@ defineOptions({
                 <Moon v-else class="size-4" />
             </button>
             <p
-                class="mb-1 text-xs tracking-[0.2em] text-slate-100/80 uppercase"
+                class="mb-1 text-[10px] font-bold tracking-[0.2em] text-slate-100/80 uppercase sm:text-xs"
             >
                 {{
                     isPlatformDashboard
@@ -149,7 +149,7 @@ defineOptions({
                 }}
             </p>
             <h1
-                class="text-2xl leading-tight font-black break-words sm:text-3xl md:text-4xl"
+                class="text-xl leading-tight font-black break-words sm:text-3xl md:text-4xl"
             >
                 {{
                     isPlatformDashboard
@@ -157,7 +157,7 @@ defineOptions({
                         : branding.banner_title || t('dashboard.title')
                 }}
             </h1>
-            <p class="mt-2 text-sm text-slate-100/90 md:text-base">
+            <p class="mt-1.5 text-xs leading-relaxed text-slate-100/90 sm:mt-2 sm:text-sm md:text-base">
                 {{
                     isPlatformDashboard
                         ? t('dashboard.platform.description')
@@ -167,7 +167,7 @@ defineOptions({
             </p>
             <p
                 v-if="!isPlatformDashboard && branding.contact_email"
-                class="mt-3 text-xs font-semibold break-all text-slate-100/80"
+                class="mt-2.5 text-[11px] font-semibold break-all text-slate-100/80 sm:mt-3 sm:text-xs"
             >
                 {{ branding.contact_email }}
             </p>
@@ -205,20 +205,20 @@ defineOptions({
         </section>
 
         <section
-            class="grid gap-4 sm:grid-cols-2"
+            class="grid grid-cols-2 gap-2.5 sm:gap-4"
             :class="kpiItems.length > 3 ? 'xl:grid-cols-4' : 'xl:grid-cols-3'"
         >
             <article
                 v-for="item in kpiItems"
                 :key="item.key"
-                class="min-w-0 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm"
+                class="min-w-0 rounded-2xl border border-border bg-card p-3.5 text-card-foreground shadow-sm sm:p-5"
             >
                 <p
-                    class="text-xs tracking-[0.14em] text-muted-foreground uppercase"
+                    class="line-clamp-2 text-[10px] font-bold tracking-[0.12em] text-muted-foreground uppercase sm:text-xs sm:tracking-[0.14em]"
                 >
                     {{ item.label }}
                 </p>
-                <p class="mt-2 text-3xl font-black text-card-foreground">
+                <p class="mt-1.5 text-2xl font-black text-card-foreground sm:mt-2 sm:text-3xl">
                     {{ item.value }}
                 </p>
             </article>
@@ -226,22 +226,22 @@ defineOptions({
 
         <section
             v-if="insights && insights.shortcuts.length"
-            class="flex flex-wrap gap-3"
+            class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0"
         >
             <Link
                 v-for="shortcut in insights.shortcuts"
                 :key="shortcut.label_key"
                 :href="shortcut.href"
-                class="inline-flex items-center rounded-full px-4 py-2 text-xs font-bold text-white shadow-sm"
+                class="inline-flex min-h-9 shrink-0 items-center rounded-full px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:opacity-90 sm:px-4"
                 :style="{ backgroundColor: 'var(--dashboard-primary)' }"
             >
                 {{ t(shortcut.label_key) }}
             </Link>
         </section>
 
-        <section v-if="insights" class="grid gap-4 lg:grid-cols-3">
+        <section v-if="insights" class="grid gap-3 sm:gap-4 lg:grid-cols-3">
             <article
-                class="min-w-0 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm"
+                class="min-w-0 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5"
             >
                 <h3 class="mb-3 text-sm font-black">
                     {{ t('dashboard.insights.recent_activity') }}
@@ -334,11 +334,11 @@ defineOptions({
 
         <section
             v-if="insights && insights.treasury"
-            class="grid gap-4 rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-sm sm:grid-cols-3"
+            class="grid gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:grid-cols-3 sm:gap-4 sm:p-5"
         >
-            <div class="flex items-center justify-between sm:col-span-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 sm:col-span-3">
                 <p
-                    class="text-xs tracking-[0.14em] text-muted-foreground uppercase"
+                    class="text-xs font-bold tracking-[0.14em] text-muted-foreground uppercase"
                 >
                     {{ t('dashboard.insights.treasury') }}
                 </p>
@@ -356,27 +356,27 @@ defineOptions({
                     {{ t('dashboard.insights.read_only') }}
                 </span>
             </div>
-            <div>
+            <div class="flex items-baseline justify-between border-t border-border/60 pt-2 sm:block sm:border-0 sm:pt-0">
                 <p class="text-xs text-muted-foreground">
                     {{ t('dashboard.insights.tithes') }}
                 </p>
-                <p class="text-xl font-black">
+                <p class="text-lg font-black sm:text-xl">
                     {{ insights.treasury.tithe_total }}
                 </p>
             </div>
-            <div>
+            <div class="flex items-baseline justify-between border-t border-border/60 pt-2 sm:block sm:border-0 sm:pt-0">
                 <p class="text-xs text-muted-foreground">
                     {{ t('dashboard.insights.offerings') }}
                 </p>
-                <p class="text-xl font-black">
+                <p class="text-lg font-black sm:text-xl">
                     {{ insights.treasury.offering_total }}
                 </p>
             </div>
-            <div>
+            <div class="flex items-baseline justify-between border-t border-border/60 pt-2 sm:block sm:border-0 sm:pt-0">
                 <p class="text-xs text-muted-foreground">
                     {{ t('dashboard.insights.total') }}
                 </p>
-                <p class="text-xl font-black">{{ insights.treasury.total }}</p>
+                <p class="text-lg font-black sm:text-xl">{{ insights.treasury.total }}</p>
             </div>
         </section>
 

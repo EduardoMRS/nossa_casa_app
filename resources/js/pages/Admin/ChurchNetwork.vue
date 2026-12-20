@@ -51,7 +51,7 @@ const settingsUrl = computed(
 <template>
     <Head :title="t('admin.church_network.title', terminology)" />
 
-    <main class="space-y-6">
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
         <AdminPageHeader
             :kicker="t('admin.church_network.kicker', terminology)"
             :title="t('admin.church_network.title', terminology)"
@@ -59,14 +59,14 @@ const settingsUrl = computed(
         >
             <Link
                 :href="settingsUrl"
-                class="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-4 py-3 text-sm font-black text-primary shadow-sm transition hover:opacity-90"
+                class="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary shadow-sm transition hover:opacity-90 sm:text-sm"
             >
-                <Settings2 class="size-4" />
-                {{ t('admin.church_network.manage', terminology) }}
+                <Settings2 class="size-4 shrink-0" />
+                <span>{{ t('admin.church_network.manage', terminology) }}</span>
             </Link>
         </AdminPageHeader>
 
-        <section class="grid gap-4 sm:grid-cols-3">
+        <section class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
             <article
                 v-for="stat in [
                     {

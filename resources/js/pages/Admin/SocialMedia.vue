@@ -9,6 +9,7 @@ import {
     Unlink,
 } from '@lucide/vue';
 import { ref } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useI18n } from '@/lib/i18n';
 
@@ -129,70 +130,57 @@ const formatDate = (value: string | null): string =>
 <template>
     <Head :title="t('admin.social.title')" />
 
-    <main class="space-y-6 p-4 md:p-8">
-        <header
-            class="flex flex-col justify-between gap-5 rounded-2xl bg-gradient-to-br from-slate-900 to-indigo-900 p-7 text-white shadow-sm md:flex-row md:items-end"
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
+        <AdminPageHeader
+            :kicker="church.name"
+            :title="t('admin.social.title')"
+            :description="t('admin.social.description')"
         >
-            <div>
-                <p
-                    class="text-xs font-black tracking-[0.18em] text-cyan-200 uppercase"
+            <select
+                v-if="churches.length > 1"
+                v-model="selectedChurchId"
+                class="min-h-10 w-full rounded-xl border border-primary-foreground/30 bg-primary-foreground/10 px-3 py-2 text-xs font-bold text-primary-foreground sm:w-auto sm:text-sm"
+                :aria-label="t('admin.social.select_church')"
+                @change="switchChurch"
+            >
+                <option
+                    v-for="option in churches"
+                    :key="option.id"
+                    :value="option.id"
+                    class="text-slate-950"
                 >
-                    {{ church.name }}
-                </p>
-                <h1 class="mt-2 text-3xl font-black">
-                    {{ t('admin.social.title') }}
-                </h1>
-                <p class="mt-2 max-w-2xl text-sm text-indigo-100">
-                    {{ t('admin.social.description') }}
-                </p>
-            </div>
-            <div class="flex flex-col gap-2 sm:flex-row">
-                <select
-                    v-if="churches.length > 1"
-                    v-model="selectedChurchId"
-                    class="rounded-xl border-white/30 bg-slate-900 px-3 py-2 text-sm text-white"
-                    :aria-label="t('admin.social.select_church')"
-                    @change="switchChurch"
-                >
-                    <option
-                        v-for="option in churches"
-                        :key="option.id"
-                        :value="option.id"
-                        class="text-slate-950"
-                    >
-                        {{ option.name }}
-                    </option>
-                </select>
-                <button
-                    type="button"
-                    :disabled="!metaConfigured"
-                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-slate-900 disabled:opacity-50"
-                    @click="connectMeta"
-                >
-                    <Share2 class="size-4" />
-                    {{ t('admin.social.connect_meta') }}
-                </button>
-            </div>
-        </header>
+                    {{ option.name }}
+                </option>
+            </select>
+            <button
+                type="button"
+                :disabled="!metaConfigured"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary transition hover:opacity-90 disabled:opacity-50 sm:text-sm"
+                @click="connectMeta"
+            >
+                <Share2 class="size-4 shrink-0" />
+                <span>{{ t('admin.social.connect_meta') }}</span>
+            </button>
+        </AdminPageHeader>
 
         <section
             v-if="!metaConfigured"
-            class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+            class="rounded-2xl border border-amber-300/60 bg-amber-50/90 p-4 text-sm text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200"
         >
             {{ t('admin.social.meta_not_configured') }}
         </section>
 
         <section
             v-if="pendingPages.length"
-            class="space-y-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-5"
+            class="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 sm:p-5"
         >
-            <h2 class="text-sm font-black text-indigo-950">
+            <h2 class="text-sm font-black text-foreground">
                 {{ t('admin.social.select_page_title') }}
             </h2>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <select
                     v-model="selectedPageId"
-                    class="flex-1 rounded-xl border-indigo-200 bg-white text-sm"
+                    class="h-10 flex-1 rounded-xl border border-input bg-background px-3 text-sm text-foreground"
                 >
                     <option
                         v-for="page in pendingPages"
@@ -207,7 +195,7 @@ const formatDate = (value: string | null): string =>
                 </select>
                 <button
                     type="button"
-                    class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white"
+                    class="min-h-10 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground"
                     @click="submitPendingPage"
                 >
                     {{ t('admin.social.confirm_page') }}
@@ -215,28 +203,28 @@ const formatDate = (value: string | null): string =>
             </div>
         </section>
 
-        <section class="grid gap-4 md:grid-cols-2">
+        <section class="grid gap-3 sm:gap-4 md:grid-cols-2">
             <article
                 v-for="account in accounts"
                 :key="account.id"
-                class="flex items-center justify-between gap-4 rounded-2xl border bg-white p-5 shadow-sm"
+                class="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:flex-row sm:items-center sm:p-5"
             >
                 <div class="min-w-0">
                     <span
-                        class="inline-block rounded bg-slate-100 px-2 py-0.5 text-[11px] font-black uppercase text-slate-700"
+                        class="inline-block rounded bg-muted px-2 py-0.5 text-[11px] font-black text-muted-foreground uppercase"
                     >
                         {{ t(`admin.social.platforms.${account.platform}`) }}
                     </span>
-                    <h2 class="mt-2 truncate text-base font-black text-slate-900">
+                    <h2 class="mt-2 truncate text-base font-black text-card-foreground">
                         {{ account.name }}
                     </h2>
-                    <p v-if="account.username" class="text-xs text-slate-500">
+                    <p v-if="account.username" class="truncate text-xs text-muted-foreground">
                         @{{ account.username }}
                     </p>
                 </div>
                 <button
                     type="button"
-                    class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700"
+                    class="inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-destructive/30 px-3 py-2 text-xs font-bold text-destructive transition hover:bg-destructive/10"
                     @click="disconnectAccount(account)"
                 >
                     <Unlink class="size-3.5" />
@@ -245,28 +233,28 @@ const formatDate = (value: string | null): string =>
             </article>
             <p
                 v-if="!accounts.length"
-                class="col-span-full rounded-2xl border-2 border-dashed bg-white p-6 text-center text-sm text-slate-500"
+                class="col-span-full rounded-2xl border-2 border-dashed border-border bg-card p-6 text-center text-sm text-muted-foreground"
             >
                 {{ t('admin.social.no_accounts') }}
             </p>
         </section>
 
-        <section class="rounded-2xl border bg-white shadow-sm">
-            <header class="border-b p-5">
-                <h2 class="text-base font-black text-slate-950">
+        <section class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm">
+            <header class="border-b border-border bg-muted/20 p-4 sm:p-5">
+                <h2 class="text-base font-black text-card-foreground">
                     {{ t('admin.social.publications_title') }}
                 </h2>
             </header>
-            <div v-if="publications.length" class="divide-y">
+            <div v-if="publications.length" class="divide-y divide-border">
                 <article
                     v-for="publication in publications"
                     :key="publication.id"
-                    class="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center"
+                    class="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5"
                 >
                     <div class="min-w-0 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                             <span
-                                class="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase text-slate-700"
+                                class="rounded bg-muted px-2 py-0.5 text-[10px] font-black text-muted-foreground uppercase"
                             >
                                 {{
                                     t(
@@ -277,12 +265,12 @@ const formatDate = (value: string | null): string =>
                             <span
                                 class="rounded px-2 py-0.5 text-[10px] font-black uppercase"
                                 :class="{
-                                    'bg-emerald-50 text-emerald-700':
+                                    'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300':
                                         publication.status === 'published',
-                                    'bg-amber-50 text-amber-700':
+                                    'bg-amber-500/15 text-amber-800 dark:text-amber-300':
                                         publication.status === 'pending' ||
                                         publication.status === 'scheduled',
-                                    'bg-rose-50 text-rose-700':
+                                    'bg-destructive/15 text-destructive':
                                         publication.status === 'failed',
                                 }"
                             >
@@ -293,10 +281,10 @@ const formatDate = (value: string | null): string =>
                                 }}
                             </span>
                         </div>
-                        <p class="truncate font-bold text-slate-900">
+                        <p class="truncate font-bold text-card-foreground">
                             {{ publication.post_title }}
                         </p>
-                        <p class="text-xs text-slate-500">
+                        <p class="text-xs text-muted-foreground">
                             {{
                                 formatDate(
                                     publication.published_at ??
@@ -317,17 +305,17 @@ const formatDate = (value: string | null): string =>
                         </p>
                         <p
                             v-if="publication.error_message"
-                            class="text-xs font-medium text-rose-600"
+                            class="text-xs font-medium text-destructive"
                         >
                             {{ publication.error_message }}
                         </p>
                     </div>
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap gap-1.5 sm:gap-2">
                         <a
                             v-if="publication.permalink"
                             :href="publication.permalink"
                             target="_blank"
-                            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold text-indigo-700"
+                            class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-primary hover:bg-primary/10"
                         >
                             <ExternalLink class="size-3.5" />
                             {{ t('admin.social.view_post') }}
@@ -335,7 +323,7 @@ const formatDate = (value: string | null): string =>
                         <button
                             v-if="publication.status === 'failed'"
                             type="button"
-                            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold"
+                            class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
                             @click="retryPublication(publication)"
                         >
                             <RotateCcw class="size-3.5" />
@@ -344,7 +332,7 @@ const formatDate = (value: string | null): string =>
                         <button
                             v-if="publication.external_post_id"
                             type="button"
-                            class="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold"
+                            class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
                             @click="syncMetrics(publication)"
                         >
                             <RefreshCw class="size-3.5" />
@@ -352,7 +340,7 @@ const formatDate = (value: string | null): string =>
                         </button>
                         <button
                             type="button"
-                            class="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-bold text-rose-700"
+                            class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-destructive/30 px-2.5 py-1.5 text-xs font-bold text-destructive hover:bg-destructive/10"
                             @click="deletePublication(publication)"
                         >
                             <Trash2 class="size-3.5" />
@@ -361,7 +349,7 @@ const formatDate = (value: string | null): string =>
                     </div>
                 </article>
             </div>
-            <p v-else class="p-6 text-center text-sm text-slate-500">
+            <p v-else class="p-6 text-center text-sm text-muted-foreground">
                 {{ t('admin.social.no_publications') }}
             </p>
         </section>

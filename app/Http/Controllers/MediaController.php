@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\CategoryType;
 use App\Enums\MediaStatus;
+use App\Http\Requests\Media\ReplaceMediaImageRequest;
 use App\Http\Requests\Media\StoreMediaRequest;
 use App\Http\Requests\Media\UpdateMediaRequest;
 use App\Http\Requests\Media\UpdateMediaStatusRequest;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 
@@ -112,6 +114,96 @@ class MediaController extends Controller
         if ($request->has('category_ids')) {
             $media->categories()->sync($this->syncChurchCategories($request, CategoryType::MEDIA->value, $media->church_id));
         }
+
+        if ($request->header('X-Inertia')) {
+            Inertia::flash('toast', ['type' => 'success', 'message' => __('common.notifications.media_updated')]);
+
+            return back();
+        }
+
+        return response()->json($media);
+    }
+
+    public function source(Request $request, Media $media)
+    {
+        $this->ensureChurchAccess($request, $media->church_id);
+        $this->ensureOwnerOrModerator($request, $media->uploader_id);
+
+        if (! $media->file_path || ! str_starts_with(strtolower((string) $media->mimetype), 'image/')) {
+            abort(422, __('media.only_images_editable'));
+        }
+
+        $mime = $media->mimetype ?: 'image/png';
+
+        if (str_starts_with($media->file_path, 'http://') || str_starts_with($media->file_path, 'https://')) {
+            $upstream = Http::timeout(15)->get($media->file_path);
+
+            if ($upstream->failed()) {
+                abort(404, __('media.source_unavailable'));
+            }
+
+            return response($upstream->body(), 200, [
+                'Content-Type' => $upstream->header('Content-Type') ?: $mime,
+                'Cache-Control' => 'no-store, private',
+            ]);
+        }
+
+        $diskName = $media->disk ?: (string) config('media.disk', 'public');
+        $disk = Storage::disk($diskName);
+
+        if (! $disk->exists($media->file_path)) {
+            abort(404, __('media.source_unavailable'));
+        }
+
+        return response($disk->get($media->file_path), 200, [
+            'Content-Type' => $mime,
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    public function replaceImage(ReplaceMediaImageRequest $request, Media $media)
+    {
+        $this->ensureChurchAccess($request, $media->church_id);
+        $this->ensureOwnerOrModerator($request, $media->uploader_id);
+
+        if (! str_starts_with(strtolower((string) $media->mimetype), 'image/')) {
+            return response()->json(['message' => __('media.only_images_editable')], 422);
+        }
+
+        /** @var UploadedFile $file */
+        $file = $request->file('file');
+        $church = Church::query()->findOrFail($media->church_id);
+        $storageManager = app(ChurchStorageManager::class);
+        $incomingSize = (int) ($file->getSize() ?: 0);
+        $deltaBytes = max(0, $incomingSize - (int) ($media->size ?? 0));
+        $storageManager->ensureWithinPublicQuota($church, $deltaBytes);
+
+        $targetDisk = $storageManager->diskNameFor($church);
+        $previousDisk = $media->disk ?: (string) config('media.disk', 'public');
+        $previousPath = $media->file_path;
+        $previousOptimizedPath = $media->optimized_path;
+
+        $newPath = $this->handleMediaUpload($file, "church/{$church->id}/media", null, $targetDisk);
+        $fileData = getFileMetadata($file);
+
+        $media->update([
+            'file_path' => $newPath,
+            'mimetype' => $file->getMimeType() ?: ($fileData['mime_type'] ?? $media->mimetype),
+            'size' => $incomingSize ?: ($fileData['size'] ?? $media->size),
+            'disk' => $targetDisk,
+            'optimized_path' => null,
+        ]);
+
+        if ($previousPath && $previousPath !== $newPath && ! str_starts_with($previousPath, 'http://') && ! str_starts_with($previousPath, 'https://')) {
+            Storage::disk($previousDisk)->delete($previousPath);
+        }
+
+        if ($previousOptimizedPath && $previousOptimizedPath !== $newPath) {
+            Storage::disk($previousDisk)->delete($previousOptimizedPath);
+        }
+
+        OptimizeMediaJob::dispatch($media->id);
+        $media->refresh();
 
         if ($request->header('X-Inertia')) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('common.notifications.media_updated')]);

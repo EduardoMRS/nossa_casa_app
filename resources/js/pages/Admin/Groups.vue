@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import { Pencil, Plus, Tags, Trash2, Users } from '@lucide/vue';
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
+import AdminDataTable from '@/components/AdminDataTable.vue';
+import type { DataTableColumn } from '@/components/AdminDataTable.vue';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AppModal from '@/components/AppModal.vue';
 import CategoryManagerModal from '@/components/CategoryManagerModal.vue';
@@ -142,98 +144,77 @@ const responsibleNames = (group: GroupItem): string =>
         )
         .filter(Boolean)
         .join(', ');
+
+const columns = computed<DataTableColumn[]>(() => [
+    { key: 'name', label: t('admin.groups.name'), sortable: true, primary: true },
+    { key: 'responsibles_label', label: t('admin.groups.responsibles'), sortable: true },
+]);
+
+const tableRows = computed(() =>
+    props.groups.map((group) => ({
+        ...group,
+        responsibles_label: responsibleNames(group) || '—',
+    })),
+);
 </script>
 
 <template>
     <Head :title="t('admin.groups.title')" />
-    <main class="space-y-6 p-4 md:p-8">
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
         <AdminPageHeader
             :kicker="t('admin.groups.kicker')"
             :title="t('admin.groups.title')"
             :description="t('admin.groups.description')"
         >
             <button
-                class="inline-flex items-center justify-center gap-2 rounded-lg border border-primary-foreground/30 px-4 py-2.5 text-xs font-black text-primary-foreground"
+                type="button"
+                class="inline-flex items-center justify-center gap-2 rounded-xl border border-primary-foreground/30 px-3.5 py-2.5 text-xs font-black text-primary-foreground transition hover:bg-primary-foreground/10 sm:px-4 sm:text-sm"
                 @click="categoriesOpen = true"
             >
-                <Tags class="size-4" />{{ t('admin.categories.title') }}
+                <Tags class="size-4 shrink-0" />
+                <span>{{ t('admin.categories.title') }}</span>
             </button>
             <button
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary"
+                type="button"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-foreground px-3.5 py-2.5 text-xs font-black text-primary transition hover:opacity-90 sm:px-4 sm:text-sm"
                 @click="openEditor()"
             >
-                <Plus class="size-4" />{{ t('admin.groups.new') }}
+                <Plus class="size-4 shrink-0" />
+                <span>{{ t('admin.groups.new') }}</span>
             </button>
         </AdminPageHeader>
 
-        <section
-            class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm"
+        <AdminDataTable
+            :columns="columns"
+            :rows="tableRows"
+            :empty-message="t('admin.groups.empty')"
         >
-            <div
-                class="flex items-center gap-2 border-b border-border p-4 font-black"
-            >
-                <Users class="size-5 text-indigo-600" />{{
-                    t('admin.groups.title')
-                }}
-            </div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-left text-sm">
-                    <thead
-                        class="bg-muted text-[10px] font-bold tracking-wider text-muted-foreground uppercase"
-                    >
-                        <tr>
-                            <th class="px-5 py-3">
-                                {{ t('admin.groups.name') }}
-                            </th>
-                            <th class="px-5 py-3">
-                                {{ t('admin.groups.responsibles') }}
-                            </th>
-                            <th class="px-5 py-3 text-right">
-                                {{ t('posts.index.actions') }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border">
-                        <tr
-                            v-for="group in groups"
-                            :key="group.id"
-                            class="hover:bg-muted/60"
-                        >
-                            <td
-                                class="px-5 py-4 font-bold text-card-foreground"
-                            >
-                                {{ group.name }}
-                            </td>
-                            <td class="px-5 py-4 text-muted-foreground">
-                                {{ responsibleNames(group) || '—' }}
-                            </td>
-                            <td class="px-5 py-4">
-                                <div class="flex justify-end gap-1">
-                                    <button
-                                        class="rounded-lg p-2 text-indigo-600 hover:bg-indigo-50"
-                                        @click="openEditor(group)"
-                                    >
-                                        <Pencil class="size-4" />
-                                    </button>
-                                    <button
-                                        class="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
-                                        @click="remove(group)"
-                                    >
-                                        <Trash2 class="size-4" />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <p
-                v-if="!groups.length"
-                class="p-12 text-center text-sm text-muted-foreground"
-            >
-                {{ t('admin.groups.empty') }}
-            </p>
-        </section>
+            <template #cell-name="{ row }">
+                <div class="flex items-center gap-2">
+                    <Users class="hidden size-4 shrink-0 text-primary sm:block" />
+                    <span class="font-bold text-card-foreground">{{ row.name }}</span>
+                </div>
+            </template>
+
+            <template #actions="{ row }">
+                <button
+                    type="button"
+                    class="grid size-9 place-items-center rounded-lg border border-border text-primary transition hover:bg-primary/10"
+                    :title="t('actions.edit')"
+                    @click="openEditor(row)"
+                >
+                    <Pencil class="size-4" />
+                </button>
+                <button
+                    type="button"
+                    class="grid size-9 place-items-center rounded-lg border border-destructive/30 text-destructive transition hover:bg-destructive/10"
+                    :title="t('actions.delete')"
+                    @click="remove(row)"
+                >
+                    <Trash2 class="size-4" />
+                </button>
+            </template>
+        </AdminDataTable>
 
         <AppModal
             v-model:open="modalOpen"

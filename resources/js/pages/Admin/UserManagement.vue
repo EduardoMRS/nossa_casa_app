@@ -1,12 +1,17 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
+import { KeyRound, Pencil, Plus, Trash2 } from '@lucide/vue';
 import axios from 'axios';
 import { computed, ref } from 'vue';
+import AdminDataTable from '@/components/AdminDataTable.vue';
+import type { DataTableColumn } from '@/components/AdminDataTable.vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AppModal from '@/components/AppModal.vue';
 import PhoneInput from '@/components/PhoneInput.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useTerminology } from '@/composables/useTerminology';
 import { useI18n } from '@/lib/i18n';
+
 type UserItem = {
     id: string;
     first_name: string;
@@ -35,7 +40,6 @@ const { confirm } = useConfirmDialog();
 const { roleLabel } = useTerminology();
 const editing = ref<UserItem | null>(null);
 const open = ref(false);
-const query = ref('');
 const form = ref({
     first_name: '',
     last_name: '',
@@ -47,13 +51,26 @@ const form = ref({
     gender: '',
     location_lang: 'pt-BR',
 });
-const filtered = computed(() =>
-    users.value.filter((user) =>
-        `${user.first_name} ${user.last_name} ${user.email}`
-            .toLowerCase()
-            .includes(query.value.toLowerCase()),
-    ),
+
+function roleValue(user: UserItem): string {
+    return typeof user.role === 'string' ? user.role : user.role.value;
+}
+
+const columns = computed<DataTableColumn[]>(() => [
+    { key: 'full_name', label: t('admin.common.name'), sortable: true, primary: true },
+    { key: 'email', label: t('admin.branding.email'), sortable: true },
+    { key: 'role_display', label: t('admin.common.type'), sortable: true },
+]);
+
+const tableRows = computed(() =>
+    users.value.map((user) => ({
+        ...user,
+        full_name: `${user.first_name} ${user.last_name}`.trim(),
+        role_display: roleLabel(roleValue(user)),
+        role_code: roleValue(user),
+    })),
 );
+
 function start(user?: UserItem): void {
     editing.value = user ?? null;
     form.value = user
@@ -81,9 +98,7 @@ function start(user?: UserItem): void {
           };
     open.value = true;
 }
-function roleValue(user: UserItem): string {
-    return typeof user.role === 'string' ? user.role : user.role.value;
-}
+
 function sendReset(user: UserItem): void {
     router.post(
         `/dashboard/user-management/${user.id}/password-reset`,
@@ -91,6 +106,7 @@ function sendReset(user: UserItem): void {
         { preserveScroll: true },
     );
 }
+
 async function remove(user: UserItem): Promise<void> {
     if (
         ['system', 'superadmin'].includes(roleValue(user)) ||
@@ -108,6 +124,7 @@ async function remove(user: UserItem): Promise<void> {
     await axios.delete(`/api/users/${user.id}`);
     users.value = users.value.filter((item) => item.id !== user.id);
 }
+
 async function save(): Promise<void> {
     if (editing.value) {
         await axios.put(`/api/users/${editing.value.id}`, form.value);
@@ -122,105 +139,119 @@ async function save(): Promise<void> {
     window.location.reload();
 }
 </script>
+
 <template>
     <Head :title="t('admin.users.title')" />
-    <main class="space-y-6 p-4 md:p-8">
-        <header
-            class="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-br from-indigo-950 to-indigo-800 p-7 text-white shadow-sm md:flex-row md:items-end"
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
+        <AdminPageHeader
+            :kicker="t('admin.users.kicker')"
+            :title="t('admin.users.title')"
+            :description="t('admin.users.description')"
         >
-            <div>
-                <p
-                    class="text-xs font-bold tracking-[0.2em] text-indigo-200 uppercase"
-                >
-                    {{ t('admin.users.kicker') }}
-                </p>
-                <h1 class="mt-2 text-3xl font-black">
-                    {{ t('admin.users.title') }}
-                </h1>
-                <p class="mt-2 text-sm text-indigo-100">
-                    {{ t('admin.users.description') }}
-                </p>
-            </div>
             <button
-                class="rounded-xl bg-white px-4 py-3 text-sm font-black text-indigo-900"
+                type="button"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary transition hover:opacity-90 sm:text-sm"
                 @click="start()"
             >
-                {{ t('admin.users.new') }}
+                <Plus class="size-4 shrink-0" />
+                <span>{{ t('admin.users.new') }}</span>
             </button>
-        </header>
-        <section class="grid gap-4 sm:grid-cols-3">
+        </AdminPageHeader>
+
+        <section class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
             <article
                 v-for="(stat, index) in props.stats"
                 :key="stat.label"
-                class="rounded-2xl border bg-white p-5 shadow-sm"
+                class="rounded-2xl border border-border bg-card p-3.5 text-card-foreground shadow-sm sm:p-5"
             >
                 <p
-                    class="text-xs font-bold tracking-wider text-slate-400 uppercase"
+                    class="truncate text-[11px] font-bold tracking-wider text-muted-foreground uppercase sm:text-xs"
                 >
                     {{ t(`admin.users.stats.${index}`) }}
                 </p>
-                <p class="mt-2 text-3xl font-black">{{ stat.value }}</p>
+                <p class="mt-1.5 text-2xl font-black sm:mt-2 sm:text-3xl">
+                    {{ stat.value }}
+                </p>
             </article>
         </section>
-        <div class="flex items-center justify-between gap-3">
-            <input
-                v-model="query"
-                class="w-full max-w-sm rounded-xl border-slate-300"
-                :placeholder="t('admin.users.search_placeholder')"
-            /><span class="text-xs font-bold text-slate-400">{{
-                t('admin.users.found', { count: filtered.length })
-            }}</span>
-        </div>
-        <section class="grid gap-3 lg:grid-cols-2">
-            <article
-                v-for="user in filtered"
-                :key="user.id"
-                class="flex items-center justify-between rounded-2xl border bg-white p-5 shadow-sm"
-            >
-                <div class="flex items-center gap-3">
+
+        <AdminDataTable
+            :columns="columns"
+            :rows="tableRows"
+            :search-placeholder="t('admin.users.search_placeholder')"
+        >
+            <template #cell-full_name="{ row }">
+                <div class="flex items-center gap-2.5">
                     <div
-                        class="grid h-11 w-11 place-items-center rounded-full bg-indigo-100 font-black text-indigo-700"
+                        class="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-black text-primary"
                     >
-                        {{ user.first_name.charAt(0) }}
+                        {{ row.first_name.charAt(0) }}
                     </div>
-                    <div>
-                        <h2 class="font-bold">
-                            {{ user.first_name }} {{ user.last_name }}
-                        </h2>
-                        <p class="text-sm text-slate-500">{{ user.email }}</p>
-                        <span
-                            class="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black uppercase"
-                            >{{ roleLabel(roleValue(user)) }}</span
+                    <div class="min-w-0">
+                        <p class="truncate font-bold text-card-foreground">
+                            {{ row.full_name }}
+                        </p>
+                        <p
+                            v-if="row.church?.name"
+                            class="truncate text-xs text-muted-foreground"
                         >
+                            {{ row.church.name }}
+                        </p>
                     </div>
                 </div>
-                <div class="flex flex-col items-end gap-1">
-                    <button
-                        class="rounded-lg px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
-                        @click="start(user)"
-                    >
-                        {{ t('actions.edit') }}</button
-                    ><button
-                        class="rounded-lg px-3 py-1 text-xs font-bold text-amber-700 hover:bg-amber-50"
-                        @click="sendReset(user)"
-                    >
-                        {{ t('admin.users.reset_password') }}</button
-                    ><button
-                        v-if="
-                            !['system', 'superadmin'].includes(roleValue(user))
-                        "
-                        class="rounded-lg px-3 py-1 text-xs font-bold text-rose-700 hover:bg-rose-50"
-                        @click="remove(user)"
-                    >
-                        {{ t('actions.delete') }}</button
-                    ><span
-                        v-else
-                        class="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase"
-                        >{{ t('admin.users.protected') }}</span
-                    >
-                </div>
-            </article>
-        </section>
+            </template>
+
+            <template #cell-email="{ row }">
+                <span class="break-all text-xs text-muted-foreground sm:text-sm">
+                    {{ row.email }}
+                </span>
+            </template>
+
+            <template #cell-role_display="{ row }">
+                <span
+                    class="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-black text-primary uppercase"
+                >
+                    {{ row.role_display }}
+                </span>
+            </template>
+
+            <template #actions="{ row }">
+                <button
+                    type="button"
+                    class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/10"
+                    :title="t('actions.edit')"
+                    @click="start(row)"
+                >
+                    <Pencil class="size-3.5" />
+                    <span class="md:hidden">{{ t('actions.edit') }}</span>
+                </button>
+                <button
+                    type="button"
+                    class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-amber-500/30 px-2.5 py-1.5 text-xs font-bold text-amber-700 transition hover:bg-amber-500/10 dark:text-amber-300"
+                    :title="t('admin.users.reset_password')"
+                    @click="sendReset(row)"
+                >
+                    <KeyRound class="size-3.5" />
+                    <span class="hidden xl:inline">{{ t('admin.users.reset_password') }}</span>
+                </button>
+                <button
+                    v-if="!['system', 'superadmin'].includes(row.role_code)"
+                    type="button"
+                    class="grid size-9 place-items-center rounded-lg border border-destructive/30 text-destructive transition hover:bg-destructive/10"
+                    :title="t('actions.delete')"
+                    @click="remove(row)"
+                >
+                    <Trash2 class="size-4" />
+                </button>
+                <span
+                    v-else
+                    class="rounded-lg bg-muted px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground uppercase"
+                >
+                    {{ t('admin.users.protected') }}
+                </span>
+            </template>
+        </AdminDataTable>
+
         <AppModal
             v-model:open="open"
             :title="editing ? t('admin.users.edit') : t('admin.users.new')"
@@ -232,22 +263,25 @@ async function save(): Promise<void> {
                     <input
                         v-model="form.first_name"
                         required
-                        class="rounded-lg border-slate-300"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                         :placeholder="t('admin.users.first_name')"
-                    /><input
+                    />
+                    <input
                         v-model="form.last_name"
                         required
-                        class="rounded-lg border-slate-300"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                         :placeholder="t('admin.users.last_name')"
-                    /><input
+                    />
+                    <input
                         v-model="form.email"
                         required
                         type="email"
-                        class="rounded-lg border-slate-300 md:col-span-2"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground md:col-span-2"
                         :placeholder="t('admin.branding.email')"
-                    /><select
+                    />
+                    <select
                         v-model="form.role"
-                        class="rounded-lg border-slate-300"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                     >
                         <option
                             v-for="role in props.roles"
@@ -255,10 +289,11 @@ async function save(): Promise<void> {
                             :value="role.value"
                         >
                             {{ role.label || roleLabel(role.value) }}
-                        </option></select
-                    ><select
+                        </option>
+                    </select>
+                    <select
                         v-model="form.church_id"
-                        class="rounded-lg border-slate-300"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                     >
                         <option value="">
                             {{ t('admin.users.no_church') }}
@@ -269,17 +304,20 @@ async function save(): Promise<void> {
                             :value="church.id"
                         >
                             {{ church.name }}
-                        </option></select
-                    ><input
+                        </option>
+                    </select>
+                    <input
                         v-model="form.birth_date"
                         type="date"
-                        class="rounded-lg border-slate-300"
-                    /><PhoneInput
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                    />
+                    <PhoneInput
                         v-model="form.phone"
                         :placeholder="t('admin.branding.phone')"
-                    /><select
+                    />
+                    <select
                         v-model="form.gender"
-                        class="rounded-lg border-slate-300"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                     >
                         <option value="">
                             {{ t('admin.classrooms.gender.none') }}
@@ -289,22 +327,24 @@ async function save(): Promise<void> {
                         </option>
                         <option value="female">
                             {{ t('admin.classrooms.gender.female') }}
-                        </option></select
-                    ><input
+                        </option>
+                    </select>
+                    <input
                         v-model="form.location_lang"
-                        class="rounded-lg border-slate-300"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                         placeholder="pt-BR"
                     />
                 </div>
-                <div class="flex justify-end gap-2">
+                <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                     <button
                         type="button"
-                        class="rounded-lg px-4 py-2 text-sm font-bold text-slate-500"
+                        class="min-h-10 rounded-xl border border-border px-4 py-2 text-sm font-bold text-muted-foreground hover:bg-muted sm:min-h-9"
                         @click="open = false"
                     >
-                        {{ t('actions.cancel') }}</button
-                    ><button
-                        class="rounded-lg bg-indigo-700 px-4 py-2 text-sm font-bold text-white"
+                        {{ t('actions.cancel') }}
+                    </button>
+                    <button
+                        class="min-h-10 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground hover:opacity-90 sm:min-h-9"
                     >
                         {{ t('actions.save') }}
                     </button>

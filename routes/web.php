@@ -709,6 +709,13 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
                 'form_id' => $post->forms()->value('forms.id'),
                 'comments_enabled' => $post->comments_enabled,
                 'reactions_enabled' => $post->reactions_enabled,
+                'medias' => $post->medias->map(fn (Media $media): array => [
+                    'id' => $media->id,
+                    'title' => $media->title,
+                    'original_filename' => $media->original_filename,
+                    'preview_url' => $media->preview_url,
+                    'mimetype' => $media->mimetype,
+                ])->values()->all(),
             ],
         ];
 

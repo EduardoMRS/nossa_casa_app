@@ -2,6 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { useEcho } from '@laravel/echo-vue';
 import {
+    ArrowLeft,
     CheckCircle2,
     Forward,
     LogOut,
@@ -12,6 +13,7 @@ import {
 } from '@lucide/vue';
 import axios from 'axios';
 import { computed, ref } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AppModal from '@/components/AppModal.vue';
 import { useI18n } from '@/lib/i18n';
 
@@ -84,6 +86,7 @@ useEcho<{ church_id: string; ticket_id: string | null; event_type: string }, 're
 const { t } = useI18n();
 const tickets = ref<TicketItem[]>([...props.tickets]);
 const selectedTicketId = ref<string | null>(props.tickets[0]?.id ?? null);
+const mobileChatOpen = ref(false);
 const messages = ref<MessageItem[]>([]);
 const statusFilter = ref<'all' | 'open' | 'in_progress' | 'closed'>('all');
 const replyBody = ref('');
@@ -113,6 +116,7 @@ const filteredTickets = computed(() =>
 
 const selectTicket = async (ticket: TicketItem): Promise<void> => {
     selectedTicketId.value = ticket.id;
+    mobileChatOpen.value = true;
     ticket.unread_count = 0;
     const response = await axios.get<MessageItem[]>(
         `/api/whatsapp/tickets/${ticket.id}/messages`,
@@ -202,70 +206,67 @@ const saveInstanceRoles = async (): Promise<void> => {
 <template>
     <Head :title="t('admin.whatsapp.title')" />
 
-    <main class="space-y-4 p-4 md:p-6">
-        <header
-            class="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-br from-emerald-900 to-teal-800 p-6 text-white sm:flex-row sm:items-center"
+    <main class="space-y-4 p-3 sm:p-4 md:p-6">
+        <AdminPageHeader
+            :kicker="t('navigation.communication')"
+            :title="t('admin.whatsapp.title')"
+            :description="t('admin.whatsapp.description')"
         >
-            <div>
-                <h1 class="text-2xl font-black">
-                    {{ t('admin.whatsapp.title') }}
-                </h1>
-                <p class="mt-1 text-xs text-emerald-100">
-                    {{ t('admin.whatsapp.description') }}
-                </p>
-            </div>
             <button
                 v-if="canManageInstance"
                 type="button"
-                class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-xs font-black text-emerald-950"
+                class="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary transition hover:opacity-90"
                 @click="settingsOpen = true"
             >
-                <Settings class="size-4" />
-                {{ t('admin.whatsapp.instance_settings') }}
+                <Settings class="size-4 shrink-0" />
+                <span>{{ t('admin.whatsapp.instance_settings') }}</span>
             </button>
-        </header>
+        </AdminPageHeader>
 
-        <div class="grid min-h-[540px] gap-4 lg:grid-cols-3">
-            <aside class="flex flex-col rounded-2xl border bg-white">
-                <div class="flex gap-1 border-b p-2">
+        <div class="grid gap-4 lg:h-[68vh] lg:min-h-[540px] lg:grid-cols-3">
+            <aside
+                class="flex h-[calc(100dvh-14rem)] min-h-[420px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm lg:flex lg:h-full"
+                :class="mobileChatOpen ? 'hidden lg:flex' : 'flex'"
+            >
+                <div class="flex gap-1 border-b border-border bg-muted/20 p-2">
                     <button
                         v-for="tab in ['all', 'open', 'in_progress', 'closed'] as const"
                         :key="tab"
                         type="button"
-                        class="flex-1 rounded-lg px-2 py-1.5 text-xs font-bold"
+                        class="min-h-9 flex-1 rounded-lg px-2 py-1.5 text-[11px] font-bold transition sm:text-xs"
                         :class="
                             statusFilter === tab
-                                ? 'bg-emerald-600 text-white'
-                                : 'text-slate-600 hover:bg-slate-100'
+                                ? 'bg-primary text-primary-foreground'
+                                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                         "
                         @click="statusFilter = tab"
                     >
                         {{ t(`admin.whatsapp.filters.${tab}`) }}
                     </button>
                 </div>
-                <div class="flex-1 divide-y overflow-y-auto">
+                <div class="flex-1 divide-y divide-border overflow-y-auto">
                     <button
                         v-for="ticket in filteredTickets"
                         :key="ticket.id"
                         type="button"
-                        class="flex w-full items-start justify-between gap-2 p-3.5 text-left hover:bg-slate-50"
+                        class="flex w-full items-start justify-between gap-2 p-3.5 text-left transition hover:bg-muted/40"
                         :class="{
-                            'bg-emerald-50/70':
+                            'bg-primary/10':
                                 selectedTicketId === ticket.id,
                         }"
                         @click="selectTicket(ticket)"
                     >
                         <div class="min-w-0">
-                            <p class="truncate text-sm font-bold text-slate-900">
+                            <p class="truncate text-sm font-bold text-card-foreground">
                                 {{ ticket.contact_name }}
                             </p>
                             <span
                                 v-if="ticket.human_requested"
-                                class="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900"
+                                class="mt-0.5 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-black text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
                             >
                                 {{ t('admin.whatsapp.human_requested') }}
                             </span>
-                            <p class="truncate text-xs text-slate-500">
+                            <p class="truncate text-xs text-muted-foreground">
                                 {{
                                     ticket.assigned_to_name ||
                                     t('admin.whatsapp.unassigned')
@@ -281,7 +282,7 @@ const saveInstanceRoles = async (): Promise<void> => {
                     </button>
                     <p
                         v-if="!filteredTickets.length"
-                        class="p-6 text-center text-xs text-slate-500"
+                        class="p-6 text-center text-xs text-muted-foreground"
                     >
                         {{ t('admin.whatsapp.empty_tickets') }}
                     </p>
@@ -289,25 +290,36 @@ const saveInstanceRoles = async (): Promise<void> => {
             </aside>
 
             <section
-                class="flex flex-col rounded-2xl border bg-white lg:col-span-2"
+                class="flex h-[calc(100dvh-12rem)] min-h-[440px] flex-col overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm lg:col-span-2 lg:flex lg:h-full"
+                :class="mobileChatOpen ? 'flex' : 'hidden lg:flex'"
             >
                 <template v-if="selectedTicket">
                     <header
-                        class="flex flex-wrap items-center justify-between gap-2 border-b p-4"
+                        class="flex flex-col gap-2.5 border-b border-border bg-muted/20 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:p-4"
                     >
-                        <div>
-                            <h2 class="font-black text-slate-900">
-                                {{ selectedTicket.contact_name }}
-                            </h2>
-                            <p class="text-xs text-slate-500">
-                                {{ selectedTicket.contact_phone }}
-                            </p>
+                        <div class="flex min-w-0 items-center gap-2">
+                            <button
+                                type="button"
+                                class="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-background text-foreground hover:bg-muted lg:hidden"
+                                :aria-label="t('nav.back')"
+                                @click="mobileChatOpen = false"
+                            >
+                                <ArrowLeft class="size-4" />
+                            </button>
+                            <div class="min-w-0">
+                                <h2 class="truncate font-black text-card-foreground">
+                                    {{ selectedTicket.contact_name }}
+                                </h2>
+                                <p class="truncate text-xs text-muted-foreground">
+                                    {{ selectedTicket.contact_phone }}
+                                </p>
+                            </div>
                         </div>
-                        <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-wrap gap-1.5 sm:gap-2">
                             <button
                                 v-if="!selectedTicket.assigned_to_id"
                                 type="button"
-                                class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white"
+                                class="inline-flex min-h-9 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white"
                                 @click="assumeTicket"
                             >
                                 <UserCheck class="size-3.5" />
@@ -316,7 +328,7 @@ const saveInstanceRoles = async (): Promise<void> => {
                             <button
                                 v-if="selectedTicket.assigned_to_id"
                                 type="button"
-                                class="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-900"
+                                class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/10 px-2.5 py-1.5 text-xs font-bold text-amber-800 dark:text-amber-200"
                                 @click="releaseTicket"
                             >
                                 <LogOut class="size-3.5" />
@@ -324,7 +336,7 @@ const saveInstanceRoles = async (): Promise<void> => {
                             </button>
                             <button
                                 type="button"
-                                class="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-bold"
+                                class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
                                 @click="forwardOpen = true"
                             >
                                 <Forward class="size-3.5" />
@@ -333,7 +345,7 @@ const saveInstanceRoles = async (): Promise<void> => {
                             <button
                                 v-if="selectedTicket.status !== 'closed'"
                                 type="button"
-                                class="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold"
+                                class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-bold text-foreground hover:bg-muted"
                                 @click="closeTicket"
                             >
                                 <CheckCircle2 class="size-3.5" />
@@ -342,17 +354,17 @@ const saveInstanceRoles = async (): Promise<void> => {
                         </div>
                     </header>
 
-                    <div class="flex-1 space-y-2 overflow-y-auto p-4">
+                    <div class="flex-1 space-y-2 overflow-y-auto p-3 sm:p-4">
                         <div
                             v-for="msg in messages"
                             :key="msg.id"
-                            class="max-w-[80%] rounded-xl px-3.5 py-2.5 text-sm"
+                            class="max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm sm:max-w-[80%]"
                             :class="{
-                                'bg-slate-100 text-slate-900':
+                                'bg-muted text-foreground':
                                     msg.direction === 'inbound',
                                 'ml-auto bg-emerald-600 text-white':
                                     msg.direction === 'outbound',
-                                'mx-auto border border-amber-200 bg-amber-50 text-amber-950':
+                                'mx-auto border border-amber-300/60 bg-amber-50 text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200':
                                     msg.direction === 'internal_note',
                             }"
                         >
@@ -362,34 +374,34 @@ const saveInstanceRoles = async (): Promise<void> => {
                             >
                                 {{ msg.sender_name }}
                             </p>
-                            <p class="whitespace-pre-wrap">{{ msg.body }}</p>
+                            <p class="break-words whitespace-pre-wrap">{{ msg.body }}</p>
                         </div>
                     </div>
 
                     <form
-                        class="space-y-2 border-t p-3"
+                        class="space-y-2 border-t border-border bg-muted/10 p-3"
                         @submit.prevent="sendReply"
                     >
                         <div class="flex gap-2">
                             <input
                                 v-model="replyBody"
-                                class="flex-1 rounded-lg border-slate-300 text-sm"
+                                class="h-10 min-w-0 flex-1 rounded-xl border border-input bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground"
                                 :placeholder="t('admin.whatsapp.reply_placeholder')"
                             />
                             <button
                                 type="submit"
                                 :disabled="!replyBody.trim()"
-                                class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"
+                                class="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white disabled:opacity-50 sm:px-4"
                             >
                                 <Send class="size-3.5" />
-                                {{ t('actions.send') }}
+                                <span class="hidden sm:inline">{{ t('actions.send') }}</span>
                             </button>
                         </div>
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-600">
+                        <label class="flex items-center gap-2 text-xs font-bold text-muted-foreground">
                             <input
                                 v-model="isInternalNote"
                                 type="checkbox"
-                                class="rounded border-slate-300"
+                                class="rounded border-input"
                             />
                             {{ t('admin.whatsapp.internal_note') }}
                         </label>
@@ -397,10 +409,10 @@ const saveInstanceRoles = async (): Promise<void> => {
                 </template>
                 <div
                     v-else
-                    class="grid flex-1 place-items-center p-8 text-center text-slate-400"
+                    class="grid flex-1 place-items-center p-8 text-center text-muted-foreground"
                 >
                     <div>
-                        <MessageSquare class="mx-auto size-10" />
+                        <MessageSquare class="mx-auto size-10 opacity-50" />
                         <p class="mt-2 text-sm font-bold">
                             {{ t('admin.whatsapp.select_ticket') }}
                         </p>

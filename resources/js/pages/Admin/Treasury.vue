@@ -52,7 +52,7 @@ const exportCsv = (): void => {
 
 <template>
     <Head :title="t('admin.treasury.title')" />
-    <main class="space-y-6 p-4 md:p-8">
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
         <AdminPageHeader
             :kicker="t('admin.treasury.kicker')"
             :title="t('admin.treasury.title')"
@@ -60,7 +60,7 @@ const exportCsv = (): void => {
         />
 
         <section
-            class="grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm sm:grid-cols-4"
+            class="grid grid-cols-2 gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-4 sm:gap-4 sm:p-5"
         >
             <div>
                 <p class="text-xs text-muted-foreground">

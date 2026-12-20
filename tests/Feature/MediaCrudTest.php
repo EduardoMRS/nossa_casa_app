@@ -2,10 +2,12 @@
 
 use App\Enums\MediaStatus;
 use App\Enums\UserRole;
+use App\Jobs\OptimizeMediaJob;
 use App\Models\Church;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -215,4 +217,81 @@ test('registered media source cannot be replaced while record data can be edited
         ->mimetype->toBe('image/jpeg')
         ->size->toBe(14);
     expect(Storage::disk((string) config('media.disk'))->exists($originalPath))->toBeTrue();
+});
+
+test('authorized moderator can stream and replace a saved image via crop and rotate endpoint', function () {
+    Queue::fake();
+
+    $admin = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
+    $church = Church::create(['name' => 'Nossa Casa', 'slug' => 'nossa-casa', 'status' => 'active']);
+    $church->assignMember($admin);
+
+    $diskName = (string) config('media.disk');
+    $originalPath = 'church/'.$church->id.'/media/original.png';
+    $optimizedPath = 'church/'.$church->id.'/media/original_preview.webp';
+    Storage::disk($diskName)->put($originalPath, 'original-png-bytes');
+    Storage::disk($diskName)->put($optimizedPath, 'old-preview-bytes');
+
+    $media = Media::query()->create([
+        'church_id' => $church->id,
+        'uploader_id' => $admin->id,
+        'title' => 'Banner',
+        'file_path' => $originalPath,
+        'optimized_path' => $optimizedPath,
+        'mimetype' => 'image/png',
+        'size' => 18,
+        'gallery' => true,
+        'status' => MediaStatus::APPROVED,
+        'disk' => $diskName,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/api/media/'.$media->id.'/source')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png');
+
+    $editedImage = UploadedFile::fake()->image('cropped-banner.png', 400, 400);
+
+    $this->actingAs($admin)
+        ->post('/api/media/'.$media->id.'/image', [
+            'file' => $editedImage,
+        ])
+        ->assertOk();
+
+    $media->refresh();
+
+    expect($media->file_path)->not->toBe($originalPath)
+        ->and($media->optimized_path)->toBeNull()
+        ->and($media->mimetype)->toBe('image/png')
+        ->and(Storage::disk($diskName)->exists($originalPath))->toBeFalse()
+        ->and(Storage::disk($diskName)->exists($optimizedPath))->toBeFalse()
+        ->and(Storage::disk($diskName)->exists($media->file_path))->toBeTrue();
+
+    Queue::assertPushed(OptimizeMediaJob::class, fn (OptimizeMediaJob $job) => $job->mediaId === $media->id);
+});
+
+test('non-image media cannot be cropped or rotated through the saved image endpoint', function () {
+    $admin = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
+    $church = Church::create(['name' => 'Nossa Casa', 'slug' => 'nossa-casa', 'status' => 'active']);
+    $church->assignMember($admin);
+
+    $media = Media::query()->create([
+        'church_id' => $church->id,
+        'uploader_id' => $admin->id,
+        'file_path' => 'church/'.$church->id.'/media/document.pdf',
+        'mimetype' => 'application/pdf',
+        'size' => 12,
+        'gallery' => false,
+        'status' => MediaStatus::APPROVED,
+    ]);
+
+    $this->actingAs($admin)
+        ->get('/api/media/'.$media->id.'/source')
+        ->assertUnprocessable();
+
+    $this->actingAs($admin)
+        ->post('/api/media/'.$media->id.'/image', [
+            'file' => UploadedFile::fake()->image('attempt.png', 100, 100),
+        ])
+        ->assertUnprocessable();
 });

@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/vue3';
 import { Camera, Check, LogOut, Plus, UserCheck } from '@lucide/vue';
 import axios from 'axios';
 import { ref } from 'vue';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AppModal from '@/components/AppModal.vue';
 import { useI18n } from '@/lib/i18n';
 
@@ -148,41 +149,35 @@ const registerChild = async (): Promise<void> => {
 <template>
     <Head :title="t('admin.kids_checkin.title')" />
 
-    <main class="space-y-6 p-4 md:p-8">
-        <header
-            class="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-br from-sky-900 to-indigo-900 p-7 text-white shadow-sm md:flex-row md:items-end"
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
+        <AdminPageHeader
+            :kicker="t('navigation.ministries')"
+            :title="t('admin.kids_checkin.title')"
+            :description="t('admin.kids_checkin.description')"
         >
-            <div>
-                <h1 class="text-3xl font-black">
-                    {{ t('admin.kids_checkin.title') }}
-                </h1>
-                <p class="mt-2 max-w-2xl text-sm text-sky-100">
-                    {{ t('admin.kids_checkin.description') }}
-                </p>
-            </div>
-            <div class="flex gap-2">
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-3 text-sm font-bold text-white"
-                    @click="startCamera"
-                >
-                    <Camera class="size-4" />
-                    {{ t('admin.kids_checkin.start_camera') }}
-                </button>
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-black text-sky-950"
-                    @click="registerOpen = true"
-                >
-                    <Plus class="size-4" />
-                    {{ t('admin.kids_checkin.register_child') }}
-                </button>
-            </div>
-        </header>
+            <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-xl border border-primary-foreground/30 px-3.5 py-2.5 text-xs font-bold text-primary-foreground transition hover:bg-primary-foreground/10 sm:px-4 sm:text-sm"
+                @click="startCamera"
+            >
+                <Camera class="size-4 shrink-0" />
+                <span>{{ t('admin.kids_checkin.start_camera') }}</span>
+            </button>
+            <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-3.5 py-2.5 text-xs font-black text-primary transition hover:opacity-90 sm:px-4 sm:text-sm"
+                @click="registerOpen = true"
+            >
+                <Plus class="size-4 shrink-0" />
+                <span>{{ t('admin.kids_checkin.register_child') }}</span>
+            </button>
+        </AdminPageHeader>
 
-        <div class="grid gap-6 lg:grid-cols-3">
-            <section class="space-y-4 rounded-2xl border bg-white p-5 shadow-sm">
-                <h2 class="text-base font-black text-slate-900">
+        <div class="grid gap-4 sm:gap-6 lg:grid-cols-3">
+            <section
+                class="space-y-4 rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5"
+            >
+                <h2 class="text-base font-black text-card-foreground">
                     {{ t('admin.kids_checkin.new_checkin') }}
                 </h2>
                 <video
@@ -192,11 +187,11 @@ const registerChild = async (): Promise<void> => {
                     playsinline
                     class="aspect-video w-full rounded-xl bg-slate-950 object-cover"
                 />
-                <label class="block text-xs font-bold text-slate-700">
+                <label class="block text-xs font-bold text-foreground">
                     {{ t('admin.kids_checkin.child') }}
                     <select
                         v-model="selectedChildId"
-                        class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                        class="mt-1 h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground sm:h-9 sm:rounded-lg"
                     >
                         <option
                             v-for="child in children"
@@ -207,11 +202,11 @@ const registerChild = async (): Promise<void> => {
                         </option>
                     </select>
                 </label>
-                <label class="block text-xs font-bold text-slate-700">
+                <label class="block text-xs font-bold text-foreground">
                     {{ t('admin.kids_checkin.pickup_guardian') }}
                     <select
                         v-model="selectedPickupGuardianId"
-                        class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                        class="mt-1 h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground sm:h-9 sm:rounded-lg"
                     >
                         <option value="">—</option>
                         <option
@@ -223,20 +218,20 @@ const registerChild = async (): Promise<void> => {
                         </option>
                     </select>
                 </label>
-                <label class="block text-xs font-bold text-slate-700">
+                <label class="block text-xs font-bold text-foreground">
                     {{ t('admin.kids_checkin.room') }}
                     <input
                         v-model="roomName"
-                        class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                        class="mt-1 h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground sm:h-9 sm:rounded-lg"
                     />
                 </label>
-                <p v-if="errorMessage" class="text-xs font-bold text-rose-600">
+                <p v-if="errorMessage" class="text-xs font-bold text-destructive">
                     {{ errorMessage }}
                 </p>
                 <button
                     type="button"
                     :disabled="processing || !selectedChildId"
-                    class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                    class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
                     @click="performCheckIn"
                 >
                     <UserCheck class="size-4" />
@@ -245,29 +240,29 @@ const registerChild = async (): Promise<void> => {
             </section>
 
             <section
-                class="rounded-2xl border bg-white p-5 shadow-sm lg:col-span-2"
+                class="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-5 lg:col-span-2"
             >
-                <h2 class="text-base font-black text-slate-900">
+                <h2 class="text-base font-black text-card-foreground">
                     {{ t('admin.kids_checkin.active_title') }}
                 </h2>
                 <div v-if="activeCheckins.length" class="mt-4 space-y-3">
                     <article
                         v-for="checkin in activeCheckins"
                         :key="checkin.id"
-                        class="flex flex-col justify-between gap-3 rounded-xl border p-4 sm:flex-row sm:items-center"
+                        class="flex flex-col justify-between gap-3 rounded-xl border border-border bg-background/60 p-3.5 sm:flex-row sm:items-center sm:p-4"
                     >
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <p class="font-black text-slate-900">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <p class="font-black text-card-foreground">
                                     {{ checkin.child_name }}
                                 </p>
                                 <span
-                                    class="rounded bg-indigo-50 px-2 py-0.5 font-mono text-xs font-black text-indigo-700"
+                                    class="rounded bg-primary/10 px-2 py-0.5 font-mono text-xs font-black text-primary"
                                 >
                                     {{ checkin.pickup_code }}
                                 </span>
                             </div>
-                            <p class="mt-1 text-xs text-slate-500">
+                            <p class="mt-1 text-xs text-muted-foreground">
                                 {{
                                     checkin.expected_pickup_guardian_name || '—'
                                 }}
@@ -277,14 +272,14 @@ const registerChild = async (): Promise<void> => {
                             </p>
                             <p
                                 v-if="checkin.allergies"
-                                class="mt-1 text-xs font-bold text-rose-600"
+                                class="mt-1 text-xs font-bold text-destructive"
                             >
                                 {{ checkin.allergies }}
                             </p>
                         </div>
                         <button
                             type="button"
-                            class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white"
+                            class="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 sm:min-h-9 sm:w-auto sm:rounded-lg"
                             @click="performCheckOut(checkin)"
                         >
                             <LogOut class="size-3.5" />
@@ -292,7 +287,7 @@ const registerChild = async (): Promise<void> => {
                         </button>
                     </article>
                 </div>
-                <p v-else class="mt-6 text-center text-sm text-slate-500">
+                <p v-else class="mt-6 text-center text-sm text-muted-foreground">
                     {{ t('admin.kids_checkin.empty_active') }}
                 </p>
             </section>
@@ -301,50 +296,51 @@ const registerChild = async (): Promise<void> => {
         <AppModal
             v-model:open="registerOpen"
             :title="t('admin.kids_checkin.register_child')"
+            scrollable
         >
             <form class="space-y-3" @submit.prevent="registerChild">
-                <label class="block text-xs font-bold">
+                <label class="block text-xs font-bold text-foreground">
                     {{ t('admin.kids_checkin.child_name') }}
                     <input
                         v-model="childName"
                         required
-                        class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                        class="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
                     />
                 </label>
-                <label class="block text-xs font-bold">
+                <label class="block text-xs font-bold text-foreground">
                     {{ t('admin.kids_checkin.allergies') }}
                     <input
                         v-model="childAllergies"
-                        class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                        class="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
                     />
                 </label>
-                <label class="block text-xs font-bold">
+                <label class="block text-xs font-bold text-foreground">
                     {{ t('admin.kids_checkin.guardian_name') }}
                     <input
                         v-model="guardianName"
-                        class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                        class="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
                     />
                 </label>
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <label class="block text-xs font-bold">
+                    <label class="block text-xs font-bold text-foreground">
                         {{ t('admin.kids_checkin.guardian_phone') }}
                         <input
                             v-model="guardianPhone"
-                            class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                            class="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
                         />
                     </label>
-                    <label class="block text-xs font-bold">
+                    <label class="block text-xs font-bold text-foreground">
                         {{ t('admin.kids_checkin.guardian_relationship') }}
                         <input
                             v-model="guardianRelationship"
-                            class="mt-1 w-full rounded-lg border-slate-300 text-sm"
+                            class="mt-1 h-10 w-full rounded-lg border border-input bg-background px-3 text-sm text-foreground"
                         />
                     </label>
                 </div>
-                <div class="flex justify-end gap-2 pt-2">
+                <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                     <button
                         type="button"
-                        class="rounded-lg border px-4 py-2 text-xs font-bold"
+                        class="min-h-10 rounded-xl border border-border px-4 py-2 text-xs font-bold text-foreground hover:bg-muted sm:min-h-9"
                         @click="registerOpen = false"
                     >
                         {{ t('actions.cancel') }}
@@ -352,7 +348,7 @@ const registerChild = async (): Promise<void> => {
                     <button
                         type="submit"
                         :disabled="processing || !childName.trim()"
-                        class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-4 py-2 text-xs font-bold text-white"
+                        class="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-primary-foreground hover:opacity-90 disabled:opacity-50 sm:min-h-9"
                     >
                         <Check class="size-3.5" />
                         {{ t('actions.save') }}

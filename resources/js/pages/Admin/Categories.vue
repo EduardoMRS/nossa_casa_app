@@ -2,6 +2,8 @@
 import { Head, router } from '@inertiajs/vue3';
 import { Pencil, Plus, Tags, Trash2 } from '@lucide/vue';
 import { computed, reactive, ref, watch } from 'vue';
+import AdminDataTable from '@/components/AdminDataTable.vue';
+import type { DataTableColumn } from '@/components/AdminDataTable.vue';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AppModal from '@/components/AppModal.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
@@ -33,6 +35,12 @@ const filteredCategories = computed(() =>
         ? props.categories.filter((item) => item.type === typeFilter.value)
         : props.categories,
 );
+
+const columns = computed<DataTableColumn[]>(() => [
+    { key: 'name', label: t('admin.common.name'), sortable: true, primary: true },
+    { key: 'slug', label: t('admin.common.slug'), sortable: true },
+    { key: 'type', label: t('admin.common.type'), sortable: true },
+]);
 const slugify = (value: string): string =>
     value
         .toLowerCase()
@@ -109,119 +117,85 @@ const remove = async (category: CategoryItem): Promise<void> => {
 
 <template>
     <Head :title="t('admin.categories.title')" />
-    <main class="space-y-6 p-4 md:p-8">
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
         <AdminPageHeader
             :kicker="t('admin.categories.subtitle')"
             :title="t('admin.categories.title')"
             :description="t('admin.categories.description')"
         >
             <button
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary"
+                type="button"
+                class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary transition hover:opacity-90 sm:text-sm"
                 @click="openEditor()"
             >
-                <Plus class="size-4" />{{ t('admin.categories.new') }}
+                <Plus class="size-4 shrink-0" />
+                <span>{{ t('admin.categories.new') }}</span>
             </button>
         </AdminPageHeader>
 
-        <section
-            class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm"
+        <AdminDataTable
+            :columns="columns"
+            :rows="filteredCategories"
+            :empty-message="t('admin.categories.empty')"
         >
-            <div
-                class="flex flex-wrap items-center justify-between gap-3 border-b border-border p-4"
-            >
-                <div class="flex items-center gap-2 font-black">
-                    <Tags class="size-5 text-indigo-600" />{{
-                        t('admin.categories.church_categories')
-                    }}
-                </div>
-                <select
-                    v-model="typeFilter"
-                    class="rounded-lg border-input bg-background text-sm text-foreground"
-                >
-                    <option value="">
-                        {{ t('admin.categories.all_types') }}
-                    </option>
-                    <option
-                        v-for="type in types"
-                        :key="type.value"
-                        :value="type.value"
+            <template #toolbar>
+                <div class="flex w-full items-center gap-2 sm:w-auto">
+                    <Tags class="hidden size-4 text-primary sm:block" />
+                    <select
+                        v-model="typeFilter"
+                        class="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground sm:h-9 sm:w-auto sm:rounded-lg"
                     >
-                        {{ t(`admin.categories.types.${type.value}`) }}
-                    </option>
-                </select>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="min-w-full text-left text-sm">
-                    <thead
-                        class="bg-muted text-[10px] font-bold tracking-wider text-muted-foreground uppercase"
-                    >
-                        <tr>
-                            <th class="px-5 py-3">
-                                {{ t('admin.common.name') }}
-                            </th>
-                            <th class="px-5 py-3">
-                                {{ t('admin.common.slug') }}
-                            </th>
-                            <th class="px-5 py-3">
-                                {{ t('admin.common.type') }}
-                            </th>
-                            <th class="px-5 py-3 text-right">
-                                {{ t('posts.index.actions') }}
-                            </th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-border">
-                        <tr
-                            v-for="category in filteredCategories"
-                            :key="category.id"
-                            class="hover:bg-muted/60"
+                        <option value="">
+                            {{ t('admin.categories.all_types') }}
+                        </option>
+                        <option
+                            v-for="type in types"
+                            :key="type.value"
+                            :value="type.value"
                         >
-                            <td
-                                class="px-5 py-4 font-bold text-card-foreground"
-                            >
-                                {{ category.name }}
-                            </td>
-                            <td
-                                class="px-5 py-4 font-mono text-xs text-muted-foreground"
-                            >
-                                {{ category.slug }}
-                            </td>
-                            <td class="px-5 py-4">
-                                <span
-                                    class="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700"
-                                    >{{
-                                        t(
-                                            `admin.categories.types.${category.type}`,
-                                        )
-                                    }}</span
-                                >
-                            </td>
-                            <td class="px-5 py-4">
-                                <div class="flex justify-end gap-1">
-                                    <button
-                                        class="rounded-lg p-2 text-indigo-600 hover:bg-indigo-50"
-                                        @click="openEditor(category)"
-                                    >
-                                        <Pencil class="size-4" /></button
-                                    ><button
-                                        class="rounded-lg p-2 text-rose-600 hover:bg-rose-50"
-                                        @click="remove(category)"
-                                    >
-                                        <Trash2 class="size-4" />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <p
-                v-if="!filteredCategories.length"
-                class="p-12 text-center text-sm text-muted-foreground"
-            >
-                {{ t('admin.categories.empty') }}
-            </p>
-        </section>
+                            {{ t(`admin.categories.types.${type.value}`) }}
+                        </option>
+                    </select>
+                </div>
+            </template>
+
+            <template #cell-name="{ row }">
+                <p class="font-bold text-card-foreground">{{ row.name }}</p>
+            </template>
+
+            <template #cell-slug="{ row }">
+                <span class="font-mono text-xs text-muted-foreground">
+                    {{ row.slug }}
+                </span>
+            </template>
+
+            <template #cell-type="{ row }">
+                <span
+                    class="inline-flex rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold text-primary uppercase"
+                >
+                    {{ t(`admin.categories.types.${row.type}`) }}
+                </span>
+            </template>
+
+            <template #actions="{ row }">
+                <button
+                    type="button"
+                    class="grid size-9 place-items-center rounded-lg border border-border text-primary transition hover:bg-primary/10"
+                    :title="t('actions.edit')"
+                    @click="openEditor(row)"
+                >
+                    <Pencil class="size-4" />
+                </button>
+                <button
+                    type="button"
+                    class="grid size-9 place-items-center rounded-lg border border-destructive/30 text-destructive transition hover:bg-destructive/10"
+                    :title="t('actions.delete')"
+                    @click="remove(row)"
+                >
+                    <Trash2 class="size-4" />
+                </button>
+            </template>
+        </AdminDataTable>
 
         <AppModal
             v-model:open="modalOpen"

@@ -4,8 +4,10 @@ import { MessageSquare, Search, Trash2 } from '@lucide/vue';
 import axios from 'axios';
 import { computed, ref } from 'vue';
 import { toast } from 'vue-sonner';
+import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useI18n } from '@/lib/i18n';
+
 type CommentItem = {
     id: string;
     content: string;
@@ -48,49 +50,45 @@ async function remove(comment: CommentItem): Promise<void> {
     toast.success(t('admin.wall.removed'));
 }
 </script>
+
 <template>
     <Head :title="t('admin.wall.title')" />
-    <main class="space-y-6 p-4 md:p-8">
-        <header
-            class="rounded-2xl bg-gradient-to-br from-indigo-950 to-indigo-800 p-7 text-white shadow-sm"
-        >
-            <p
-                class="text-xs font-bold tracking-[0.2em] text-indigo-200 uppercase"
-            >
-                {{ t('admin.wall.kicker') }}
-            </p>
-            <h1 class="mt-2 text-3xl font-black">
-                {{ t('admin.wall.title') }}
-            </h1>
-            <p class="mt-2 max-w-xl text-sm text-indigo-100">
-                {{ t('admin.wall.description') }}
-            </p>
-        </header>
-        <section class="grid gap-4 sm:grid-cols-3">
+    <main class="space-y-4 p-3 sm:space-y-6 sm:p-4 md:p-8">
+        <AdminPageHeader
+            :kicker="t('admin.wall.kicker')"
+            :title="t('admin.wall.title')"
+            :description="t('admin.wall.description')"
+        />
+
+        <section class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4">
             <article
                 v-for="(stat, index) in stats"
                 :key="stat.label"
-                class="rounded-2xl border bg-white p-5 shadow-sm"
+                class="rounded-2xl border border-border bg-card p-3.5 text-card-foreground shadow-sm sm:p-5"
             >
                 <p
-                    class="text-xs font-bold tracking-wider text-slate-400 uppercase"
+                    class="truncate text-[11px] font-bold tracking-wider text-muted-foreground uppercase sm:text-xs"
                 >
                     {{ t(`admin.wall.stats.${index}`) }}
                 </p>
-                <p class="mt-2 text-3xl font-black">{{ stat.value }}</p>
+                <p class="mt-1.5 text-2xl font-black sm:mt-2 sm:text-3xl">
+                    {{ stat.value }}
+                </p>
             </article>
         </section>
-        <section class="overflow-hidden rounded-2xl border bg-white shadow-sm">
+
+        <section
+            class="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm"
+        >
             <header
-                class="flex flex-col gap-4 border-b bg-slate-50 px-5 py-4 md:flex-row md:items-center md:justify-between"
+                class="flex flex-col gap-3 border-b border-border bg-muted/20 p-3.5 sm:p-4 md:flex-row md:items-center md:justify-between"
             >
                 <div>
-                    <h2 class="flex items-center gap-2 font-black">
-                        <MessageSquare class="size-4 text-indigo-600" />{{
-                            t('admin.wall.recent_comments')
-                        }}
+                    <h2 class="flex items-center gap-2 text-sm font-black sm:text-base">
+                        <MessageSquare class="size-4 text-primary" />
+                        {{ t('admin.wall.recent_comments') }}
                     </h2>
-                    <p class="text-xs text-slate-500">
+                    <p class="text-xs text-muted-foreground">
                         {{
                             t('admin.wall.items_page', {
                                 count: filtered.length,
@@ -99,15 +97,19 @@ async function remove(comment: CommentItem): Promise<void> {
                     </p>
                 </div>
                 <div class="flex flex-col gap-2 sm:flex-row">
-                    <label class="relative"
-                        ><Search
-                            class="absolute top-2.5 left-3 size-4 text-slate-400" /><input
+                    <label class="relative block w-full sm:w-56">
+                        <Search
+                            class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                        />
+                        <input
                             v-model="query"
-                            class="w-full rounded-lg border-slate-300 pl-9 text-sm"
-                            :placeholder="t('admin.wall.search')" /></label
-                    ><select
+                            class="h-10 w-full rounded-xl border border-input bg-background pr-3 pl-9 text-sm text-foreground sm:h-9 sm:rounded-lg"
+                            :placeholder="t('admin.wall.search')"
+                        />
+                    </label>
+                    <select
                         v-model="type"
-                        class="rounded-lg border-slate-300 text-sm"
+                        class="h-10 w-full rounded-xl border border-input bg-background px-3 text-sm text-foreground sm:h-9 sm:w-auto sm:rounded-lg"
                     >
                         <option value="">
                             {{ t('admin.wall.all_types') }}
@@ -120,21 +122,22 @@ async function remove(comment: CommentItem): Promise<void> {
                     </select>
                 </div>
             </header>
-            <div v-if="filtered.length" class="divide-y">
+
+            <div v-if="filtered.length" class="divide-y divide-border">
                 <article
                     v-for="comment in filtered"
                     :key="comment.id"
-                    class="grid gap-4 px-5 py-5 md:grid-cols-[12rem_minmax(0,1fr)_auto]"
+                    class="grid gap-3 p-3.5 sm:p-5 md:grid-cols-[12rem_minmax(0,1fr)_auto] md:gap-4"
                 >
-                    <div>
-                        <p class="text-sm font-bold">
+                    <div class="flex items-baseline justify-between gap-2 md:block">
+                        <p class="text-sm font-bold text-card-foreground">
                             {{
                                 comment.user
                                     ? `${comment.user.first_name} ${comment.user.last_name}`
                                     : t('admin.wall.removed_user')
                             }}
                         </p>
-                        <p class="mt-1 text-xs text-slate-400">
+                        <p class="text-[11px] text-muted-foreground md:mt-1 md:text-xs">
                             {{
                                 new Date(comment.created_at).toLocaleString(
                                     locale === 'pt' ? 'pt-BR' : 'en-US',
@@ -142,27 +145,30 @@ async function remove(comment: CommentItem): Promise<void> {
                             }}
                         </p>
                     </div>
-                    <div>
+                    <div class="min-w-0">
                         <span
-                            class="rounded-full bg-indigo-50 px-2 py-1 text-[10px] font-black text-indigo-700 uppercase"
-                            >{{ comment.commentable_type }}</span
+                            class="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-black text-primary uppercase"
                         >
-                        <p class="mt-2 text-xs font-bold text-slate-500">
+                            {{ comment.commentable_type }}
+                        </span>
+                        <p class="mt-1.5 text-xs font-bold text-muted-foreground">
                             {{ comment.commentable_title }}
                         </p>
-                        <p class="mt-2 text-sm leading-6 text-slate-700">
+                        <p class="mt-1.5 text-sm leading-6 break-words text-card-foreground">
                             {{ comment.content }}
                         </p>
                     </div>
                     <button
-                        class="inline-flex h-fit items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50"
+                        type="button"
+                        class="inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-lg border border-destructive/30 px-3 py-2 text-xs font-bold text-destructive transition hover:bg-destructive/10 md:h-fit md:w-auto"
                         @click="remove(comment)"
                     >
-                        <Trash2 class="size-4" />{{ t('admin.common.remove') }}
+                        <Trash2 class="size-4" />
+                        {{ t('admin.common.remove') }}
                     </button>
                 </article>
             </div>
-            <p v-else class="p-12 text-center text-sm text-slate-500">
+            <p v-else class="p-10 text-center text-sm text-muted-foreground">
                 {{ t('admin.wall.empty') }}
             </p>
         </section>

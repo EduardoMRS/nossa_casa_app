@@ -65,9 +65,9 @@ const contentClasses = computed(() =>
             :show-close-button="showCloseButton"
         >
             <DialogHeader
-                :class="cn('border-b border-border/70 pb-3', headerClass)"
+                :class="cn('border-b border-border/70 pb-3 pr-8', headerClass)"
             >
-                <DialogTitle class="text-lg font-black tracking-tight"
+                <DialogTitle class="text-base font-black tracking-tight sm:text-lg"
                     ><slot name="title">{{ title }}</slot></DialogTitle
                 >
                 <DialogDescription
@@ -84,7 +84,7 @@ const contentClasses = computed(() =>
 
             <DialogFooter
                 v-if="slots.footer"
-                class="border-t border-border/70 pt-3"
+                class="flex-col-reverse gap-2 border-t border-border/70 pt-3 sm:flex-row sm:justify-end"
             >
                 <slot name="footer" />
             </DialogFooter>
@@ -95,8 +95,8 @@ const contentClasses = computed(() =>
             :class="contentClasses"
             :show-close-button="showCloseButton"
         >
-            <DialogHeader :class="headerClass">
-                <DialogTitle
+            <DialogHeader :class="cn('pr-8', headerClass)">
+                <DialogTitle class="text-base font-black tracking-tight sm:text-lg"
                     ><slot name="title">{{ title }}</slot></DialogTitle
                 >
                 <DialogDescription v-if="description || slots.description">
@@ -106,7 +106,10 @@ const contentClasses = computed(() =>
 
             <slot />
 
-            <DialogFooter v-if="slots.footer">
+            <DialogFooter
+                v-if="slots.footer"
+                class="flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+            >
                 <slot name="footer" />
             </DialogFooter>
         </DialogContent>

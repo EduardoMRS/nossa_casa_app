@@ -19,4 +19,6 @@ return [
     'public_file_read_failed' => 'Could not read public file: :path.',
     'private_file_store_failed' => 'Could not store private file: :path.',
     'public_storage_quota_exceeded' => 'This church has reached the 2 GB public storage limit. Configure a custom storage provider in Church Settings to continue uploading.',
+    'only_images_editable' => 'Only saved image files can be cropped or rotated.',
+    'source_unavailable' => 'Could not load the saved image for editing.',
 ];

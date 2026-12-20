@@ -1,13 +1,24 @@
 <script setup lang="ts">
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, Save } from '@lucide/vue';
-import { computed, watch } from 'vue';
+import { ArrowLeft, Crop, Save } from '@lucide/vue';
+import axios from 'axios';
+import { computed, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 import { store, update } from '@/actions/App/Http/Controllers/PostController';
 import CategorySelector from '@/components/CategorySelector.vue';
+import ImageCropModal from '@/components/ImageCropModal.vue';
 import ImageCropRotateEditor from '@/components/ImageCropRotateEditor.vue';
 import MarkdownWysiwyg from '@/components/MarkdownWysiwyg.vue';
 import { useI18n } from '@/lib/i18n';
 import { index } from '@/routes/posts';
+
+type SavedMediaItem = {
+    id: string;
+    title: string | null;
+    original_filename: string | null;
+    preview_url: string | null;
+    mimetype: string | null;
+};
 
 type PostResource = {
     id?: string;
@@ -19,6 +30,7 @@ type PostResource = {
     category_ids?: string[];
     comments_enabled?: boolean;
     reactions_enabled?: boolean;
+    medias?: SavedMediaItem[];
 };
 
 type CategoryOption = {
@@ -88,6 +100,79 @@ const hasInstagramAccount = computed(() =>
 const onImagesSelected = (event: Event): void => {
     const input = event.target as HTMLInputElement;
     form.images = input.files ? Array.from(input.files).slice(0, 10) : [];
+};
+
+const savedMedias = ref<SavedMediaItem[]>([...(props.post?.medias ?? [])]);
+const savedCropOpen = ref(false);
+const savedCropTarget = ref<SavedMediaItem | null>(null);
+const savedCropSaving = ref(false);
+const savedMediaVersions = ref<Record<string, number>>({});
+
+const savedImageMedias = computed(() =>
+    savedMedias.value.filter((item) =>
+        item.mimetype?.toLowerCase().startsWith('image/'),
+    ),
+);
+
+const savedCropSrc = computed(() => {
+    const target = savedCropTarget.value;
+    if (!target) {
+        return null;
+    }
+
+    const version = savedMediaVersions.value[target.id] ?? 0;
+    return `/api/media/${target.id}/source?v=${version}`;
+});
+
+const savedPreviewUrl = (item: SavedMediaItem): string => {
+    const base = item.preview_url ?? '';
+    const version = savedMediaVersions.value[item.id];
+    if (!base || !version) {
+        return base;
+    }
+
+    return `${base}${base.includes('?') ? '&' : '?'}v=${version}`;
+};
+
+const openSavedCrop = (item: SavedMediaItem): void => {
+    savedCropTarget.value = item;
+    savedCropOpen.value = true;
+};
+
+const saveCroppedPostImage = async (editedFile: File): Promise<void> => {
+    const target = savedCropTarget.value;
+    if (!target) {
+        return;
+    }
+
+    savedCropSaving.value = true;
+
+    try {
+        const payload = new FormData();
+        payload.append('file', editedFile);
+        const response = await axios.post(`/api/media/${target.id}/image`, payload);
+        const updated = response.data as Partial<SavedMediaItem>;
+
+        savedMedias.value = savedMedias.value.map((item) =>
+            item.id === target.id
+                ? {
+                      ...item,
+                      preview_url: updated.preview_url ?? item.preview_url,
+                      mimetype: updated.mimetype ?? item.mimetype,
+                  }
+                : item,
+        );
+        savedMediaVersions.value = {
+            ...savedMediaVersions.value,
+            [target.id]: Date.now(),
+        };
+        savedCropOpen.value = false;
+        toast.success(t('media_editor.saved'));
+    } catch {
+        toast.error(t('media_editor.save_error'));
+    } finally {
+        savedCropSaving.value = false;
+    }
 };
 
 const toggleSocialPlatform = (platform: string): void => {
@@ -317,6 +402,49 @@ const submit = () => {
                 </div>
 
                 <section
+                    v-if="isEditing && savedImageMedias.length"
+                    class="space-y-3 rounded-xl border border-border bg-background p-4"
+                >
+                    <div>
+                        <h3 class="text-sm font-bold text-foreground">
+                            {{ t('media_editor.saved_images') }}
+                        </h3>
+                        <p class="mt-0.5 text-xs text-muted-foreground">
+                            {{ t('media_editor.saved_images_hint') }}
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+                        <article
+                            v-for="item in savedImageMedias"
+                            :key="item.id"
+                            class="overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+                        >
+                            <div
+                                class="aspect-square overflow-hidden bg-muted"
+                                style="background-image: repeating-conic-gradient(#e2e8f0 0% 25%, #ffffff 0% 50%); background-size: 16px 16px;"
+                            >
+                                <img
+                                    v-if="savedPreviewUrl(item)"
+                                    :src="savedPreviewUrl(item)"
+                                    :alt="item.title ?? item.original_filename ?? ''"
+                                    class="h-full w-full object-contain"
+                                />
+                            </div>
+                            <div class="p-2">
+                                <button
+                                    type="button"
+                                    class="inline-flex min-h-9 w-full items-center justify-center gap-1 rounded-lg bg-primary/10 px-2 py-1.5 text-[11px] font-bold text-primary transition hover:bg-primary/20"
+                                    @click="openSavedCrop(item)"
+                                >
+                                    <Crop class="size-3.5 shrink-0" />
+                                    <span class="truncate">{{ t('media_editor.edit') }}</span>
+                                </button>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section
                     v-if="!isEditing && !privateEvent"
                     class="space-y-4 rounded-xl border border-border bg-background p-4"
                 >
@@ -445,7 +573,7 @@ const submit = () => {
                     <button
                         type="submit"
                         :disabled="form.processing"
-                        class="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                        class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-60 sm:min-h-10 sm:w-auto sm:rounded-lg"
                     >
                         <Save class="h-4 w-4" />
                         {{
@@ -457,5 +585,18 @@ const submit = () => {
                 </div>
             </form>
         </main>
+
+        <ImageCropModal
+            v-model:open="savedCropOpen"
+            :src="savedCropSrc"
+            :filename="
+                savedCropTarget?.original_filename ||
+                savedCropTarget?.title ||
+                'image.png'
+            "
+            :mime-type="savedCropTarget?.mimetype"
+            :saving="savedCropSaving"
+            @apply="saveCroppedPostImage"
+        />
     </div>
 </template>
