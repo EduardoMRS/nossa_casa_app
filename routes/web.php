@@ -4,14 +4,17 @@ use App\Enums\CategoryType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AdminWorkspaceController;
 use App\Http\Controllers\Admin\ClassroomContentController;
+use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\EventContentController;
 use App\Http\Controllers\Admin\EvolutionManagerProxyController;
 use App\Http\Controllers\Admin\EventRegistrationController;
 use App\Http\Controllers\Admin\GroupController;
 use App\Http\Controllers\Admin\LibraryVerseController;
 use App\Http\Controllers\Admin\LiveStreamControlController;
+use App\Http\Controllers\Admin\PaymentGatewayController;
 use App\Http\Controllers\Admin\SocialIntegrationController;
 use App\Http\Controllers\Admin\StopLiveStreamController;
+use App\Http\Controllers\Admin\StoreProductController;
 use App\Http\Controllers\BrandingAssetController;
 use App\Http\Controllers\ChurchOnboardingController;
 use App\Http\Controllers\ClassroomActivitySubmissionController;
@@ -32,6 +35,7 @@ use App\Http\Controllers\PublicGalleryController;
 use App\Http\Controllers\PublicLibraryController;
 use App\Http\Controllers\PublicLiveStreamController;
 use App\Http\Controllers\PublicPostController;
+use App\Http\Controllers\PublicStoreController;
 use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\SearchIndexController;
@@ -185,6 +189,10 @@ Route::group([
     Route::post('/give', [TreasuryController::class, 'contribute'])
         ->middleware('throttle:10,1')
         ->name('treasury.contribute');
+    Route::get('/store', [PublicStoreController::class, 'index'])->name('store.index');
+    Route::post('/store/checkout', [PublicStoreController::class, 'checkout'])
+        ->middleware('throttle:15,1')
+        ->name('store.checkout');
     Route::middleware('auth')->group(function () {
         Route::get('/groups', [GroupPortalController::class, 'index'])->name('groups.index');
         Route::get('/chat', fn () => Inertia::render('Chat/Index'))->name('chat.index');
@@ -586,6 +594,29 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
             Route::get('/', [TreasuryController::class, 'settings'])->name('settings');
             Route::put('/', [TreasuryController::class, 'updateSettings'])->name('settings.update');
             Route::get('/export', [TreasuryController::class, 'export'])->name('export');
+            Route::post('/gateways', [PaymentGatewayController::class, 'upsert'])->name('gateways.upsert');
+            Route::delete('/gateways/{gateway}', [PaymentGatewayController::class, 'destroy'])->name('gateways.destroy');
+        });
+
+    Route::middleware('role:treasurer|leader|church_leader')
+        ->prefix('dashboard/store')
+        ->name('admin.store.')
+        ->group(function () {
+            Route::get('/', [StoreProductController::class, 'index'])->name('index');
+            Route::post('/products', [StoreProductController::class, 'store'])->name('products.store');
+            Route::put('/products/{product}', [StoreProductController::class, 'update'])->name('products.update');
+            Route::delete('/products/{product}', [StoreProductController::class, 'destroy'])->name('products.destroy');
+            Route::put('/orders/{order}/status', [StoreProductController::class, 'updateOrderStatus'])->name('orders.status');
+        });
+
+    Route::middleware('role:treasurer|leader|church_leader')
+        ->prefix('dashboard/coupons')
+        ->name('admin.coupons.')
+        ->group(function () {
+            Route::get('/', [CouponController::class, 'index'])->name('index');
+            Route::post('/', [CouponController::class, 'store'])->name('store');
+            Route::put('/{coupon}', [CouponController::class, 'update'])->name('update');
+            Route::delete('/{coupon}', [CouponController::class, 'destroy'])->name('destroy');
         });
 
     // // Churches (Igrejas)

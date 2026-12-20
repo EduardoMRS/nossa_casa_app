@@ -22,6 +22,8 @@ import {
     PanelsTopLeft,
     Radio,
     Share2,
+    ShoppingBag,
+    TicketPercent,
     UserCheck,
     Wallet,
 } from '@lucide/vue';
@@ -140,6 +142,13 @@ const canManageTreasury = computed(
         Boolean(page.props.churchContext?.church),
 );
 
+const canManageStoreAndCoupons = computed(
+    () =>
+        ['treasurer', 'leader', 'church_leader', 'superadmin', 'system'].includes(
+            role.value,
+        ) && Boolean(page.props.churchContext?.church),
+);
+
 // Chat is available to any member within their resolved church (not on the
 // platform dashboard and not while visiting another church).
 const canUseChat = computed(
@@ -215,6 +224,20 @@ const mainNavItems = computed<NavItem[]>(() => {
                       title: t('nav.treasury'),
                       href: '/dashboard/treasury',
                       icon: Wallet,
+                  },
+              ]
+            : []),
+        ...(canManageStoreAndCoupons.value
+            ? [
+                  {
+                      title: t('nav.store'),
+                      href: '/dashboard/store',
+                      icon: ShoppingBag,
+                  },
+                  {
+                      title: t('nav.coupons'),
+                      href: '/dashboard/coupons',
+                      icon: TicketPercent,
                   },
               ]
             : []),

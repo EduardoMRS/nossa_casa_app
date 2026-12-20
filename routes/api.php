@@ -70,12 +70,19 @@ Route::post('push/gateway', PushGatewayController::class)
     ->middleware(['push.gateway', 'throttle:push-gateway'])
     ->name('api.push.gateway');
 
+Route::post('webhooks/payments/{church}/{provider}', \App\Http\Controllers\PaymentWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('api.webhooks.payments');
+
 /*
 |--------------------------------------------------------------------------
 | Rotas Públicas
 |--------------------------------------------------------------------------
 */
 Route::middleware('church.context:public')->group(function () {
+    Route::post('coupons/validate', [\App\Http\Controllers\Admin\CouponController::class, 'validateCode'])
+        ->middleware('throttle:30,1')
+        ->name('api.coupons.validate');
     Route::get('portal', [PublicContentController::class, 'portal'])->name('api.portal');
     Route::get('content/posts', [PublicContentController::class, 'posts'])->name('api.content.posts');
     Route::get('content/posts/{slug}', [PublicContentController::class, 'post'])->name('api.content.posts.show');

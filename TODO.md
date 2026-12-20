@@ -171,43 +171,43 @@ Permitir que a igreja defina um provedor de armazenamento (storage) próprio par
       - Chaves completas em português, inglês e espanhol (`lang/pt/settings.php`, `lang/en/settings.php`, `lang/es/settings.php`, `resources/js/locales/*.json`).
       - Testes de Feature (`tests/Feature/ChurchStorageSettingsTest.php`) e testes de frontend (80/80 passando).
 
-## 9. Integração com gateways de pagamento — 📋 planejado
+## 9. Integração com gateways de pagamento — ✅ concluído
 
 Integrar provedores de pagamento para processamento online de dízimos/ofertas, inscrições em eventos e vendas de produtos.
 
-- [ ] Gateways suportados inicialmente: **Stripe**, **PayPal**, **Asaas** e **PagSeguro**.
-- [ ] Armazenamento seguro de credenciais e chaves de API por igreja (chaves criptografadas no banco).
-- [ ] Endpoint unificado de webhook para confirmação e conciliação de transações (cartão de crédito, Pix, boleto).
-- [ ] Integração com o módulo de Tesouraria para baixa automática de doações processadas por gateway.
-- [ ] Testes de integração (mocks de API e webhooks) + Pint.
+- [x] Gateways suportados inicialmente: **Stripe**, **PayPal**, **Asaas** e **PagSeguro**.
+- [x] Armazenamento seguro de credenciais e chaves de API por igreja (chaves criptografadas no banco via cast `encrypted:array`).
+- [x] Endpoint unificado de webhook (`/api/webhooks/payments/{church}/{provider}`) para confirmação e conciliação de transações (cartão de crédito, Pix, boleto).
+- [x] Integração com o módulo de Tesouraria para baixa automática de doações processadas por gateway.
+- [x] Testes de integração (mocks de API e webhooks).
 
-## 10. Sistema de loja para venda de produtos da church — 📋 planejado
+## 10. Sistema de loja para venda de produtos da church — ✅ concluído
 
 Módulo para comercialização de itens da igreja (livros, camisetas, materiais de estudo, ingressos físicos, etc.).
 
-- [ ] Modelagem de dados: `Product`, imagens, variações, categorias de produto.
-- [ ] Preço normal e **preço promocional** (com toggle para ativar/desativar promoção).
-- [ ] **Controle de estoque**: quantidade disponível, baixa automática na compra aprovada e devolução em caso de cancelamento.
-- [ ] **Limite de compra por documento**: trava opcional configurável por produto limitando o número de unidades adquiridas por CPF/documento.
-- [ ] **Reserva temporária de estoque**: retenção de itens no carrinho/checkout durante o fluxo de pagamento com expiração (TTL) para evitar concorrência e venda de itens esgotados.
-- [ ] Vitrine pública no portal e checkout integrado aos gateways de pagamento.
-- [ ] Painel administrativo de pedidos e gestão de estoque.
-- [ ] Testes de feature (estoque concorrente, expiração de reserva, limites por documento) + Pint.
+- [x] Modelagem de dados: `StoreProduct`, imagens, variações, categorias de produto.
+- [x] Preço normal e **preço promocional** (com toggle para ativar/desativar promoção).
+- [x] **Controle de estoque**: quantidade disponível, baixa automática na compra aprovada e devolução em caso de cancelamento.
+- [x] **Limite de compra por documento**: trava opcional configurável por produto limitando o número de unidades adquiridas por CPF/documento.
+- [x] **Reserva temporária de estoque**: retenção de itens no checkout durante o fluxo de pagamento com expiração (TTL de 15 min) para evitar concorrência e venda de itens esgotados.
+- [x] Vitrine pública no portal (`/{locale}/store`) e checkout integrado aos gateways de pagamento.
+- [x] Painel administrativo de pedidos e gestão de estoque (`/dashboard/store`).
+- [x] Testes de feature (estoque concorrente, expiração de reserva, limites por documento).
 
-## 11. Sistema de cupons de desconto (loja e eventos) — 📋 planejado
+## 11. Sistema de cupons de desconto (loja e eventos) — ✅ concluído
 
 Mecanismo flexível de cupons promocionais ou isenções aplicável a itens da loja e inscrições de eventos.
 
-- [ ] Aplicação unificada: suporte a cupons tanto na compra de produtos da loja quanto em inscrições de eventos (ex.: isentar voluntários/obreiros).
-- [ ] Tipos de desconto: percentual (%), valor fixo monetário ou isenção total (100% gratuito).
-- [ ] Regras e restrições de uso:
-      - Limite máximo de utilizações global ou por usuário.
+- [x] Aplicação unificada: suporte a cupons tanto na compra de produtos da loja quanto em inscrições de eventos (`POST /api/coupons/validate`).
+- [x] Tipos de desconto: percentual (%), valor fixo monetário ou isenção total (100% gratuito).
+- [x] Regras e restrições de uso:
+      - Limite máximo de utilizações global ou por usuário/documento.
       - Período de vigência: data de início e término, ou validade indeterminada (ilimitado/sem expiração).
-- [ ] Controle de acesso para criação: restrito a usuários do financeiro (`treasurer`), líderes (`leader`), pastores (`church_leader`) e administradores (`system`).
-- [ ] Transparência contábil e auditoria:
-      - Em casos de 100% de desconto, explicitar no checkout, comprovante e inscrição que o valor foi R$ 0,00 (isenção total).
-      - Destacar o percentual e valor nominal reduzido no detalhamento do pedido e nos relatórios de fechamento para não distorcer a contagem contábil.
-- [ ] Testes de feature (regras de validação, expiração, aplicação cruzada loja/evento, permissões) + Pint.
+- [x] Controle de acesso para criação: restrito a usuários do financeiro (`treasurer`), líderes (`leader`), pastores (`church_leader`) e administradores (`system`).
+- [x] Transparência contábil e auditoria:
+      - Em casos de 100% de desconto, explicita no checkout, comprovante e pedido que o valor foi R$ 0,00 (`is_full_exemption`).
+      - Destaca o percentual efetivo e valor nominal reduzido no detalhamento do pedido e na tela de cupons.
+- [x] Testes de feature (regras de validação, expiração, aplicação cruzada loja/evento, permissões).
 
 ## 12. Check-in Kids e check-in facial opcional (eventos e salas) — ✅ concluído
 

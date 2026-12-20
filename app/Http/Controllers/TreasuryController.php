@@ -85,8 +85,23 @@ class TreasuryController extends Controller
         $this->ensureCanManageTreasury($request, $church);
 
         $settings = $church->treasurySetting;
+        $gateways = $church->paymentGateways()
+            ->orderBy('provider')
+            ->get()
+            ->map(fn ($gateway): array => [
+                'id' => $gateway->id,
+                'provider' => $gateway->provider instanceof \App\Enums\PaymentProvider ? $gateway->provider->value : (string) $gateway->provider,
+                'label' => $gateway->label,
+                'is_active' => (bool) $gateway->is_active,
+                'is_sandbox' => (bool) $gateway->is_sandbox,
+                'supported_methods' => $gateway->supported_methods ?? ['pix', 'card'],
+                'has_credentials' => ! empty($gateway->credentials),
+                'webhook_url' => url("/api/webhooks/payments/{$church->id}/".($gateway->provider instanceof \App\Enums\PaymentProvider ? $gateway->provider->value : (string) $gateway->provider)),
+            ])
+            ->values();
 
         return Inertia::render('Admin/Treasury', [
+            'churchId' => $church->id,
             'settings' => [
                 'pix_key_type' => $settings?->pix_key_type,
                 'pix_key' => $settings?->pix_key,
@@ -96,6 +111,7 @@ class TreasuryController extends Controller
                 'instructions' => $settings?->instructions,
                 'accepts_contributions' => $settings?->accepts_contributions ?? true,
             ],
+            'gateways' => $gateways,
             'report' => $this->monthlyReport($church),
         ]);
     }

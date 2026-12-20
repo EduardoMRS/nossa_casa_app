@@ -19,6 +19,8 @@ import {
     Search,
     Share2,
     ShieldCheck,
+    ShoppingBag,
+    TicketPercent,
     Wallet,
 } from '@lucide/vue';
 import { computed, ref, type Component } from 'vue';
@@ -150,6 +152,20 @@ const articleConfigs: WikiArticleConfig[] = [
         category: 'lives_storage',
         level: 'intermediate',
         icon: Wallet,
+        stepsCount: 3,
+    },
+    {
+        id: 'store',
+        category: 'lives_storage',
+        level: 'intermediate',
+        icon: ShoppingBag,
+        stepsCount: 3,
+    },
+    {
+        id: 'coupons',
+        category: 'lives_storage',
+        level: 'intermediate',
+        icon: TicketPercent,
         stepsCount: 3,
     },
     {

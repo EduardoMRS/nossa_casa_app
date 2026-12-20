@@ -212,6 +212,36 @@ class Church extends Model
         return $this->hasMany(Contribution::class);
     }
 
+    /** @return HasMany<ChurchPaymentGateway, $this> */
+    public function paymentGateways(): HasMany
+    {
+        return $this->hasMany(ChurchPaymentGateway::class);
+    }
+
+    /** @return HasMany<PaymentTransaction, $this> */
+    public function paymentTransactions(): HasMany
+    {
+        return $this->hasMany(PaymentTransaction::class);
+    }
+
+    /** @return HasMany<Coupon, $this> */
+    public function coupons(): HasMany
+    {
+        return $this->hasMany(Coupon::class);
+    }
+
+    /** @return HasMany<StoreProduct, $this> */
+    public function storeProducts(): HasMany
+    {
+        return $this->hasMany(StoreProduct::class);
+    }
+
+    /** @return HasMany<StoreOrder, $this> */
+    public function storeOrders(): HasMany
+    {
+        return $this->hasMany(StoreOrder::class);
+    }
+
     public function getRtmpUrlAttribute(): ?string
     {
         $configuredUrl = rtrim((string) config('media.mediamtx.public_rtmp_url'), '/');
