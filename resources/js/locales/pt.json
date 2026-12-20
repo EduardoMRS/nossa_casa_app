@@ -181,7 +181,8 @@
         "delete": "Excluir",
         "accept": "Aceitar",
         "reject": "Recusar",
-        "send": "Enviar"
+        "send": "Enviar",
+        "view": "Visualizar"
     },
     "share": {
         "button": "Compartilhar",
@@ -1583,7 +1584,11 @@
             "search_placeholder": "Pesquisar por palavra ou trecho...",
             "search_empty": "Nenhum versículo encontrado para esta busca.",
             "search_hint": "Digite pelo menos 2 caracteres para pesquisar nesta versão.",
-            "study_note": "Nota de estudo"
+            "study_note": "Nota de estudo",
+            "search_title": "Pesquisar na Bíblia",
+            "search_loading": "Pesquisando versículos...",
+            "search_min_chars": "Digite pelo menos 2 caracteres para pesquisar nesta versão.",
+            "search_results_count": "{count} versículo(s) encontrado(s)"
         },
         "hymnal": {
             "title": "Harpa Cristã",
@@ -1602,7 +1607,9 @@
             "offline_saving": "Salvando offline...",
             "offline_error": "Não foi possível salvar o hinário offline.",
             "load_error": "Não foi possível carregar os hinos. Verifique sua conexão ou salve offline antes.",
-            "hymns_count": "{count} hinos"
+            "hymns_count": "{count} hinos",
+            "read": "Abrir hinário",
+            "subtitle": "Cante os 640 hinos da Harpa Cristã e hinários clássicos online e offline com busca instantânea."
         }
     },
     "reader": {
@@ -1821,7 +1828,8 @@
             "update": "Atualizar evento",
             "category_title": "Categorias de evento",
             "category_hint": "Selecione as categorias disponíveis para sua igreja"
-        }
+        },
+        "delete_confirm": "Tem certeza que deseja excluir este evento?"
     },
     "posts": {
         "shared": {
@@ -2437,9 +2445,9 @@
         "level_advanced": "Avançado",
         "categories": {
             "getting_started": "Primeiros passos",
-            "content_community": "Conteúdo e Comunidade",
+            "content_community": "Conteúdo, Moderação e Comunidade",
             "communication_social": "WhatsApp e Redes Sociais",
-            "lives_storage": "Lives e Armazenamento"
+            "lives_storage": "Tesouraria, Lives e Armazenamento"
         },
         "articles": {
             "identity": {
@@ -2452,12 +2460,13 @@
                 "tip": "Sempre clique em Salvar no rodapé após alterar cores, widgets ou endereço."
             },
             "roles": {
-                "title": "Cargos e permissões da equipe",
-                "summary": "Defina o nível de acesso ideal para pastores, líderes, equipe de mídia e tesouraria.",
-                "step_1": "Acesse Gestão de Usuários na dashboard e localize o membro já cadastrado.",
-                "step_2": "Atribua o cargo: Membro (acesso ao portal), Líder/Professor (salas e grupos), Mídia (posts, galeria, redes sociais e lives), Tesoureiro (finanças) ou Pastor/Admin (gestão completa).",
-                "step_3": "Apenas usuários com cargo acima de Membro acessam a dashboard ou podem atender conversas no WhatsApp compartilhado.",
-                "tip": "Cadastre pelo menos uma pessoa da secretaria ou mídia para manter avisos e eventos sempre atualizados."
+                "title": "Níveis de permissões e cargos da equipe",
+                "summary": "Entenda o que cada cargo pode acessar — de Membro a Pastor/Admin — e delegue com segurança.",
+                "step_1": "Acesse Dashboard → Gestão de Usuários, localize o membro cadastrado e selecione o cargo desejado.",
+                "step_2": "Membro: acessa o portal público, grupos, salas de aula, mural de oração, Bíblia e Harpa Cristã. Líder/Professor: gerencia salas, provas, grupos e chats autorizados.",
+                "step_3": "Equipe de Mídia: cria postagens, modera galeria/comentários, opera lives/retransmissões e integra Instagram/Facebook. Tesoureiro: controla dízimos, ofertas, despesas e dados de contribuição.",
+                "step_4": "Pastor / Admin: controle completo da igreja, incluindo identidade visual, equipe, filiais, números de WhatsApp, armazenamento próprio e todos os módulos.",
+                "tip": "Apenas usuários com cargo acima de Membro acessam a dashboard ou podem atender conversas na central do WhatsApp."
             },
             "network": {
                 "title": "Rede de Igrejas (Matriz e Filiais)",
@@ -2468,40 +2477,72 @@
                 "tip": "Os membros também podem consultar a página pública da rede para encontrar filiais próximas."
             },
             "posts": {
-                "title": "Criando postagens com fotos, vídeos e formatação rica",
+                "title": "Publicações: editor rico, mídias e categorias",
                 "summary": "Publique devocionais, avisos e notícias com compactação automática de mídia.",
                 "step_1": "Acesse Postagens → Nova Postagem, informe o título, selecione a categoria e envie a capa (com recorte e rotação antes de enviar).",
                 "step_2": "No editor rico, formate títulos, listas e citações, envie fotos/vídeos diretamente ou incorpore links do YouTube e Vimeo.",
                 "step_3": "Se desejar, utilize blocos de HTML seguro. Imagens ou vídeos removidos do editor são excluídos automaticamente ao salvar.",
                 "step_4": "Salve como Rascunho para revisar depois ou marque como Publicado para exibir na hora no portal.",
-                "tip": "Precisou corrigir o enquadramento de uma foto já publicada? Você pode recortar ou girar imagens salvas direto na postagem ou na Moderação de Mídia."
+                "tip": "Você também pode recortar ou girar imagens já salvas na publicação sem precisar reenviar o arquivo."
             },
-            "events_kids": {
-                "title": "Eventos, inscrições e Kids Check-in facial",
-                "summary": "Organize a agenda da igreja e proteja o Ministério Infantil com reconhecimento facial.",
-                "step_1": "Crie o evento em Dashboard → Eventos informando data, horário, local, capa e, se quiser, um formulário de inscrição.",
-                "step_2": "No Ministério Infantil, abra Kids Check-in e cadastre a foto da criança e do responsável autorizado a retirar.",
-                "step_3": "Na entrada e na saída, aponte a câmera para reconhecer o rosto, confirme o nome na tela e faça o check-in ou liberação com segurança.",
-                "tip": "O check-in facial reduz filas nos cultos e evita retiradas por pessoas não autorizadas."
+            "moderation": {
+                "title": "Moderação de comentários, mural e galeria",
+                "summary": "Mantenha o ambiente da igreja seguro revisando comentários, pedidos de oração e fotos.",
+                "step_1": "Acesse Moderação do Mural na dashboard para aprovar, ocultar, responder ou excluir pedidos de oração e recados públicos.",
+                "step_2": "Em publicações, lives e discussões de salas de aula, líderes e pastores podem fixar avisos, trancar tópicos e remover comentários inadequados.",
+                "step_3": "Acesse Moderação de Mídia para aprovar, ocultar, excluir ou recortar/rotacionar fotos antes ou depois de aparecerem na galeria pública.",
+                "tip": "A moderação frequente mantém o mural de oração e a galeria acolhedores para visitantes e famílias."
             },
-            "forms_classrooms": {
+            "events": {
+                "title": "Eventos, inscrições e área privada",
+                "summary": "Divulgue a agenda da igreja, receba inscrições e compartilhe materiais exclusivos.",
+                "step_1": "Acesse Dashboard → Eventos e crie um evento com título, datas, local, categoria e imagem de capa.",
+                "step_2": "Vincule um Formulário de Evento para receber inscrições e acompanhe a lista de participantes direto pela dashboard.",
+                "step_3": "Use a Área Privada do Evento para compartilhar programação, avisos e arquivos exclusivos com quem se inscreveu.",
+                "tip": "Eventos futuros, em andamento e encerrados são organizados automaticamente em abas na página pública."
+            },
+            "kids_checkin": {
+                "title": "Kids Check-in (Check-in Infantil)",
+                "summary": "Entrada e liberação segura das crianças usando reconhecimento facial da criança e do responsável.",
+                "step_1": "Acesse Dashboard → Kids Check-in e cadastre a criança junto com a foto do rosto dela e do responsável autorizado a retirar.",
+                "step_2": "Na chegada ao culto, aponte a câmera para identificar a criança automaticamente, confirme o nome na tela e faça o check-in.",
+                "step_3": "Na saída, faça o reconhecimento facial do responsável autorizado e confirme na tela antes de liberar a criança.",
+                "tip": "O check-in facial agiliza as filas nos cultos e evita retiradas por pessoas não autorizadas."
+            },
+            "forms": {
                 "title": "Formulários de Eventos vs. Questionários de Salas",
-                "summary": "Saiba quando usar formulários simples de cadastro e quando usar provas/questionários.",
-                "step_1": "Use Formulários de Eventos para inscrições de retiros, acampamentos, voluntários e fichas de visitantes.",
-                "step_2": "Use Questionários dentro das Salas de Aula para provas da EBD, discipulado e desafios com gabarito de respostas.",
-                "step_3": "Em cada sala de aula você também pode publicar lições, materiais para download e discussões moderadas.",
-                "tip": "A aba Grupos/Células aparece no portal apenas para membros logados, preservando a privacidade dos encontros."
+                "summary": "Crie fichas de inscrição para eventos e provas/desafios com gabarito para salas de aula.",
+                "step_1": "Acesse Dashboard → Formulários e escolha entre Formulário de Evento (inscrições, retiros, voluntários) ou Questionário de Sala (provas e desafios).",
+                "step_2": "Monte os campos com texto, múltipla escolha, data, telefone ou documentos com máscara automática.",
+                "step_3": "Nos Questionários de Salas, marque as respostas corretas para corrigir automaticamente as provas dos alunos.",
+                "tip": "Separar formulários de eventos e questionários de salas mantém relatórios e notas bem organizados."
             },
-            "library_treasury": {
-                "title": "Bíblia, Harpa Cristã e Tesouraria",
-                "summary": "Ofereça leitura bíblica e hinário offline além de gestão clara de dízimos e ofertas.",
-                "step_1": "Na Biblioteca, os membros contam com versões cristãs da Bíblia ordenadas pelo idioma, marcação de versículos, pesquisa online/offline e salvamento automático de onde pararam.",
-                "step_2": "A Harpa Cristã (640 hinos) e hinários em outros idiomas oferecem busca instantânea por número, título ou letra e botão para baixar offline.",
-                "step_3": "Na Tesouraria, registre entradas e saídas e ative pelo menos um meio de contribuição (como Pix ou conta bancária) para liberar a aba Contribuir no portal.",
-                "tip": "Enquanto nenhum método de contribuição estiver ativo, o botão Contribuir fica oculto automaticamente."
+            "classrooms": {
+                "title": "Salas de Aula (EBD e Discipulado)",
+                "summary": "Organize turmas com lições, apostilas para download, provas e discussões moderadas.",
+                "step_1": "Acesse Dashboard → Salas de Aula para criar uma turma, definir professores e gerenciar alunos.",
+                "step_2": "Publique lições e anexe PDFs, apresentações ou links na aba de Materiais.",
+                "step_3": "Vincule Questionários como atividades com prazo e limite de tentativas, e acompanhe as discussões da turma.",
+                "tip": "Os alunos acessam suas turmas pela aba Salas no portal, totalmente adaptada para celulares."
+            },
+            "groups_chat": {
+                "title": "Grupos / Células e Chats Internos",
+                "summary": "Organize pequenos grupos e comunicação em tempo real exclusiva para membros logados.",
+                "step_1": "Acesse Dashboard → Grupos para cadastrar células, grupos de jovens ou estudos bíblicos com líderes, horário e local.",
+                "step_2": "A aba Grupos só aparece no portal público para membros logados, que também podem localizar o grupo mais próximo.",
+                "step_3": "Use o Chat Interno para conversas em tempo real (via WebSocket) com envio de anexos e moderação.",
+                "tip": "Os responsáveis podem ativar ou pausar o chat do grupo a qualquer momento e remover mensagens se necessário."
+            },
+            "library": {
+                "title": "Bíblia Sagrada e Harpa Cristã (Online e Offline)",
+                "summary": "Ofereça leitura bíblica e hinário offline com busca rápida para toda a congregação.",
+                "step_1": "Em Biblioteca → Bíblia, os membros leem versões cristãs ordenadas pelo idioma, destacam versículos por cor, veem títulos/notas e pesquisam online ou offline.",
+                "step_2": "O último livro e capítulo lido fica salvo no aparelho e sincronizado automaticamente na conta do membro logado em outros dispositivos.",
+                "step_3": "Em Biblioteca → Harpa Cristã, os membros pesquisam os 640 hinos (além de hinários em inglês e espanhol) por número, título ou letra e baixam para uso offline.",
+                "tip": "Pastores também podem definir o Versículo do Dia exibido na capa da igreja em Dashboard → Biblioteca e Versículo."
             },
             "whatsapp": {
-                "title": "WhatsApp Compartilhado da Igreja e Atendimento por IA",
+                "title": "Central de WhatsApp Compartilhado e IA",
                 "summary": "Conecte um ou mais números de WhatsApp com atendimento em equipe e triagem opcional por IA.",
                 "step_1": "Acesse WhatsApp na dashboard e conecte um número (ex.: Secretaria, Aconselhamento, Kids) lendo o QR Code.",
                 "step_2": "Defina qual nível de acesso (sempre acima de Membro) ou grupo de usuários poderá visualizar e responder aquele número.",
@@ -2510,12 +2551,20 @@
                 "tip": "Sempre que o contato envia áudio, foto ou pede um humano durante a triagem da IA, a conversa é sinalizada na fila para atendimento rápido."
             },
             "social": {
-                "title": "Publicação simultânea no Instagram e Facebook",
+                "title": "Instagram e Facebook (Publicação Simultânea)",
                 "summary": "Divulgue no app, no Instagram e no Facebook de uma só vez.",
                 "step_1": "Apenas Pastores e a Equipe de Mídia têm acesso ao módulo de Redes Sociais.",
                 "step_2": "Conecte a Página do Facebook da igreja e a conta profissional do Instagram vinculada.",
                 "step_3": "Ao criar uma postagem, marque a publicação simultânea para enviar ao app, Instagram e Facebook juntos, com as fotos também organizadas na galeria da igreja.",
                 "tip": "Acompanhe o status de cada publicação enviada diretamente pela tela de Redes Sociais."
+            },
+            "treasury": {
+                "title": "Tesouraria, PIX e Contribuições",
+                "summary": "Controle finanças da igreja e configure PIX e dados bancários para dízimos e ofertas.",
+                "step_1": "Acesse Dashboard → Tesouraria para registrar dízimos, ofertas e despesas com relatórios claros.",
+                "step_2": "Configure a chave PIX e/ou dados bancários da igreja nas configurações da tesouraria.",
+                "step_3": "A aba pública Contribuir só aparece no portal quando pelo menos um método de contribuição estiver ativo.",
+                "tip": "Checkout com gateway de pagamento online e a Lojinha de Produtos estão planejados para as próximas atualizações; hoje as contribuições funcionam via PIX e transferência bancária."
             },
             "lives": {
                 "title": "Transmissões ao Vivo (Lives) e Retransmissão",

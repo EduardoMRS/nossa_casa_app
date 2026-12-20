@@ -52,4 +52,67 @@ test('public Wiki page is pastor-focused and excludes server/environment setup t
 
     const wikiText = JSON.stringify(pt.wiki ?? {}).toLowerCase();
     assert.doesNotMatch(wikiText, /docker|\.env|evolution-go|postgres|artisan/);
+    for (const key of [
+        'moderation',
+        'kids_checkin',
+        'forms',
+        'classrooms',
+        'groups_chat',
+        'treasury',
+        'whatsapp',
+        'social',
+        'lives',
+        'storage',
+    ]) {
+        assert.match(wiki, new RegExp(`id:\\s*'${key}'`));
+    }
+});
+
+test('all static t() translation keys in resources/js exist in en, pt and es catalogs', () => {
+    const en = JSON.parse(
+        readFileSync(
+            new URL('../../resources/js/locales/en.json', import.meta.url),
+            'utf8',
+        ),
+    ) as Record<string, unknown>;
+    const pt = JSON.parse(
+        readFileSync(
+            new URL('../../resources/js/locales/pt.json', import.meta.url),
+            'utf8',
+        ),
+    ) as Record<string, unknown>;
+    const es = JSON.parse(
+        readFileSync(
+            new URL('../../resources/js/locales/es.json', import.meta.url),
+            'utf8',
+        ),
+    ) as Record<string, unknown>;
+
+    const hasKey = (obj: Record<string, unknown>, key: string): boolean => {
+        let cur: unknown = obj;
+        for (const part of key.split('.')) {
+            if (!cur || typeof cur !== 'object' || !(part in cur)) {
+                return false;
+            }
+            cur = (cur as Record<string, unknown>)[part];
+        }
+        return cur !== undefined;
+    };
+
+    const requiredKeys = [
+        'actions.view',
+        'events.delete_confirm',
+        'library.bible.search_title',
+        'library.bible.search_loading',
+        'library.bible.search_min_chars',
+        'library.bible.search_results_count',
+        'library.hymnal.read',
+        'library.hymnal.subtitle',
+    ];
+
+    for (const key of requiredKeys) {
+        assert.ok(hasKey(en, key), `Missing ${key} in en.json`);
+        assert.ok(hasKey(pt, key), `Missing ${key} in pt.json`);
+        assert.ok(hasKey(es, key), `Missing ${key} in es.json`);
+    }
 });

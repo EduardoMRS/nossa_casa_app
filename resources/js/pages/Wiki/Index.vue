@@ -1,20 +1,25 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import {
+    Baby,
     BookMarked,
     BookOpen,
     CalendarCheck,
     ClipboardList,
     FileText,
+    GraduationCap,
     HardDrive,
     Lightbulb,
     MessageCircle,
+    MessageSquareWarning,
+    MessagesSquare,
     Network,
     Palette,
     Radio,
     Search,
     Share2,
     ShieldCheck,
+    Wallet,
 } from '@lucide/vue';
 import { computed, ref, type Component } from 'vue';
 import PortalHeader from '@/components/PortalHeader.vue';
@@ -61,7 +66,7 @@ const articleConfigs: WikiArticleConfig[] = [
         category: 'getting_started',
         level: 'basic',
         icon: ShieldCheck,
-        stepsCount: 3,
+        stepsCount: 4,
     },
     {
         id: 'network',
@@ -78,21 +83,49 @@ const articleConfigs: WikiArticleConfig[] = [
         stepsCount: 4,
     },
     {
-        id: 'events_kids',
+        id: 'moderation',
         category: 'content_community',
-        level: 'intermediate',
+        level: 'basic',
+        icon: MessageSquareWarning,
+        stepsCount: 3,
+    },
+    {
+        id: 'events',
+        category: 'content_community',
+        level: 'basic',
         icon: CalendarCheck,
         stepsCount: 3,
     },
     {
-        id: 'forms_classrooms',
+        id: 'kids_checkin',
+        category: 'content_community',
+        level: 'intermediate',
+        icon: Baby,
+        stepsCount: 3,
+    },
+    {
+        id: 'forms',
         category: 'content_community',
         level: 'intermediate',
         icon: ClipboardList,
         stepsCount: 3,
     },
     {
-        id: 'library_treasury',
+        id: 'classrooms',
+        category: 'content_community',
+        level: 'intermediate',
+        icon: GraduationCap,
+        stepsCount: 3,
+    },
+    {
+        id: 'groups_chat',
+        category: 'content_community',
+        level: 'intermediate',
+        icon: MessagesSquare,
+        stepsCount: 3,
+    },
+    {
+        id: 'library',
         category: 'content_community',
         level: 'basic',
         icon: BookOpen,
@@ -110,6 +143,13 @@ const articleConfigs: WikiArticleConfig[] = [
         category: 'communication_social',
         level: 'advanced',
         icon: Share2,
+        stepsCount: 3,
+    },
+    {
+        id: 'treasury',
+        category: 'lives_storage',
+        level: 'intermediate',
+        icon: Wallet,
         stepsCount: 3,
     },
     {

@@ -181,7 +181,8 @@
         "delete": "Delete",
         "accept": "Accept",
         "reject": "Reject",
-        "send": "Send"
+        "send": "Send",
+        "view": "View"
     },
     "share": {
         "button": "Share",
@@ -1583,7 +1584,11 @@
             "search_placeholder": "Search by word or phrase...",
             "search_empty": "No verses found for this search.",
             "search_hint": "Type at least 2 characters to search in this version.",
-            "study_note": "Study note"
+            "study_note": "Study note",
+            "search_title": "Search the Bible",
+            "search_loading": "Searching verses...",
+            "search_min_chars": "Type at least 2 characters to search in this Bible version.",
+            "search_results_count": "{count} verse(s) found"
         },
         "hymnal": {
             "title": "Christian Hymnal",
@@ -1602,7 +1607,9 @@
             "offline_saving": "Saving offline...",
             "offline_error": "Could not save hymnal offline.",
             "load_error": "Could not load hymns. Check your connection or save offline first.",
-            "hymns_count": "{count} hymns"
+            "hymns_count": "{count} hymns",
+            "read": "Open hymnal",
+            "subtitle": "Sing classic Christian hymns online and offline with instant search by number, title, or lyrics."
         }
     },
     "reader": {
@@ -1821,7 +1828,8 @@
             "update": "Update event",
             "category_title": "Event categories",
             "category_hint": "Select categories available for your church"
-        }
+        },
+        "delete_confirm": "Are you sure you want to delete this event?"
     },
     "posts": {
         "shared": {
@@ -2437,9 +2445,9 @@
         "level_advanced": "Advanced",
         "categories": {
             "getting_started": "Getting started",
-            "content_community": "Content & Community",
+            "content_community": "Content, Moderation & Community",
             "communication_social": "WhatsApp & Social Media",
-            "lives_storage": "Live Streams & Storage"
+            "lives_storage": "Treasury, Lives & Storage"
         },
         "articles": {
             "identity": {
@@ -2452,12 +2460,13 @@
                 "tip": "Always click Save at the bottom after adjusting colors, widgets or address."
             },
             "roles": {
-                "title": "Team roles and permissions",
-                "summary": "Assign the right access level to pastors, leaders, media team and treasurers.",
-                "step_1": "Go to User Management in the dashboard and locate the registered member.",
-                "step_2": "Assign their role: Member (portal access), Leader/Teacher (classrooms and groups), Media (posts, gallery, social media and lives), Treasurer (finances) or Pastor/Admin (full church control).",
-                "step_3": "Only users above Member level can access the dashboard or handle shared WhatsApp conversations.",
-                "tip": "Give at least one secretary or media volunteer access so announcements and events stay up to date."
+                "title": "Permission levels and team roles",
+                "summary": "Understand each access level from Member to Pastor/Admin and assign the right permissions to your team.",
+                "step_1": "Go to Dashboard → User Management, search for a registered member and select their role.",
+                "step_2": "Member: accesses the public portal, groups, classrooms, prayer wall, Bible and Hymnal. Leader/Teacher: manages classrooms, quizzes, groups and authorized chats.",
+                "step_3": "Media: publishes posts, moderates gallery/comments, runs live streams/restreams and manages Instagram/Facebook. Treasurer: manages tithes, offerings, expenses and contribution methods.",
+                "step_4": "Pastor / Admin: full church control including branding, team roles, branches, WhatsApp numbers, storage and all modules.",
+                "tip": "Only users above Member level can access the dashboard or handle shared WhatsApp conversations."
             },
             "network": {
                 "title": "Headquarters and Branches network",
@@ -2468,37 +2477,69 @@
                 "tip": "Members can also view the public church network page to find nearby branches."
             },
             "posts": {
-                "title": "Creating posts with photos, videos and rich formatting",
-                "summary": "Publish devotionals, announcements and news with automatic media optimization.",
-                "step_1": "Open Posts → New Post, enter the title, choose a category and add a cover photo (you can crop and rotate before saving).",
-                "step_2": "Use the rich editor to format headings, lists, quotes, upload images/videos directly, or embed YouTube and Vimeo links.",
-                "step_3": "If needed, switch to safe HTML blocks for custom formatting. Removed editor uploads are cleaned up automatically on save.",
+                "title": "Posts: rich editor, media and categories",
+                "summary": "Publish devotionals, announcements and news with automatic media compression.",
+                "step_1": "Open Posts → New Post, enter the title, choose a category and add a cover photo (crop and rotate before sending).",
+                "step_2": "Use the rich editor to format headings, lists and quotes, upload images/videos directly, or embed YouTube and Vimeo links.",
+                "step_3": "If needed, use safe HTML blocks for custom formatting. Removed editor uploads are cleaned up automatically on save.",
                 "step_4": "Save as Draft to review later or set as Published to appear immediately on the church portal.",
-                "tip": "Already published a post with a tilted photo? You can crop or rotate saved images right from the post or Media Moderation."
+                "tip": "You can also crop or rotate images already saved on a post without re-uploading."
             },
-            "events_kids": {
-                "title": "Events, registration and Kids Check-in",
-                "summary": "Organize church events and secure children's ministry drop-off with facial check-in.",
-                "step_1": "Create an event in Dashboard → Events with date, time, location, cover image and an optional registration form.",
-                "step_2": "For Children's Ministry, open Kids Check-in and register the child together with the authorized guardian's photo.",
-                "step_3": "At drop-off or pick-up, use the camera to recognize the face, confirm the name on screen and complete check-in/release safely.",
+            "moderation": {
+                "title": "Moderation of comments, prayer wall and gallery",
+                "summary": "Keep your church community safe by reviewing comments, prayer requests and photos.",
+                "step_1": "Open Wall Moderation in the dashboard to approve, hide, reply to or remove prayer requests and public wall messages.",
+                "step_2": "In posts, live streams and classroom discussions, leaders and pastors can lock threads, pin notices and remove inappropriate comments.",
+                "step_3": "Open Media Moderation to approve, hide, delete or crop/rotate photos before or after they appear in the public gallery.",
+                "tip": "Regular moderation keeps the prayer wall and gallery welcoming for visitors and families."
+            },
+            "events": {
+                "title": "Events, registrations and private area",
+                "summary": "Publish your church schedule, collect sign-ups and share event-only materials.",
+                "step_1": "Open Dashboard → Events and create an event with title, dates, location, category and cover image.",
+                "step_2": "Link an Event Form to collect participant registrations and manage the attendee list directly in the dashboard.",
+                "step_3": "Use the Event Private Area to share schedules, notices and exclusive downloads with registered attendees.",
+                "tip": "Past, ongoing and upcoming events are organized automatically in tabs on the public Events page."
+            },
+            "kids_checkin": {
+                "title": "Kids Check-in (Children’s Ministry)",
+                "summary": "Secure children’s check-in and release using facial recognition for child and guardian.",
+                "step_1": "Open Dashboard → Kids Check-in to register each child and capture a photo of the child and the authorized guardian.",
+                "step_2": "At drop-off, point the camera to identify the child automatically, confirm the name on screen and complete check-in.",
+                "step_3": "At pick-up, recognize the guardian’s face and confirm the match before releasing the child.",
                 "tip": "Facial check-in speeds up Sunday queues and prevents unauthorized pick-ups."
             },
-            "forms_classrooms": {
-                "title": "Event forms vs. Classroom quizzes",
-                "summary": "Understand when to use registration forms and when to use graded classroom quizzes.",
-                "step_1": "Use Event Forms for registrations, camp sign-ups, volunteer forms and visitor cards.",
-                "step_2": "Use Classroom Quizzes inside Classrooms for Bible school tests, discipleship assessments and challenges with answer keys.",
-                "step_3": "Inside each classroom you can also share lessons, downloadable materials and moderated discussions.",
-                "tip": "Groups/Cells only appear in the public portal for signed-in members to protect group privacy."
+            "forms": {
+                "title": "Event Forms vs. Classroom Quizzes",
+                "summary": "Create custom registration forms for events and graded quizzes for classrooms.",
+                "step_1": "Open Dashboard → Forms and choose between Event Forms (registrations, camps, volunteers) and Classroom Quizzes (tests/challenges).",
+                "step_2": "Add text, multiple choice, date, phone or masked document fields as needed.",
+                "step_3": "In Classroom Quizzes, define the correct answers so student submissions can be graded automatically.",
+                "tip": "Keep event sign-ups separate from classroom tests so reports stay clean and easy to export."
             },
-            "library_treasury": {
-                "title": "Bible, Harpa Cristã and Treasury",
-                "summary": "Offer offline Bible and Hymnal reading plus transparent tithes and offerings.",
-                "step_1": "In Library, members have Christian Bible versions prioritized by language, verse highlighting, online/offline search and synced reading position.",
-                "step_2": "The Harpa Cristã and multi-language hymnals include instant search by number, title or lyrics and one-tap offline download.",
-                "step_3": "In Treasury, record income, expenses and enable at least one contribution method (such as Pix or bank details) so the Give page appears publicly.",
-                "tip": "If no payment method is active, the Give menu stays hidden automatically."
+            "classrooms": {
+                "title": "Classrooms (Bible School & Discipleship)",
+                "summary": "Run structured courses with lessons, downloadable materials, quizzes and discussions.",
+                "step_1": "Open Dashboard → Classrooms to create a class, assign teachers and enroll students.",
+                "step_2": "Publish lessons and attach PDFs, slides or external links in the Materials tab.",
+                "step_3": "Assign Classroom Quizzes as activities with deadlines and attempt limits, and moderate student discussions.",
+                "tip": "Students access their classes from the Classrooms area in the portal, even on small smartphones."
+            },
+            "groups_chat": {
+                "title": "Groups / Cells and Internal Chats",
+                "summary": "Organize small groups and real-time church messaging for signed-in members.",
+                "step_1": "Open Dashboard → Groups to create cells, youth groups or Bible studies with leaders, schedule and meeting location.",
+                "step_2": "The Groups tab appears in the public portal only for signed-in members, who can also find the nearest group.",
+                "step_3": "Use Internal Chat for real-time conversations (via WebSocket) with file attachments and moderation controls.",
+                "tip": "Leaders can enable or disable group chat at any time and remove messages when needed."
+            },
+            "library": {
+                "title": "Bible and Harpa Cristã (Online & Offline)",
+                "summary": "Provide Christian Bible versions and hymnals with search and offline reading.",
+                "step_1": "In Library → Bible, members read Christian versions ordered by language, highlight verses by color, see section headings/notes and search online or offline.",
+                "step_2": "Reading position (book and chapter) is saved locally and synced automatically to the signed-in member’s account across devices.",
+                "step_3": "In Library → Harpa Cristã, members search 640 Portuguese hymns (plus English and Spanish hymnals) by number, title or lyrics and save them offline.",
+                "tip": "Pastors can also set the Daily Verse displayed on the church homepage from Dashboard → Library & Daily Verse."
             },
             "whatsapp": {
                 "title": "Shared Church WhatsApp & AI First Response",
@@ -2513,9 +2554,17 @@
                 "title": "Instagram & Facebook simultaneous posting",
                 "summary": "Publish to your app, Instagram and Facebook at the same time.",
                 "step_1": "Only Pastors and the Media team have access to the Social Media module.",
-                "step_2": "Connect your church's Facebook Page and linked Instagram Professional account.",
+                "step_2": "Connect your church’s Facebook Page and linked Instagram Professional account.",
                 "step_3": "When creating a post, enable simultaneous publishing so the content goes to the app, Instagram and Facebook together, with photos also organized in the church gallery.",
                 "tip": "Track the status of every social post directly from the Social Media screen."
+            },
+            "treasury": {
+                "title": "Treasury, Pix and Contributions",
+                "summary": "Manage church finances and configure Pix or bank details for tithes and offerings.",
+                "step_1": "Open Dashboard → Treasury to record tithes, offerings and expenses with clear summaries.",
+                "step_2": "Configure your church’s Pix key and/or bank account details so members know how to contribute.",
+                "step_3": "The public Give page only appears in the portal when at least one contribution method is active.",
+                "tip": "Online payment gateway checkout and the Church Store are planned upcoming modules; today contributions are registered directly via Pix or bank transfer."
             },
             "lives": {
                 "title": "Live Streams & Simultaneous Restreaming",
@@ -2528,11 +2577,11 @@
             },
             "storage": {
                 "title": "Free 2 GB limit and Church Own Storage",
-                "summary": "Expand your church's media capacity using your own cloud storage provider.",
+                "summary": "Expand your church’s media capacity using your own cloud storage provider.",
                 "step_1": "Every church starts with up to 2 GB on shared storage, and uploaded photos, videos and recordings are automatically compressed.",
                 "step_2": "When you need more space, open Church Settings → Storage and connect your own provider.",
                 "step_3": "Supported church storage options: S3 / Cloudflare R2 / MinIO, Supabase Storage, Google Drive, OneDrive, or FTP/SFTP.",
-                "tip": "Connecting your own storage keeps all church photos, documents and service recordings under your church's direct ownership."
+                "tip": "Connecting your own storage keeps all church photos, documents and service recordings under your church’s direct ownership."
             }
         }
     }
