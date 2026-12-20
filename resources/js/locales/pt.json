@@ -2423,5 +2423,117 @@
         "save_error": "Não foi possível salvar a imagem editada.",
         "saved_images": "Imagens salvas",
         "saved_images_hint": "Recorte ou gire as imagens já vinculadas a esta publicação."
+    },
+    "wiki": {
+        "nav_label": "Guia da Igreja",
+        "kicker": "Wiki para Pastores e Organizadores",
+        "title": "Como configurar e usar a plataforma na sua igreja",
+        "subtitle": "Passo a passo prático do básico ao avançado: identidade visual, postagens, eventos, Kids Check-in, WhatsApp compartilhado, redes sociais e lives.",
+        "search_placeholder": "Pesquisar assunto (ex.: post, WhatsApp, live, Kids, storage)...",
+        "all_categories": "Todos os assuntos",
+        "empty_search": "Nenhum tópico do guia corresponde à sua busca.",
+        "level_basic": "Básico",
+        "level_intermediate": "Dia a dia",
+        "level_advanced": "Avançado",
+        "categories": {
+            "getting_started": "Primeiros passos",
+            "content_community": "Conteúdo e Comunidade",
+            "communication_social": "WhatsApp e Redes Sociais",
+            "lives_storage": "Lives e Armazenamento"
+        },
+        "articles": {
+            "identity": {
+                "title": "Identidade visual, layout e mapa",
+                "summary": "Configure o logotipo, cores, layout da página inicial, widgets, endereço e mapa da igreja.",
+                "step_1": "Acesse Dashboard → Configurações / Identidade e preencha nome da igreja, descrição e contatos.",
+                "step_2": "Envie o logotipo e o banner. O editor de recorte e rotação abre automaticamente e preserva a transparência.",
+                "step_3": "Escolha as cores da igreja, o modelo de layout da página pública e os widgets visíveis (eventos, posts, live, horários de culto e mapa).",
+                "step_4": "Informe o endereço completo. Você pode colar um mapa manual do Google Maps ou deixar em branco para carregar o mapa automático.",
+                "tip": "Sempre clique em Salvar no rodapé após alterar cores, widgets ou endereço."
+            },
+            "roles": {
+                "title": "Cargos e permissões da equipe",
+                "summary": "Defina o nível de acesso ideal para pastores, líderes, equipe de mídia e tesouraria.",
+                "step_1": "Acesse Gestão de Usuários na dashboard e localize o membro já cadastrado.",
+                "step_2": "Atribua o cargo: Membro (acesso ao portal), Líder/Professor (salas e grupos), Mídia (posts, galeria, redes sociais e lives), Tesoureiro (finanças) ou Pastor/Admin (gestão completa).",
+                "step_3": "Apenas usuários com cargo acima de Membro acessam a dashboard ou podem atender conversas no WhatsApp compartilhado.",
+                "tip": "Cadastre pelo menos uma pessoa da secretaria ou mídia para manter avisos e eventos sempre atualizados."
+            },
+            "network": {
+                "title": "Rede de Igrejas (Matriz e Filiais)",
+                "summary": "Conecte congregações filiais à matriz mantendo a organização de cada igreja.",
+                "step_1": "Acesse Rede de Igrejas na dashboard para vincular filiais à igreja matriz.",
+                "step_2": "Cada filial mantém sua própria identidade visual, agenda, membros e tesouraria.",
+                "step_3": "A matriz acompanha a estrutura da rede e fortalece a unidade entre as congregações.",
+                "tip": "Os membros também podem consultar a página pública da rede para encontrar filiais próximas."
+            },
+            "posts": {
+                "title": "Criando postagens com fotos, vídeos e formatação rica",
+                "summary": "Publique devocionais, avisos e notícias com compactação automática de mídia.",
+                "step_1": "Acesse Postagens → Nova Postagem, informe o título, selecione a categoria e envie a capa (com recorte e rotação antes de enviar).",
+                "step_2": "No editor rico, formate títulos, listas e citações, envie fotos/vídeos diretamente ou incorpore links do YouTube e Vimeo.",
+                "step_3": "Se desejar, utilize blocos de HTML seguro. Imagens ou vídeos removidos do editor são excluídos automaticamente ao salvar.",
+                "step_4": "Salve como Rascunho para revisar depois ou marque como Publicado para exibir na hora no portal.",
+                "tip": "Precisou corrigir o enquadramento de uma foto já publicada? Você pode recortar ou girar imagens salvas direto na postagem ou na Moderação de Mídia."
+            },
+            "events_kids": {
+                "title": "Eventos, inscrições e Kids Check-in facial",
+                "summary": "Organize a agenda da igreja e proteja o Ministério Infantil com reconhecimento facial.",
+                "step_1": "Crie o evento em Dashboard → Eventos informando data, horário, local, capa e, se quiser, um formulário de inscrição.",
+                "step_2": "No Ministério Infantil, abra Kids Check-in e cadastre a foto da criança e do responsável autorizado a retirar.",
+                "step_3": "Na entrada e na saída, aponte a câmera para reconhecer o rosto, confirme o nome na tela e faça o check-in ou liberação com segurança.",
+                "tip": "O check-in facial reduz filas nos cultos e evita retiradas por pessoas não autorizadas."
+            },
+            "forms_classrooms": {
+                "title": "Formulários de Eventos vs. Questionários de Salas",
+                "summary": "Saiba quando usar formulários simples de cadastro e quando usar provas/questionários.",
+                "step_1": "Use Formulários de Eventos para inscrições de retiros, acampamentos, voluntários e fichas de visitantes.",
+                "step_2": "Use Questionários dentro das Salas de Aula para provas da EBD, discipulado e desafios com gabarito de respostas.",
+                "step_3": "Em cada sala de aula você também pode publicar lições, materiais para download e discussões moderadas.",
+                "tip": "A aba Grupos/Células aparece no portal apenas para membros logados, preservando a privacidade dos encontros."
+            },
+            "library_treasury": {
+                "title": "Bíblia, Harpa Cristã e Tesouraria",
+                "summary": "Ofereça leitura bíblica e hinário offline além de gestão clara de dízimos e ofertas.",
+                "step_1": "Na Biblioteca, os membros contam com versões cristãs da Bíblia ordenadas pelo idioma, marcação de versículos, pesquisa online/offline e salvamento automático de onde pararam.",
+                "step_2": "A Harpa Cristã (640 hinos) e hinários em outros idiomas oferecem busca instantânea por número, título ou letra e botão para baixar offline.",
+                "step_3": "Na Tesouraria, registre entradas e saídas e ative pelo menos um meio de contribuição (como Pix ou conta bancária) para liberar a aba Contribuir no portal.",
+                "tip": "Enquanto nenhum método de contribuição estiver ativo, o botão Contribuir fica oculto automaticamente."
+            },
+            "whatsapp": {
+                "title": "WhatsApp Compartilhado da Igreja e Atendimento por IA",
+                "summary": "Conecte um ou mais números de WhatsApp com atendimento em equipe e triagem opcional por IA.",
+                "step_1": "Acesse WhatsApp na dashboard e conecte um número (ex.: Secretaria, Aconselhamento, Kids) lendo o QR Code.",
+                "step_2": "Defina qual nível de acesso (sempre acima de Membro) ou grupo de usuários poderá visualizar e responder aquele número.",
+                "step_3": "Apenas um operador por vez pode conversar com o contato: clique em Assumir conversa para responder, ou em Transferir/Liberar para passar a outro colega.",
+                "step_4": "Opcionalmente, ative o Atendimento Inicial por IA (vem desativado por padrão) e preencha o guia do número com horários e informações. A IA para automaticamente quando um humano assume, quando a pessoa pede para falar com um humano ou ao receber áudio/mídia.",
+                "tip": "Sempre que o contato envia áudio, foto ou pede um humano durante a triagem da IA, a conversa é sinalizada na fila para atendimento rápido."
+            },
+            "social": {
+                "title": "Publicação simultânea no Instagram e Facebook",
+                "summary": "Divulgue no app, no Instagram e no Facebook de uma só vez.",
+                "step_1": "Apenas Pastores e a Equipe de Mídia têm acesso ao módulo de Redes Sociais.",
+                "step_2": "Conecte a Página do Facebook da igreja e a conta profissional do Instagram vinculada.",
+                "step_3": "Ao criar uma postagem, marque a publicação simultânea para enviar ao app, Instagram e Facebook juntos, com as fotos também organizadas na galeria da igreja.",
+                "tip": "Acompanhe o status de cada publicação enviada diretamente pela tela de Redes Sociais."
+            },
+            "lives": {
+                "title": "Transmissões ao Vivo (Lives) e Retransmissão",
+                "summary": "Transmita os cultos no portal da igreja e retransmita para até 2 plataformas simultâneas.",
+                "step_1": "Acesse Transmissões ao Vivo na dashboard e crie uma nova live para obter a URL RTMP e a Chave de Transmissão.",
+                "step_2": "Cole a URL e a Chave no OBS Studio (Serviço Personalizado) e inicie a transmissão. Os membros acompanham no portal com chat em tempo real.",
+                "step_3": "Para alcançar mais pessoas, adicione até 2 destinos de retransmissão (como YouTube, Facebook ou Instagram) informando o RTMP e a chave de cada plataforma.",
+                "step_4": "Ao encerrar o culto, a gravação é compactada automaticamente e fica disponível para quem não pôde assistir ao vivo.",
+                "tip": "O limite de até 2 retransmissões simultâneas mantém a transmissão estável sem sobrecarregar a internet da igreja."
+            },
+            "storage": {
+                "title": "Espaço gratuito (2 GB) e Armazenamento Próprio",
+                "summary": "Amplie o espaço de fotos, documentos e gravações conectando a nuvem da sua igreja.",
+                "step_1": "Toda igreja começa com até 2 GB gratuitos no espaço compartilhado, e todas as imagens, vídeos e gravações já são compactados automaticamente.",
+                "step_2": "Quando precisar de mais espaço, acesse Configurações da Igreja → Armazenamento e conecte o provedor próprio da igreja.",
+                "step_3": "Opções suportadas: S3 / Cloudflare R2 / MinIO, Supabase Storage, Google Drive, OneDrive ou FTP/SFTP.",
+                "tip": "Com armazenamento próprio, todas as fotos, arquivos e gravações de cultos ficam sob controle direto da igreja."
+            }
+        }
     }
 }

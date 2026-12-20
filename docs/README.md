@@ -38,7 +38,6 @@ topic structure:
 - [Implantação do core e storage](pt_BR/media-core-deployment.md)
 - [Implantação do media-node](pt_BR/media-node-deployment.md)
 - [FigCraft CLI (mocks e protótipos)](pt_BR/figcraft.md)
-- [Guia para Pastores e Organizadores (Wiki)](pt_BR/guia-pastores/README.md): passo a passo do básico (posts, galeria, eventos, salas, Bíblia e Harpa Cristã) ao avançado (storage próprio, WhatsApp com Evolution Go + IA, Instagram/Facebook e Lives).
 
 ## Documentation conventions
 

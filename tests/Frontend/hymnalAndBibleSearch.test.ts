@@ -33,3 +33,23 @@ test('Harpa Crista hymnal reader supports search and offline caching', () => {
     assert.match(hymnal, /\/api\/hymnal\/\$\{encodeURIComponent\(collectionId\)\}\/hymns/);
     assert.match(libraryIndex, /v-if="hymnal"/);
 });
+
+test('public Wiki page is pastor-focused and excludes server/environment setup topics', () => {
+    const wiki = readFileSync(
+        new URL('../../resources/js/pages/Wiki/Index.vue', import.meta.url),
+        'utf8',
+    );
+    const pt = JSON.parse(
+        readFileSync(
+            new URL('../../resources/js/locales/pt.json', import.meta.url),
+            'utf8',
+        ),
+    ) as { wiki?: unknown };
+
+    assert.match(wiki, /data-test="wiki-search-input"/);
+    assert.match(wiki, /data-test="wiki-article-card"/);
+    assert.match(wiki, /PortalHeader/);
+
+    const wikiText = JSON.stringify(pt.wiki ?? {}).toLowerCase();
+    assert.doesNotMatch(wikiText, /docker|\.env|evolution-go|postgres|artisan/);
+});

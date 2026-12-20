@@ -117,6 +117,10 @@ Route::get('/privacy-and-terms', function (Request $request) {
     return redirect()->to('/'.preferredAppLocale($request).'/privacy-and-terms', 301);
 })->name('legacy.legal.privacy');
 
+Route::get('/wiki', function (Request $request) {
+    return redirect()->to('/'.preferredAppLocale($request).'/wiki', 301);
+})->name('legacy.wiki');
+
 Route::get('/communities/{community:slug}', function (Request $request, Community $community) {
     $path = route('communities.show', [
         'locale' => preferredAppLocale($request),
@@ -174,6 +178,7 @@ Route::group([
 ], function () use ($isWayfinderGeneration) {
     Route::get('/', [PortalController::class, 'index'])->name('home');
     Route::view('/privacy-and-terms', 'legal.privacy')->name('legal.privacy');
+    Route::get('/wiki', fn () => Inertia::render('Wiki/Index'))->name('wiki.index');
     Route::get('/communities/{community:slug}', PortalCommunityController::class)->name('communities.show');
     Route::get('/network', PublicChurchNetworkController::class)->name('church.network');
     Route::get('/give', [TreasuryController::class, 'show'])->name('treasury.show');

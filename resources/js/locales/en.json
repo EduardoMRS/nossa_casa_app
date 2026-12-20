@@ -2423,5 +2423,117 @@
         "save_error": "Could not save the edited image.",
         "saved_images": "Saved images",
         "saved_images_hint": "Crop or rotate images already linked to this post."
+    },
+    "wiki": {
+        "nav_label": "Church Guide",
+        "kicker": "Pastors & Organizers Wiki",
+        "title": "How to set up and run your church on the platform",
+        "subtitle": "A practical step-by-step guide from first setup to posts, events, Kids Check-in, WhatsApp care, social media, and live streams.",
+        "search_placeholder": "Search topics (e.g., post, WhatsApp, live, Kids, storage)...",
+        "all_categories": "All topics",
+        "empty_search": "No guide topics matched your search.",
+        "level_basic": "Basic",
+        "level_intermediate": "Daily use",
+        "level_advanced": "Advanced",
+        "categories": {
+            "getting_started": "Getting started",
+            "content_community": "Content & Community",
+            "communication_social": "WhatsApp & Social Media",
+            "lives_storage": "Live Streams & Storage"
+        },
+        "articles": {
+            "identity": {
+                "title": "Visual identity, layout and map",
+                "summary": "Configure your church logo, colors, homepage layout, widgets, address and Google Maps embed.",
+                "step_1": "Open Dashboard → Settings / Branding and fill in the church name, description and contact links.",
+                "step_2": "Upload your logo and cover banner. The built-in crop and rotate editor opens automatically and preserves transparency.",
+                "step_3": "Pick your brand colors, public homepage template and which widgets to display (events, posts, live player, service times, map).",
+                "step_4": "Fill in the church address. You can paste a manual Google Maps embed or leave it blank to load the automatic map.",
+                "tip": "Always click Save at the bottom after adjusting colors, widgets or address."
+            },
+            "roles": {
+                "title": "Team roles and permissions",
+                "summary": "Assign the right access level to pastors, leaders, media team and treasurers.",
+                "step_1": "Go to User Management in the dashboard and locate the registered member.",
+                "step_2": "Assign their role: Member (portal access), Leader/Teacher (classrooms and groups), Media (posts, gallery, social media and lives), Treasurer (finances) or Pastor/Admin (full church control).",
+                "step_3": "Only users above Member level can access the dashboard or handle shared WhatsApp conversations.",
+                "tip": "Give at least one secretary or media volunteer access so announcements and events stay up to date."
+            },
+            "network": {
+                "title": "Headquarters and Branches network",
+                "summary": "Connect branch congregations to the headquarters while keeping each church organized.",
+                "step_1": "Open Church Network in the dashboard to link branch congregations under your headquarters.",
+                "step_2": "Each branch keeps its own visual identity, schedule, members and treasury.",
+                "step_3": "The headquarters can view the network tree and coordinate communication across congregations.",
+                "tip": "Members can also view the public church network page to find nearby branches."
+            },
+            "posts": {
+                "title": "Creating posts with photos, videos and rich formatting",
+                "summary": "Publish devotionals, announcements and news with automatic media optimization.",
+                "step_1": "Open Posts → New Post, enter the title, choose a category and add a cover photo (you can crop and rotate before saving).",
+                "step_2": "Use the rich editor to format headings, lists, quotes, upload images/videos directly, or embed YouTube and Vimeo links.",
+                "step_3": "If needed, switch to safe HTML blocks for custom formatting. Removed editor uploads are cleaned up automatically on save.",
+                "step_4": "Save as Draft to review later or set as Published to appear immediately on the church portal.",
+                "tip": "Already published a post with a tilted photo? You can crop or rotate saved images right from the post or Media Moderation."
+            },
+            "events_kids": {
+                "title": "Events, registration and Kids Check-in",
+                "summary": "Organize church events and secure children's ministry drop-off with facial check-in.",
+                "step_1": "Create an event in Dashboard → Events with date, time, location, cover image and an optional registration form.",
+                "step_2": "For Children's Ministry, open Kids Check-in and register the child together with the authorized guardian's photo.",
+                "step_3": "At drop-off or pick-up, use the camera to recognize the face, confirm the name on screen and complete check-in/release safely.",
+                "tip": "Facial check-in speeds up Sunday queues and prevents unauthorized pick-ups."
+            },
+            "forms_classrooms": {
+                "title": "Event forms vs. Classroom quizzes",
+                "summary": "Understand when to use registration forms and when to use graded classroom quizzes.",
+                "step_1": "Use Event Forms for registrations, camp sign-ups, volunteer forms and visitor cards.",
+                "step_2": "Use Classroom Quizzes inside Classrooms for Bible school tests, discipleship assessments and challenges with answer keys.",
+                "step_3": "Inside each classroom you can also share lessons, downloadable materials and moderated discussions.",
+                "tip": "Groups/Cells only appear in the public portal for signed-in members to protect group privacy."
+            },
+            "library_treasury": {
+                "title": "Bible, Harpa Cristã and Treasury",
+                "summary": "Offer offline Bible and Hymnal reading plus transparent tithes and offerings.",
+                "step_1": "In Library, members have Christian Bible versions prioritized by language, verse highlighting, online/offline search and synced reading position.",
+                "step_2": "The Harpa Cristã and multi-language hymnals include instant search by number, title or lyrics and one-tap offline download.",
+                "step_3": "In Treasury, record income, expenses and enable at least one contribution method (such as Pix or bank details) so the Give page appears publicly.",
+                "tip": "If no payment method is active, the Give menu stays hidden automatically."
+            },
+            "whatsapp": {
+                "title": "Shared Church WhatsApp & AI First Response",
+                "summary": "Connect one or more church WhatsApp numbers with team assignment and optional AI assistance.",
+                "step_1": "Open WhatsApp in the dashboard and connect a number (e.g., Office, Counseling, Kids) by scanning the QR Code.",
+                "step_2": "Choose which access level (above Member) or user group can view and reply to messages on that number.",
+                "step_3": "Only one team member can reply to a conversation at a time: click Take Over to start, or Transfer/Release to hand it to a colleague.",
+                "step_4": "Optionally enable AI First Response (disabled by default) and write a short guide with service times and church info. AI stops automatically once a human takes over, when the person asks for a human, or when audio/media is received.",
+                "tip": "When audio or media arrives during AI care, the inbox flags the chat so a human can step in right away."
+            },
+            "social": {
+                "title": "Instagram & Facebook simultaneous posting",
+                "summary": "Publish to your app, Instagram and Facebook at the same time.",
+                "step_1": "Only Pastors and the Media team have access to the Social Media module.",
+                "step_2": "Connect your church's Facebook Page and linked Instagram Professional account.",
+                "step_3": "When creating a post, enable simultaneous publishing so the content goes to the app, Instagram and Facebook together, with photos also organized in the church gallery.",
+                "tip": "Track the status of every social post directly from the Social Media screen."
+            },
+            "lives": {
+                "title": "Live Streams & Simultaneous Restreaming",
+                "summary": "Broadcast services to your church portal and restream to up to 2 external platforms.",
+                "step_1": "Open Live Streams in the dashboard and create a new broadcast to get your RTMP server URL and Stream Key.",
+                "step_2": "Paste the URL and Stream Key into OBS Studio (Custom Service) and start streaming. Members watch on the portal with real-time chat.",
+                "step_3": "To reach more people, add up to 2 restream destinations (such as YouTube, Facebook or Instagram) using their RTMP URL and stream key.",
+                "step_4": "When the service ends, the recording is automatically compressed and saved for members who missed it.",
+                "tip": "Limiting restreams to 2 destinations keeps video quality stable without overloading bandwidth."
+            },
+            "storage": {
+                "title": "Free 2 GB limit and Church Own Storage",
+                "summary": "Expand your church's media capacity using your own cloud storage provider.",
+                "step_1": "Every church starts with up to 2 GB on shared storage, and uploaded photos, videos and recordings are automatically compressed.",
+                "step_2": "When you need more space, open Church Settings → Storage and connect your own provider.",
+                "step_3": "Supported church storage options: S3 / Cloudflare R2 / MinIO, Supabase Storage, Google Drive, OneDrive, or FTP/SFTP.",
+                "tip": "Connecting your own storage keeps all church photos, documents and service recordings under your church's direct ownership."
+            }
+        }
     }
 }

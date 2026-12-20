@@ -297,3 +297,9 @@ test('Harpa Crista and multi-language hymnal endpoints list collections and hymn
         ->assertJsonPath('collection.id', 'en-classic')
         ->assertJsonStructure(['hymns' => [['number', 'title', 'verses']]]);
 });
+
+test('public church wiki page is accessible for pastors and organizers', function () {
+    $this->get('/pt/wiki')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component('Wiki/Index'));
+});

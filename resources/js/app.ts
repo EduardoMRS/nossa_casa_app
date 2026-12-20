@@ -101,6 +101,7 @@ createInertiaApp({
             'Groups/Index',
             'Treasury/Contribute',
             'Chat/Index',
+            'Wiki/Index',
         ];
 
         switch (true) {

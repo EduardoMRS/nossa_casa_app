@@ -21,7 +21,7 @@ const page = usePage<{
         brand_name?: string;
     };
 }>();
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const isAuthenticated = computed(() => Boolean(page.props.auth?.user));
 const role = computed(() => {
     const rawRole = page.props.auth?.user?.role;
@@ -72,6 +72,11 @@ const branding = computed(
                 </span>
             </Link>
             <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                <Link
+                    :href="`/${locale}/wiki`"
+                    class="rounded-xl px-2 py-2 text-xs font-bold text-indigo-100 transition hover:bg-white/10 sm:px-3 sm:py-2.5"
+                    >{{ t('wiki.nav_label') }}</Link
+                >
                 <Link
                     v-if="isGlobalAdministrator"
                     :href="dashboard()"

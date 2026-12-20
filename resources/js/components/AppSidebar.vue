@@ -380,6 +380,11 @@ const administrationNavItems = computed<NavItem[]>(() => [
 
 const footerNavItems = computed<NavItem[]>(() => [
     {
+        title: t('wiki.nav_label'),
+        href: `/${locale.value}/wiki`,
+        icon: BookOpen,
+    },
+    {
         title: t('navigation.documentation'),
         href: apiDocs(),
         icon: BookOpen,

@@ -98,6 +98,8 @@ class ResolveChurchDomain
             'sitemap',
             'robots',
             'legacy.legal.privacy',
+            'legacy.wiki',
+            'wiki.index',
             'legacy.communities.show',
             'communities.show',
             'groups.index',
