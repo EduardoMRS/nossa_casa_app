@@ -126,7 +126,9 @@ class EventContentController extends Controller
             'comments_enabled' => ['sometimes', 'boolean'],
             'reactions_enabled' => ['sometimes', 'boolean'],
         ]);
+        $previousContent = $post->content;
         $post->update(collect($validated)->except('form_id')->all());
+        app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($event->church_id, $previousContent, $post->content);
         $post->categories()->sync($this->syncChurchCategories($request, CategoryType::POST->value, $event->church_id));
         $this->syncPostForm($post, $validated['form_id'] ?? null, $event->church_id);
 
@@ -141,7 +143,9 @@ class EventContentController extends Controller
     {
         $this->ensureCanManage($request, $event);
         abort_unless($event->privatePosts()->whereKey($post->id)->exists(), 404);
+        $previousContent = $post->content;
         $post->delete();
+        app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($event->church_id, $previousContent, '');
 
         return response()->noContent();
     }

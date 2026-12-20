@@ -62,3 +62,27 @@ test('WhatsApp inbox provides dedicated mobile pane switching for small vertical
     assert.match(source, /mobileChatOpen = false/);
     assert.match(source, /<AdminPageHeader/);
 });
+
+test('all navigation headers share the unified UserAccountButton component', () => {
+    const consumers = [
+        'resources/js/components/NavUser.vue',
+        'resources/js/components/PublicHeader.vue',
+        'resources/js/components/PortalHeader.vue',
+        'resources/js/components/AppHeader.vue',
+    ];
+
+    for (const file of consumers) {
+        const source = readSource(file);
+        assert.match(source, /<UserAccountButton/, `${file} should use UserAccountButton`);
+    }
+});
+
+test('MarkdownWysiwyg supports editor media uploads, video link embeds, and custom HTML blocks', () => {
+    const source = readSource('resources/js/components/MarkdownWysiwyg.vue');
+
+    assert.match(source, /\/api\/editor\/media/);
+    assert.match(source, /addImageBlobHook/);
+    assert.match(source, /\[\[video:/);
+    assert.match(source, /activeType === 'html'/);
+    assert.match(source, /<ImageCropModal/);
+});

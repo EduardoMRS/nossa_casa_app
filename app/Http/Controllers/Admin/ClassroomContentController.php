@@ -88,6 +88,7 @@ class ClassroomContentController extends Controller
     {
         $this->ensureManage($request, $classroom);
         abort_unless($classroom->posts()->whereKey($post->id)->exists() && $post->visibility === 'classroom_private', 404);
+        $previousContent = $post->content;
         $post->update($request->validate([
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
@@ -95,6 +96,7 @@ class ClassroomContentController extends Controller
             'comments_enabled' => ['required', 'boolean'],
             'reactions_enabled' => ['required', 'boolean'],
         ]));
+        app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($classroom->church_id, $previousContent, $post->content);
 
         return back()->with('success', __('classroom.notifications.post_updated'));
     }
@@ -103,7 +105,9 @@ class ClassroomContentController extends Controller
     {
         $this->ensureManage($request, $classroom);
         abort_unless($classroom->posts()->whereKey($post->id)->exists(), 404);
+        $previousContent = $post->content;
         $post->delete();
+        app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($classroom->church_id, $previousContent, '');
 
         return back();
     }

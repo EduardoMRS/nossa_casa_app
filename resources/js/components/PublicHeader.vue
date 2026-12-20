@@ -3,7 +3,6 @@ import { Link, usePage } from '@inertiajs/vue3';
 import {
     BookOpen,
     CalendarDays,
-    CircleAlert,
     HandCoins,
     Image,
     LibraryBig,
@@ -17,14 +16,7 @@ import {
 import { computed, ref, watchEffect } from 'vue';
 import PublicChurchNetworkController from '@/actions/App/Http/Controllers/PublicChurchNetworkController';
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue';
-import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import UserInfo from '@/components/UserInfo.vue';
-import UserMenuContent from '@/components/UserMenuContent.vue';
+import UserAccountButton from '@/components/UserAccountButton.vue';
 import { applyBranding, applyCustomCss } from '@/lib/branding';
 import { useI18n } from '@/lib/i18n';
 import { home, login } from '@/routes';
@@ -222,15 +214,15 @@ const navClass = (key: PublicNavKey): string =>
         :style="{ backgroundColor: 'var(--church-primary, #342f87)' }"
     >
         <div
-            class="mx-auto flex h-12 max-w-6xl items-center justify-between gap-1.5 px-2 sm:h-16 sm:gap-4 sm:px-6 lg:px-8"
+            class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-2.5 sm:h-16 sm:gap-3 sm:px-6 lg:gap-4 lg:px-8"
         >
             <Link
                 :href="home()"
                 data-pwa-clear-church
-                class="group flex min-w-0 max-w-[min(42vw,18rem)] shrink items-center gap-3"
+                class="group flex min-w-0 max-w-[min(42vw,18rem)] shrink items-center gap-2 sm:gap-3"
             >
                 <span
-                    class="grid size-8 place-items-center overflow-hidden rounded-xl border border-white/25 bg-white/10 text-base font-black transition group-hover:scale-105 sm:size-10 sm:text-lg"
+                    class="grid size-8 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/25 bg-white/10 text-base font-black transition group-hover:scale-105 sm:size-10 sm:text-lg"
                 >
                     <img
                         v-if="branding.logo_url"
@@ -240,11 +232,11 @@ const navClass = (key: PublicNavKey): string =>
                     />
                     <template v-else>{{ brandInitials }}</template>
                 </span>
-                <span class="hidden min-w-0 flex-1 sm:block">
+                <span class="min-w-0 flex-1">
                     <strong class="block truncate text-base leading-tight">
                         {{ branding.brand_name || t('portal.brand_name') }}</strong>
                     <small
-                        class="block truncate font-mono text-[9px] font-bold tracking-[0.2em] text-indigo-200 uppercase"
+                        class="hidden truncate font-mono text-[9px] font-bold tracking-[0.2em] text-indigo-200 uppercase sm:block"
                         >{{ branding.tagline || t('nav.faith_community') }}</small
                     >
                 </span>
@@ -252,65 +244,42 @@ const navClass = (key: PublicNavKey): string =>
 
             <nav
                 v-if="hasChurchContext"
-                class="hidden items-center gap-1 md:flex"
+                class="hidden min-w-0 flex-1 items-center justify-center gap-0.5 overflow-x-auto md:flex lg:gap-1"
             >
                 <Link
                     v-for="item in desktopNavItems"
                     :key="item.key"
                     :href="item.href"
                     :class="navClass(item.key)"
-                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition"
+                    class="flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold whitespace-nowrap transition lg:gap-2 lg:px-3 lg:text-sm"
                 >
-                    <component :is="item.icon" class="size-4" />
-                    {{ item.label }}
+                    <component :is="item.icon" class="size-4 shrink-0" />
+                    <span>{{ item.label }}</span>
                 </Link>
             </nav>
 
-            <div class="flex items-center gap-2">
+            <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 <LocaleSwitcher v-if="showLocale" />
-                <DropdownMenu v-if="isAuthenticated && user">
-                    <DropdownMenuTrigger :as-child="true">
-                        <Button
-                            variant="ghost"
-                            class="hidden h-10 gap-2 rounded-full border border-indigo-700 p-0 pr-0 pl-2 text-white hover:bg-indigo-950 hover:text-white md:flex"
-                        >
-                            <UserInfo
-                                :user="user"
-                                :first-name-only="true"
-                                :avatar-on-right="true"
-                            >
-                                <template #before-avatar>
-                                    <CircleAlert
-                                        v-if="isForeignChurch"
-                                        class="size-4 shrink-0 text-sky-300"
-                                        :aria-label="
-                                            t('membership.foreign_indicator')
-                                        "
-                                    />
-                                </template>
-                            </UserInfo>
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" class="w-56"
-                        ><UserMenuContent :user="user"
-                    /></DropdownMenuContent>
-                </DropdownMenu>
+                <UserAccountButton
+                    v-if="isAuthenticated && user"
+                    variant="header"
+                    trigger-class="hidden md:flex"
+                />
                 <Link
                     v-else
                     :href="login({ query: { redirect: page.url } })"
-                    class="hidden rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-950 shadow-sm sm:px-4 md:inline-flex"
+                    class="hidden rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-950 shadow-sm transition hover:bg-indigo-50 sm:px-4 md:inline-flex"
                     >{{ t('nav.login') }}</Link
                 >
                 <button
                     v-if="hasChurchContext"
-                    class="rounded-lg p-2 text-indigo-100 hover:bg-indigo-800 md:hidden"
+                    type="button"
+                    class="grid size-10 place-items-center rounded-xl text-indigo-100 transition hover:bg-white/10 md:hidden"
                     :aria-label="t('nav.menu')"
                     @click="mobileOpen = !mobileOpen"
                 >
-                    <X v-if="mobileOpen" class="size-5" /><Menu
-                        v-else
-                        class="size-5"
-                    />
+                    <X v-if="mobileOpen" class="size-5" />
+                    <Menu v-else class="size-5" />
                 </button>
             </div>
         </div>
@@ -348,11 +317,11 @@ const navClass = (key: PublicNavKey): string =>
                         :key="item.key"
                         :href="item.href"
                         :class="navClass(item.key)"
-                        class="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-semibold"
+                        class="flex min-h-11 items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold sm:text-sm"
                         @click="mobileOpen = false"
                     >
-                        <component :is="item.icon" class="size-4" />
-                        {{ item.label }}
+                        <component :is="item.icon" class="size-4 shrink-0" />
+                        <span class="truncate">{{ item.label }}</span>
                     </Link>
                 </div>
 
@@ -360,43 +329,16 @@ const navClass = (key: PublicNavKey): string =>
                     class="mt-3 border-t border-white/15 pt-3"
                     data-test="mobile-account-section"
                 >
-                    <DropdownMenu v-if="isAuthenticated && user">
-                        <DropdownMenuTrigger :as-child="true">
-                            <Button
-                                variant="ghost"
-                                class="h-auto w-full justify-start gap-3 rounded-lg border border-indigo-800 px-3 py-2.5 text-white hover:bg-indigo-900 hover:text-white"
-                            >
-                                <UserInfo
-                                    :user="user"
-                                    :show-email="true"
-                                    :first-name-only="true"
-                                    :avatar-on-right="true"
-                                >
-                                    <template #before-avatar>
-                                        <CircleAlert
-                                            v-if="isForeignChurch"
-                                            class="size-4 shrink-0 text-sky-300"
-                                            :aria-label="
-                                                t(
-                                                    'membership.foreign_indicator',
-                                                )
-                                            "
-                                        />
-                                    </template>
-                                </UserInfo>
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            class="w-[calc(100vw-1.5rem)] max-w-sm"
-                        >
-                            <UserMenuContent :user="user" />
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <UserAccountButton
+                        v-if="isAuthenticated && user"
+                        variant="mobile-full"
+                        :show-email="true"
+                        :show-chevron="true"
+                    />
                     <Link
                         v-else
                         :href="login({ query: { redirect: page.url } })"
-                        class="flex w-full items-center justify-center rounded-lg border border-indigo-800 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-indigo-900"
+                        class="flex min-h-11 w-full items-center justify-center rounded-xl border border-white/20 bg-white/10 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-white/20"
                         @click="mobileOpen = false"
                     >
                         {{ t('nav.login') }}

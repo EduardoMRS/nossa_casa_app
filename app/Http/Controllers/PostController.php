@@ -126,7 +126,11 @@ class PostController extends Controller
             'reactions_enabled' => 'sometimes|required|boolean',
         ]);
 
+        $previousContent = $post->content;
         $post->update($validated);
+        if (array_key_exists('content', $validated)) {
+            app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($post->church_id, $previousContent, $post->content);
+        }
         if ($request->has('category_ids')) {
             $post->categories()->sync($this->syncChurchCategories($request, CategoryType::POST->value, $post->church_id));
         }
@@ -147,7 +151,10 @@ class PostController extends Controller
     {
         $post = Post::where('visibility', 'public')->findOrFail($id);
         $this->ensureChurchAccess($request, $post->church_id);
+        $previousContent = $post->content;
+        $churchId = $post->church_id;
         $post->delete();
+        app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($churchId, $previousContent, '');
 
         if ($request->header('X-Inertia')) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('common.notifications.post_deleted')]);

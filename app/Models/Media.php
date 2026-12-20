@@ -24,6 +24,7 @@ class Media extends Model
         'mimetype',
         'size',
         'gallery',
+        'editor_upload',
         'status',
         'disk',
         'optimized_path',
@@ -31,6 +32,7 @@ class Media extends Model
 
     protected $casts = [
         'gallery' => 'boolean',
+        'editor_upload' => 'boolean',
         'status' => MediaStatus::class,
     ];
 

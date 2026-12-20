@@ -189,6 +189,7 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
             ->only(['store', 'update', 'destroy']);
         Route::get('media/{media}/source', [MediaController::class, 'source']);
         Route::post('media/{media}/image', [MediaController::class, 'replaceImage']);
+        Route::post('editor/media', [\App\Http\Controllers\ContentEmbedController::class, 'upload']);
         Route::post('posts', [PostController::class, 'store']);
         Route::put('posts/{post}', [PostController::class, 'update']);
         Route::delete('posts/{post}', [PostController::class, 'destroy']);

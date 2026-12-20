@@ -88,7 +88,11 @@ class EventController extends Controller
             $validated['cover_path'] = $this->handleMediaUpload($file, "church/{$event->church_id}/events/covers", $event->getRawOriginal('cover_path'));
         }
 
+        $previousDescription = $event->description;
         $event->update($validated);
+        if (array_key_exists('description', $validated)) {
+            app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($event->church_id, $previousDescription, $event->description);
+        }
         if ($request->has('category_ids')) {
             $event->categories()->sync($this->syncChurchCategories($request, CategoryType::EVENT->value, $event->church_id));
         }
@@ -120,7 +124,10 @@ class EventController extends Controller
             Storage::disk((string) config('media.disk'))->delete($event->getRawOriginal('cover_path'));
         }
 
+        $previousDescription = $event->description;
+        $churchId = $event->church_id;
         $event->delete();
+        app(\App\Support\EditorMediaCleaner::class)->cleanupRemoved($churchId, $previousDescription, '');
 
         if ($request->header('X-Inertia')) {
             Inertia::flash('toast', ['type' => 'success', 'message' => __('common.notifications.event_deleted')]);

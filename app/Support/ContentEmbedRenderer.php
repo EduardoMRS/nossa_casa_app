@@ -12,15 +12,83 @@ use Illuminate\Support\Str;
 
 class ContentEmbedRenderer
 {
+    public function __construct(
+        private readonly RichContentSanitizer $sanitizer = new RichContentSanitizer,
+    ) {}
+
     public function render(string $markdown, string $churchId): string
     {
-        $html = Str::markdown($markdown, ['html_input' => 'strip', 'allow_unsafe_links' => false]);
+        $html = Str::markdown($markdown, [
+            'html_input' => 'allow',
+            'allow_unsafe_links' => false,
+        ]);
 
-        return (string) preg_replace_callback(
-            '/<p>\[\[(form|media|post|event|library):([0-9A-HJKMNP-TV-Z]{26})\]\]<\/p>/i',
+        // Replace video embed tokens [[video:https://...]]
+        $html = (string) preg_replace_callback(
+            '/(?:<p>)?\[\[video:(https?:\/\/[^\s\]<>"]+)\]\]<\/p>|\[\[video:(https?:\/\/[^\s\]<>"]+)\]\](?!<\/p>)/i',
+            fn (array $matches): string => $this->renderVideoEmbed($matches[1] !== '' ? $matches[1] : ($matches[2] ?? '')) ?? $matches[0],
+            $html,
+        );
+
+        // Replace internal content embeds [[form|media|post|event|library:ULID]]
+        $html = (string) preg_replace_callback(
+            '/(?:<p>)?\[\[(form|media|post|event|library):([0-9A-HJKMNP-TV-Z]{26})\]\](?:<\/p>)?/i',
             fn (array $matches): string => $this->renderEmbed(strtolower($matches[1]), $matches[2], $churchId) ?? $matches[0],
             $html,
         );
+
+        // Refresh signed URLs for editor-uploaded images referencing #media=ULID
+        $html = (string) preg_replace_callback(
+            '/src="[^"]*#media=([0-9A-HJKMNP-TV-Z]{26})"/i',
+            function (array $matches) use ($churchId): string {
+                $media = Media::query()->where('church_id', $churchId)->find($matches[1]);
+
+                return $media ? 'src="'.$this->escape($media->url).'"' : $matches[0];
+            },
+            $html,
+        );
+
+        return $this->sanitizer->sanitize($html);
+    }
+
+    private function renderVideoEmbed(string $rawUrl): ?string
+    {
+        $url = trim(html_entity_decode($rawUrl, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        $embedSrc = null;
+
+        if (in_array($host, ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'], true)) {
+            $videoId = is_string($query['v'] ?? null) ? $query['v'] : null;
+
+            if (! $videoId && preg_match('#^/(?:embed|shorts|live)/([A-Za-z0-9_-]{6,20})#', $path, $m)) {
+                $videoId = $m[1];
+            }
+
+            if ($videoId && preg_match('/^[A-Za-z0-9_-]{6,20}$/', $videoId)) {
+                $embedSrc = "https://www.youtube-nocookie.com/embed/{$videoId}";
+            }
+        } elseif ($host === 'youtu.be' && preg_match('#^/([A-Za-z0-9_-]{6,20})#', $path, $m)) {
+            $embedSrc = "https://www.youtube-nocookie.com/embed/{$m[1]}";
+        } elseif (in_array($host, ['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'], true) && preg_match('#/(?:video/)?(\d{4,15})#', $path, $m)) {
+            $embedSrc = "https://player.vimeo.com/video/{$m[1]}";
+        }
+
+        if ($embedSrc !== null) {
+            $safeSrc = $this->escape($embedSrc);
+
+            return "<div class=\"content-embed content-embed-video\"><iframe src=\"{$safeSrc}\" loading=\"lazy\" allow=\"accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture\" allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe></div>";
+        }
+
+        if (preg_match('/\.(mp4|webm|ogg|mov)(\?.*)?$/i', $url)) {
+            $safeSrc = $this->escape($url);
+
+            return "<figure class=\"content-embed content-embed-media\"><video controls preload=\"metadata\" src=\"{$safeSrc}\"></video></figure>";
+        }
+
+        return null;
     }
 
     private function renderEmbed(string $type, string $id, string $churchId): ?string
