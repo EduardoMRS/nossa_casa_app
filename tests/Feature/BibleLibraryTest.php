@@ -275,3 +275,25 @@ test('authenticated user can persist bible reading position across devices and v
     $versionsEn = app(\App\Services\Bible\BibleApiClient::class)->versions('en');
     expect($versionsEn[0]['language_code'])->toBe('eng');
 });
+
+test('Bible search endpoint returns matching verses for a version', function () {
+    $owner = User::factory()->create();
+    createBibleChurch($owner);
+
+    $this->getJson('http://bible-church.test/api/bible/pt-almeida-1911/search?q=amou')
+        ->assertOk()
+        ->assertJsonPath('results.0.book_slug', 'joao')
+        ->assertJsonPath('results.0.chapter', 3)
+        ->assertJsonPath('results.0.verse', 16);
+});
+
+test('Harpa Crista and multi-language hymnal endpoints list collections and hymns', function () {
+    $this->getJson('/api/hymnal/collections')
+        ->assertOk()
+        ->assertJsonStructure(['collections' => [['id', 'name', 'language_code']]]);
+
+    $this->getJson('/api/hymnal/en-classic/hymns')
+        ->assertOk()
+        ->assertJsonPath('collection.id', 'en-classic')
+        ->assertJsonStructure(['hymns' => [['number', 'title', 'verses']]]);
+});

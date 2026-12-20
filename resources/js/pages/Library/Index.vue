@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, Download, Edit, ExternalLink, Share2 } from '@lucide/vue';
+import { BookOpen, Download, Edit, ExternalLink, Music, Share2 } from '@lucide/vue';
 import { computed, nextTick, onMounted, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import PublicFooter from '@/components/PublicFooter.vue';
@@ -28,6 +28,9 @@ defineProps<{
         description: string;
         href: string;
         versions_count: number;
+    } | null;
+    hymnal?: {
+        href: string;
     } | null;
 }>();
 const { t } = useI18n();
@@ -175,6 +178,50 @@ onMounted(() => {
                                 bible.title,
                                 bible.description,
                                 bible.href,
+                            )
+                        "
+                    >
+                        <Share2 class="size-4" /><span class="sr-only">{{
+                            t('share.button')
+                        }}</span>
+                    </button>
+                </article>
+                <article
+                    v-if="hymnal"
+                    class="flex flex-col rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-800 via-amber-900 to-stone-900 p-5 text-white shadow-sm"
+                >
+                    <div
+                        class="flex aspect-[3/2] w-full flex-col justify-between rounded-xl border border-white/20 bg-white/10 p-4 text-amber-100"
+                    >
+                        <Music class="size-6 text-amber-300" />
+                    </div>
+                    <p
+                        class="mt-4 text-[10px] font-bold text-amber-300 uppercase"
+                    >
+                        {{ t('library.hymnal.type') }}
+                    </p>
+                    <h2 class="mt-1 text-lg font-black">
+                        {{ t('library.hymnal.title') }}
+                    </h2>
+                    <p class="mt-2 flex-1 text-sm leading-6 text-amber-100">
+                        {{ t('library.hymnal.subtitle') }}
+                    </p>
+                    <Link
+                        :href="hymnal.href"
+                        class="mt-4 inline-flex items-center gap-2 self-end rounded-lg bg-white px-3 py-2 text-xs font-bold text-amber-950"
+                    >
+                        <Music class="size-4" />{{ t('library.hymnal.read') }}
+                    </Link>
+                    <button
+                        type="button"
+                        class="mt-3 inline-flex size-10 items-center justify-center self-end rounded-lg border border-white/40 text-white"
+                        :title="t('share.button')"
+                        :aria-label="t('share.button')"
+                        @click="
+                            shareLibraryItem(
+                                t('library.hymnal.title'),
+                                t('library.hymnal.subtitle'),
+                                hymnal.href,
                             )
                         "
                     >

@@ -10,11 +10,13 @@ import {
     Eraser,
     Highlighter,
     LoaderCircle,
+    Search,
     WifiOff,
     X,
 } from '@lucide/vue';
 import axios from 'axios';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import AppModal from '@/components/AppModal.vue';
 import { useI18n } from '@/lib/i18n';
 import {
     books as bibleBooks,
@@ -37,6 +39,17 @@ type BibleVersion = {
 type BibleBook = { slug: string; name: string };
 type BibleVerse = {
     book: string;
+    chapter: number;
+    verse: number;
+    text: string;
+    heading?: string | null;
+    note?: string | null;
+};
+
+type BibleSearchResult = {
+    book_slug: string;
+    book: string;
+    book_index: number;
     chapter: number;
     verse: number;
     text: string;
@@ -1053,6 +1066,133 @@ const handleOffline = (): void => {
     })();
 };
 
+const searchOpen = ref(false);
+const searchQuery = ref('');
+const searchLoading = ref(false);
+const searchPerformed = ref(false);
+const searchResults = ref<BibleSearchResult[]>([]);
+
+const normalizeSearchText = (value: string): string =>
+    value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+
+const searchOfflineCache = async (
+    targetVersion: string,
+    query: string,
+    limit = 40,
+): Promise<BibleSearchResult[]> => {
+    if (typeof window === 'undefined' || typeof caches === 'undefined') {
+        return [];
+    }
+
+    const needle = normalizeSearchText(query);
+    if (!needle) {
+        return [];
+    }
+
+    const results: BibleSearchResult[] = [];
+    const encodedVersion = encodeURIComponent(targetVersion);
+    const chapterUrlPrefix = `/api/bible/${encodedVersion}/books/`;
+    const bookIndexMap = new Map<string, number>();
+    books.value.forEach((b, idx) => bookIndexMap.set(b.slug, idx));
+
+    try {
+        const cacheKeys = await caches.keys();
+        const bibleCacheKeys = cacheKeys.filter((k) => k.includes('-bible-'));
+
+        for (const cacheKey of bibleCacheKeys) {
+            const cache = await caches.open(cacheKey);
+            const requests = await cache.keys();
+
+            for (const req of requests) {
+                const url = new URL(req.url);
+                if (
+                    !url.pathname.startsWith(chapterUrlPrefix) ||
+                    !url.pathname.includes('/chapters/')
+                ) {
+                    continue;
+                }
+
+                const response = await cache.match(req);
+                if (!response) {
+                    continue;
+                }
+
+                const payload = (await response.json()) as {
+                    verses?: BibleVerse[];
+                };
+                const matchParts = url.pathname.match(
+                    /\/books\/([^/]+)\/chapters\/(\d+)/,
+                );
+                const bookSlug = matchParts ? decodeURIComponent(matchParts[1]) : '';
+                const chapterNum = matchParts ? Number(matchParts[2]) : 1;
+
+                for (const v of payload.verses ?? []) {
+                    if (normalizeSearchText(v.text).includes(needle)) {
+                        results.push({
+                            book_slug: bookSlug,
+                            book: v.book || bookSlug,
+                            book_index: bookIndexMap.get(bookSlug) ?? 0,
+                            chapter: v.chapter || chapterNum,
+                            verse: v.verse,
+                            text: v.text,
+                        });
+
+                        if (results.length >= limit) {
+                            return results;
+                        }
+                    }
+                }
+            }
+        }
+    } catch {
+        return results;
+    }
+
+    return results;
+};
+
+const runBibleSearch = async (): Promise<void> => {
+    const trimmed = searchQuery.value.trim();
+    if (trimmed.length < 2 || !version.value) {
+        searchResults.value = [];
+        searchPerformed.value = false;
+
+        return;
+    }
+
+    searchLoading.value = true;
+    searchPerformed.value = true;
+
+    try {
+        if (isOnline.value) {
+            const { data } = await axios.get<{ results?: BibleSearchResult[] }>(
+                `/api/bible/${encodeURIComponent(version.value)}/search`,
+                {
+                    params: { q: trimmed },
+                },
+            );
+            searchResults.value = data.results ?? [];
+        } else {
+            searchResults.value = await searchOfflineCache(
+                version.value,
+                trimmed,
+            );
+        }
+    } catch {
+        searchResults.value = await searchOfflineCache(version.value, trimmed);
+    } finally {
+        searchLoading.value = false;
+    }
+};
+
+const jumpToSearchResult = async (result: BibleSearchResult): Promise<void> => {
+    searchOpen.value = false;
+    await loadBooks(result.book_slug, result.chapter, result.book_index);
+};
+
 onMounted(async () => {
     restoreReadingPosition();
     loadTextHighlights();
@@ -1149,7 +1289,7 @@ onBeforeUnmount(() => {
 
             <div
                 v-show="selectorsExpanded"
-                class="grid gap-3 border-t border-[var(--reader-border)] p-3 sm:p-4 md:grid-cols-[1.5fr_1fr_0.65fr_auto]"
+                class="grid gap-3 border-t border-[var(--reader-border)] p-3 sm:p-4 md:grid-cols-[1.4fr_1fr_0.65fr_auto_auto]"
             >
                 <label
                     class="grid gap-1 text-xs font-bold text-[var(--reader-muted)]"
@@ -1215,6 +1355,18 @@ onBeforeUnmount(() => {
                         </option>
                     </select>
                 </label>
+
+                <button
+                    type="button"
+                    class="mt-auto inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-[var(--reader-border)] bg-[var(--reader-bg)] px-3 text-xs font-bold text-[var(--reader-text)] transition hover:border-[var(--church-primary,#6750a4)]"
+                    :disabled="!version"
+                    :title="t('library.bible.search_title')"
+                    data-test="bible-search-open"
+                    @click="searchOpen = true"
+                >
+                    <Search class="size-4" />
+                    <span>{{ t('library.bible.search_button') }}</span>
+                </button>
 
                 <button
                     v-if="selectedVersionCanBeDownloaded"
@@ -1363,6 +1515,13 @@ onBeforeUnmount(() => {
                         :key="item.verse"
                         class="mr-1.5 inline"
                     >
+                        <span
+                            v-if="item.heading"
+                            class="mt-4 mb-1.5 block font-sans text-sm font-bold tracking-wide text-[var(--church-primary,#6750a4)]"
+                            data-test="bible-verse-heading"
+                        >
+                            {{ item.heading }}
+                        </span>
                         <sup
                             class="mr-1.5 select-none font-sans text-xs font-black text-[var(--church-primary,#6750a4)]"
                         >
@@ -1384,6 +1543,15 @@ onBeforeUnmount(() => {
                                 >{{ segment.text }}</mark><template v-else>{{
                                     segment.text
                                 }}</template></template></span>
+                        <span
+                            v-if="item.note"
+                            class="my-2 block rounded-lg border-l-2 border-[var(--church-primary,#6750a4)] bg-[var(--reader-surface)] px-3 py-1.5 font-sans text-xs leading-5 text-[var(--reader-muted)]"
+                            data-test="bible-verse-note"
+                        >
+                            <strong class="mr-1 font-bold"
+                                >{{ t('library.bible.study_note') }}:</strong
+                            >{{ item.note }}
+                        </span>
                     </span>
                 </p>
             </div>
@@ -1469,5 +1637,93 @@ onBeforeUnmount(() => {
                 </button>
             </footer>
         </article>
+
+        <AppModal
+            v-model:open="searchOpen"
+            :title="t('library.bible.search_title')"
+            size="lg"
+        >
+            <div class="grid gap-4">
+                <form
+                    class="flex flex-col gap-2 sm:flex-row"
+                    @submit.prevent="runBibleSearch"
+                >
+                    <input
+                        v-model="searchQuery"
+                        type="search"
+                        :placeholder="t('library.bible.search_placeholder')"
+                        class="h-11 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 focus:border-[var(--church-primary,#6750a4)] focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                        data-test="bible-search-input"
+                    />
+                    <button
+                        type="submit"
+                        :disabled="searchLoading || searchQuery.trim().length < 2"
+                        class="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--church-primary,#6750a4)] px-4 text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-50"
+                    >
+                        <LoaderCircle
+                            v-if="searchLoading"
+                            class="size-4 animate-spin"
+                        />
+                        <Search v-else class="size-4" />
+                        <span>{{ t('library.bible.search_button') }}</span>
+                    </button>
+                </form>
+
+                <p
+                    v-if="!searchPerformed"
+                    class="text-center text-xs text-slate-500 dark:text-slate-400"
+                >
+                    {{ t('library.bible.search_min_chars') }}
+                </p>
+
+                <div
+                    v-else-if="searchLoading"
+                    class="flex items-center justify-center gap-2 py-8 text-sm text-slate-500"
+                >
+                    <LoaderCircle class="size-5 animate-spin" />
+                    <span>{{ t('library.bible.search_loading') }}</span>
+                </div>
+
+                <p
+                    v-else-if="!searchResults.length"
+                    class="rounded-xl border border-dashed border-slate-300 py-8 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400"
+                >
+                    {{ t('library.bible.search_empty') }}
+                </p>
+
+                <div
+                    v-else
+                    class="grid max-h-[55vh] gap-2 overflow-y-auto pr-1"
+                >
+                    <p
+                        class="text-xs font-semibold text-slate-500 dark:text-slate-400"
+                    >
+                        {{
+                            t('library.bible.search_results_count', {
+                                count: searchResults.length,
+                            })
+                        }}
+                    </p>
+                    <button
+                        v-for="item in searchResults"
+                        :key="`${item.book_slug}-${item.chapter}-${item.verse}`"
+                        type="button"
+                        class="grid gap-1 rounded-xl border border-slate-200 p-3 text-left transition hover:border-[var(--church-primary,#6750a4)] hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+                        @click="jumpToSearchResult(item)"
+                    >
+                        <span
+                            class="text-xs font-bold text-[var(--church-primary,#6750a4)]"
+                        >
+                            {{ item.book }} {{ item.chapter }}:{{ item.verse }}
+                        </span>
+                        <span
+                            class="line-clamp-3 text-sm leading-6 text-slate-700 dark:text-slate-200"
+                        >
+                            {{ item.text }}
+                        </span>
+                    </button>
+                </div>
+            </div>
+        </AppModal>
     </div>
 </template>

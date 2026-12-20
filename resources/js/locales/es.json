@@ -1578,7 +1578,31 @@
                 "pink": "Resaltar en rosa",
                 "purple": "Resaltar en morado"
             },
-            "navigation": "Navegación"
+            "navigation": "Navegación",
+            "search_button": "Buscar en la Biblia",
+            "search_placeholder": "Buscar por palabra o frase...",
+            "search_empty": "No se encontraron versículos para esta búsqueda.",
+            "search_hint": "Escribe al menos 2 caracteres para buscar en esta versión.",
+            "study_note": "Nota de estudio"
+        },
+        "hymnal": {
+            "title": "Himnario Cristiano",
+            "type": "Himnario",
+            "description": "Canta himnos cristianos clásicos en línea y sin conexión con búsqueda por número, título o letra.",
+            "open": "Abrir himnario",
+            "collection": "Himnario",
+            "search_placeholder": "Buscar por número, título o letra...",
+            "empty": "No se encontró ningún himno para esta búsqueda.",
+            "chorus": "Coro",
+            "previous": "Himno anterior",
+            "next": "Siguiente himno",
+            "back_to_list": "Todos los himnos",
+            "offline_download": "Guardar offline",
+            "offline_saved": "Disponible offline",
+            "offline_saving": "Guardando offline...",
+            "offline_error": "No se pudo guardar el himnario sin conexión.",
+            "load_error": "No se pudieron cargar los himnos. Verifica tu conexión o guárdalo offline primero.",
+            "hymns_count": "{count} himnos"
         }
     },
     "reader": {

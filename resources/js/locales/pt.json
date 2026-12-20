@@ -1578,7 +1578,31 @@
                 "pink": "Marcar em rosa",
                 "purple": "Marcar em roxo"
             },
-            "navigation": "Navegação"
+            "navigation": "Navegação",
+            "search_button": "Pesquisar na Bíblia",
+            "search_placeholder": "Pesquisar por palavra ou trecho...",
+            "search_empty": "Nenhum versículo encontrado para esta busca.",
+            "search_hint": "Digite pelo menos 2 caracteres para pesquisar nesta versão.",
+            "study_note": "Nota de estudo"
+        },
+        "hymnal": {
+            "title": "Harpa Cristã",
+            "type": "Hinário",
+            "description": "Acesse os hinos da Harpa Cristã e hinários cristãos online e offline com busca por número, título ou letra.",
+            "open": "Abrir Harpa",
+            "collection": "Hinário",
+            "search_placeholder": "Buscar por número, título ou letra...",
+            "empty": "Nenhum hino encontrado para esta busca.",
+            "chorus": "Coro",
+            "previous": "Hino anterior",
+            "next": "Próximo hino",
+            "back_to_list": "Todos os hinos",
+            "offline_download": "Salvar offline",
+            "offline_saved": "Disponível offline",
+            "offline_saving": "Salvando offline...",
+            "offline_error": "Não foi possível salvar o hinário offline.",
+            "load_error": "Não foi possível carregar os hinos. Verifique sua conexão ou salve offline antes.",
+            "hymns_count": "{count} hinos"
         }
     },
     "reader": {

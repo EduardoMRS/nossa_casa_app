@@ -86,11 +86,14 @@ Route::middleware('church.context:public')->group(function () {
     Route::get('content/library/bible', [PublicContentController::class, 'bible'])->name('api.content.library.bible');
     Route::get('content/live-streams/{liveStream}', [PublicContentController::class, 'liveStream'])->name('api.content.live-streams.show');
     Route::get('bible/{version}/offline', [BibleController::class, 'offline'])->name('bible.offline');
+    Route::get('bible/{version}/search', [BibleController::class, 'search'])->name('bible.search');
     Route::get('bible/{version}/books', [BibleController::class, 'books'])->name('bible.books');
     Route::get('bible/{version}/books/{book}/chapters', [BibleController::class, 'chapters'])->name('bible.chapters');
     Route::get('bible/{version}/books/{book}/chapters/{chapter}', [BibleController::class, 'chapter'])
         ->whereNumber('chapter')
         ->name('bible.chapter');
+    Route::get('hymnal/collections', [\App\Http\Controllers\HymnalController::class, 'collections'])->name('hymnal.collections');
+    Route::get('hymnal/{collection}/hymns', [\App\Http\Controllers\HymnalController::class, 'hymns'])->name('hymnal.hymns');
     Route::get('communities', [CommunityController::class, 'index']);
     Route::get('communities/{slug}', [CommunityController::class, 'show']);
     Route::get('churches', [ChurchController::class, 'index']);

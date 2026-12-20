@@ -70,6 +70,20 @@ class BibleController extends Controller
         );
     }
 
+    public function search(Request $request, string $version): JsonResponse
+    {
+        $allowedVersion = $this->allowedVersion($version);
+        $query = trim((string) $request->query('q', ''));
+
+        if (mb_strlen($query) < 2) {
+            return response()->json(['results' => []]);
+        }
+
+        return $this->respond(fn (): array => [
+            'results' => $this->bible->search($allowedVersion, $query),
+        ]);
+    }
+
     public function saveReadingPosition(Request $request): JsonResponse
     {
         $user = $request->user();

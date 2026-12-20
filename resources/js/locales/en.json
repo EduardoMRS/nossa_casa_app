@@ -1578,7 +1578,31 @@
                 "pink": "Highlight in pink",
                 "purple": "Highlight in purple"
             },
-            "navigation": "Navigation"
+            "navigation": "Navigation",
+            "search_button": "Search Bible",
+            "search_placeholder": "Search by word or phrase...",
+            "search_empty": "No verses found for this search.",
+            "search_hint": "Type at least 2 characters to search in this version.",
+            "study_note": "Study note"
+        },
+        "hymnal": {
+            "title": "Christian Hymnal",
+            "type": "Hymnal",
+            "description": "Sing classic Christian hymns online and offline with instant search by number, title, or lyrics.",
+            "open": "Open hymnal",
+            "collection": "Hymnal",
+            "search_placeholder": "Search by number, title, or lyrics...",
+            "empty": "No hymn matched your search.",
+            "chorus": "Chorus",
+            "previous": "Previous hymn",
+            "next": "Next hymn",
+            "back_to_list": "All hymns",
+            "offline_download": "Save offline",
+            "offline_saved": "Available offline",
+            "offline_saving": "Saving offline...",
+            "offline_error": "Could not save hymnal offline.",
+            "load_error": "Could not load hymns. Check your connection or save offline first.",
+            "hymns_count": "{count} hymns"
         }
     },
     "reader": {

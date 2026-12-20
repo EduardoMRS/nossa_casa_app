@@ -41,6 +41,9 @@ final readonly class LibraryQuery
         return new CanonicalData([
             'items' => $items->toArray(),
             'bible' => $church ? $this->bibleCard($church) : null,
+            'hymnal' => [
+                'href' => route('library.hymnal'),
+            ],
         ]);
     }
 

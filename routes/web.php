@@ -240,6 +240,8 @@ Route::group([
 
     Route::get('/library', [PublicLibraryController::class, 'index'])->name('library.index');
     Route::get('/library/bible', [PublicLibraryController::class, 'bible'])->name('library.bible');
+    Route::get('/library/hymnal', [PublicLibraryController::class, 'hymnal'])->name('library.hymnal');
+    Route::get('/harpa', [PublicLibraryController::class, 'hymnal'])->name('library.harpa');
     if (! $isWayfinderGeneration) {
         Route::get('/biblioteca', [PublicLibraryController::class, 'index']);
         Route::get('/biblioteca/biblia', [PublicLibraryController::class, 'bible']);

@@ -15,20 +15,16 @@ class BibleApiClient
 {
     /** @var list<string> */
     private const EXCLUDED_EDITION_KEYWORDS = [
-        'apocrypha',
         'catholic',
         'catolic',
+        'ave maria',
+        'cnbb',
         'douay',
         'vulgate',
-        'ave maria',
         'jerusalem',
-        'cnbb',
+        'apocrypha',
         'deuterocanon',
-        'torah',
-        'tanakh',
-        'quran',
-        'mormon',
-        'septuagint',
+        'pastoral',
     ];
 
     /** @return list<array{id: string, name: string, abbreviation: string, language: string, language_code: string, scope: string, copyright: string, offline_available: bool}> */
@@ -242,17 +238,69 @@ class BibleApiClient
 
             return array_values(collect(is_array($payload) ? $payload : [])
                 ->filter(fn (mixed $verse): bool => is_array($verse) && filled($verse['text'] ?? null))
-                ->map(fn (array $verse): array => [
+                ->map(fn (array $verse): array => array_filter([
                     'book' => (string) ($verse['book'] ?? $book),
                     'chapter' => (int) ($verse['chapter'] ?? $chapter),
                     'verse' => (int) ($verse['verse'] ?? 0),
                     'text' => (string) $verse['text'],
-                ])
+                    'heading' => filled($verse['heading'] ?? $verse['title'] ?? $verse['subheading'] ?? null)
+                        ? (string) ($verse['heading'] ?? $verse['title'] ?? $verse['subheading'])
+                        : null,
+                    'note' => filled($verse['note'] ?? $verse['commentary'] ?? null)
+                        ? (string) ($verse['note'] ?? $verse['commentary'])
+                        : null,
+                ], fn (mixed $value): bool => $value !== null))
                 ->unique('verse')
                 ->sortBy('verse')
                 ->values()
                 ->all());
         });
+    }
+
+    /** @return list<array{book_slug: string, book_name: string, book_index: int, chapter: int, verse: int, text: string}> */
+    public function search(string $version, string $query, int $limit = 40): array
+    {
+        $needle = Str::lower(Str::ascii(trim($query)));
+        if (mb_strlen($needle) < 2) {
+            return [];
+        }
+
+        $bundle = null;
+        if ($this->canDownloadOffline($version)) {
+            $bundle = $this->offlineBundle($version);
+        } elseif ($this->isConfiguredOnlineVersion($version)) {
+            $bundle = $this->onlineBundle($version);
+        }
+
+        if (! is_array($bundle)) {
+            return [];
+        }
+
+        $results = [];
+
+        foreach ($bundle['books'] as $bookIndex => $book) {
+            foreach ($book['chapters'] as $chapter) {
+                foreach ($chapter['verses'] as $verse) {
+                    $haystack = Str::lower(Str::ascii((string) ($verse['text'] ?? '')));
+                    if (str_contains($haystack, $needle)) {
+                        $results[] = [
+                            'book_slug' => (string) $book['slug'],
+                            'book_name' => (string) $book['name'],
+                            'book_index' => (int) $bookIndex,
+                            'chapter' => (int) $chapter['chapter'],
+                            'verse' => (int) $verse['verse'],
+                            'text' => (string) $verse['text'],
+                        ];
+
+                        if (count($results) >= $limit) {
+                            return $results;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $results;
     }
 
     /** @return array{book: string, chapter: int, verse: int, text: string} */

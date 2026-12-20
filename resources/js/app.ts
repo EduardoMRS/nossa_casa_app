@@ -108,7 +108,7 @@ createInertiaApp({
                 return null;
             case name === 'settings/Workspace':
                 return null;
-            case name === 'Library/Bible':
+            case name === 'Library/Bible' || name === 'Library/Hymnal':
                 return ReaderLayout;
             case name.startsWith('auth/'):
                 return AuthLayout;
