@@ -46,11 +46,13 @@ test('public Wiki page is pastor-focused and excludes server/environment setup t
         ),
     ) as { wiki?: unknown };
 
+    assert.match(wiki, /data-test="wiki-docs-header"/);
     assert.match(wiki, /data-test="wiki-search-input"/);
     assert.match(wiki, /data-test="wiki-article-card"/);
     assert.match(wiki, /data-test="wiki-category-card"/);
     assert.match(wiki, /activeSlug/);
-    assert.match(wiki, /PortalHeader/);
+    assert.doesNotMatch(wiki, /PortalHeader/);
+    assert.doesNotMatch(wiki, /PublicFooter/);
 
     const portal = readFileSync(
         new URL('../../resources/js/pages/Portal/Index.vue', import.meta.url),

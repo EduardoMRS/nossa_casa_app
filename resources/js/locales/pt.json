@@ -2610,7 +2610,13 @@
         "jump_to_guide": "Trocar de guia",
         "portal_cta_title": "É pastor ou organizador da igreja?",
         "portal_cta_description": "Acesse nosso Guia da Igreja passo a passo: da configuração inicial e postagens até Kids Check-in, WhatsApp compartilhado com IA, Lojinha, Cupons e Lives.",
-        "portal_cta_button": "Abrir Guia da Igreja (Wiki)"
+        "portal_cta_button": "Abrir Guia da Igreja (Wiki)",
+        "back_to_portal": "Voltar ao portal",
+        "on_this_page": "Nesta página",
+        "section_overview": "Resumo",
+        "section_steps": "Passo a passo",
+        "section_tip": "Dica pastoral",
+        "menu_topics": "Tópicos"
     },
     "store": {
         "title": "Lojinha da Igreja",

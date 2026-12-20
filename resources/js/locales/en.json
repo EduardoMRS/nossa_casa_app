@@ -2610,7 +2610,13 @@
         "jump_to_guide": "Switch guide",
         "portal_cta_title": "Are you a pastor or church organizer?",
         "portal_cta_description": "Explore our step-by-step Church Guide covering everything from first setup and posts to Kids Check-in, shared WhatsApp with AI, Store, Coupons and Live Streams.",
-        "portal_cta_button": "Open Church Guide (Wiki)"
+        "portal_cta_button": "Open Church Guide (Wiki)",
+        "back_to_portal": "Back to portal",
+        "on_this_page": "On this page",
+        "section_overview": "Overview",
+        "section_steps": "Step by step",
+        "section_tip": "Pastoral tip",
+        "menu_topics": "Topics"
     },
     "store": {
         "title": "Church Store",

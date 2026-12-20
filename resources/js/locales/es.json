@@ -2610,7 +2610,13 @@
         "jump_to_guide": "Cambiar de guía",
         "portal_cta_title": "¿Eres pastor u organizador de la iglesia?",
         "portal_cta_description": "Explora nuestra Guía de la Iglesia paso a paso: desde la configuración inicial y publicaciones hasta Kids Check-in, WhatsApp compartido con IA, Tienda, Cupones y Lives.",
-        "portal_cta_button": "Abrir Guía de la Iglesia (Wiki)"
+        "portal_cta_button": "Abrir Guía de la Iglesia (Wiki)",
+        "back_to_portal": "Volver al portal",
+        "on_this_page": "En esta página",
+        "section_overview": "Resumen",
+        "section_steps": "Paso a paso",
+        "section_tip": "Consejo pastoral",
+        "menu_topics": "Temas"
     },
     "store": {
         "title": "Tienda de la Iglesia",
