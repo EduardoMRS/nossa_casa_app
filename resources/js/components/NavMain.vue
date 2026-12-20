@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/sidebar';
 import { useCurrentUrl } from '@/composables/useCurrentUrl';
 import { useI18n } from '@/lib/i18n';
+import { toUrl } from '@/lib/utils';
 import type { NavItem } from '@/types';
 
 defineProps<{
@@ -89,7 +90,16 @@ const { t } = useI18n();
                     :tooltip="item.title"
                     class="data-[active=true]:bg-indigo-600 data-[active=true]:font-bold data-[active=true]:text-white"
                 >
-                    <Link :href="item.href">
+                    <a
+                        v-if="item.external"
+                        :href="toUrl(item.href)"
+                        :target="item.target"
+                        :rel="item.target === '_blank' ? 'noopener noreferrer' : undefined"
+                    >
+                        <component :is="item.icon" />
+                        <span>{{ item.title }}</span>
+                    </a>
+                    <Link v-else :href="item.href">
                         <component :is="item.icon" />
                         <span>{{ item.title }}</span>
                     </Link>

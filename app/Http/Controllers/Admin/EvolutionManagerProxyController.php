@@ -6,15 +6,30 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Throwable;
 
 class EvolutionManagerProxyController extends Controller
 {
-    public function __invoke(Request $request, string $path = ''): Response
+    private const PROXY_PREFIX = '/manager/evolution';
+
+    public function __invoke(Request $request, string $path = ''): SymfonyResponse
     {
         abort_unless($request->user()?->role === UserRole::SYSTEM, 403);
+
+        if ($request->header('X-Inertia')) {
+            return Inertia::location($request->fullUrl());
+        }
+
+        if ($path === '' && $request->isMethod('GET')) {
+            $query = $request->getQueryString();
+            $destination = self::PROXY_PREFIX.'/manager/'.($query ? '?'.$query : '');
+
+            return redirect($destination);
+        }
 
         $baseUrl = rtrim((string) config('services.evolution_go.base_url'), '/');
         $targetUrl = $baseUrl.'/'.ltrim($path, '/');
@@ -24,18 +39,16 @@ class EvolutionManagerProxyController extends Controller
         }
 
         $headers = [];
+        foreach (['Authorization', 'apikey', 'api_access_token', 'Content-Type', 'Accept', 'X-Requested-With'] as $headerName) {
+            $value = $request->header($headerName);
+            if (is_string($value) && $value !== '') {
+                $headers[$headerName] = $value;
+            }
+        }
+
         $apiKey = (string) config('services.evolution_go.api_key');
-
-        if ($apiKey !== '') {
+        if ($apiKey !== '' && ! isset($headers['apikey']) && ! isset($headers['api_access_token'])) {
             $headers['apikey'] = $apiKey;
-        }
-
-        if ($request->header('Content-Type')) {
-            $headers['Content-Type'] = (string) $request->header('Content-Type');
-        }
-
-        if ($request->header('Accept')) {
-            $headers['Accept'] = (string) $request->header('Accept');
         }
 
         $options = [];
@@ -46,11 +59,15 @@ class EvolutionManagerProxyController extends Controller
 
         try {
             $upstream = Http::withHeaders($headers)
+                ->withoutRedirecting()
                 ->connectTimeout(5)
                 ->timeout(30)
                 ->send($request->method(), $targetUrl, $options);
         } catch (ConnectionException|Throwable $exception) {
-            report($exception);
+            Log::warning('Evolution Go proxy unreachable', [
+                'url' => $targetUrl,
+                'error' => $exception->getMessage(),
+            ]);
 
             if ($request->expectsJson()) {
                 return response(
@@ -70,8 +87,38 @@ class EvolutionManagerProxyController extends Controller
         }
 
         $contentType = $upstream->header('Content-Type') ?: 'text/html; charset=utf-8';
+        $body = $upstream->body();
 
-        return response($upstream->body(), $upstream->status())
+        if (str_contains(strtolower($contentType), 'text/html')) {
+            $body = $this->rewriteHtmlRootPaths($body);
+        }
+
+        $response = response($body, $upstream->status())
             ->header('Content-Type', $contentType);
+
+        $location = $upstream->header('Location');
+        if (is_string($location) && $location !== '') {
+            $response->header('Location', $this->rewriteLocationHeader($location));
+        }
+
+        return $response;
+    }
+
+    private function rewriteLocationHeader(string $location): string
+    {
+        if (str_starts_with($location, '/') && ! str_starts_with($location, '//') && ! str_starts_with($location, self::PROXY_PREFIX)) {
+            return self::PROXY_PREFIX.$location;
+        }
+
+        return $location;
+    }
+
+    private function rewriteHtmlRootPaths(string $html): string
+    {
+        return (string) preg_replace(
+            '/(href|src|action)=([\'"])\/(?!\/|manager\/evolution(?:\/|$))/i',
+            '$1=$2'.self::PROXY_PREFIX.'/',
+            $html,
+        );
     }
 }

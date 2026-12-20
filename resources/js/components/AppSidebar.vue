@@ -371,6 +371,8 @@ const administrationNavItems = computed<NavItem[]>(() => [
                   title: 'Evolution Go',
                   href: '/manager/evolution',
                   icon: MessageCircle,
+                  external: true,
+                  target: '_blank',
               },
           ]
         : []),

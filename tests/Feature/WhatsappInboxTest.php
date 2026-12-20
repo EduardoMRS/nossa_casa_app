@@ -100,16 +100,32 @@ test('webhook receives inbound message and users can assume, reply, and forward 
 
 test('evolution manager proxy is restricted strictly to system users', function (UserRole $role, bool $allowed) {
     Http::fake([
-        'http://evolution-go:8080/*' => Http::response('<html>Evolution Manager</html>', 200, ['Content-Type' => 'text/html']),
+        'http://evolution-go:8080/manager/*' => Http::response(
+            '<html><head><link href="/assets/app.css"></head><body>Evolution Manager</body></html>',
+            200,
+            ['Content-Type' => 'text/html'],
+        ),
     ]);
 
     $user = User::factory()->create(['role' => $role]);
-    $response = $this->actingAs($user)->get('/manager/evolution');
+    $rootResponse = $this->actingAs($user)->get('/manager/evolution');
 
     if ($allowed) {
-        $response->assertOk()->assertSee('Evolution Manager');
+        $rootResponse->assertRedirect('/manager/evolution/manager/');
+
+        $this->actingAs($user)
+            ->get('/manager/evolution/manager/')
+            ->assertOk()
+            ->assertSee('Evolution Manager')
+            ->assertSee('/manager/evolution/assets/app.css', false);
+
+        $this->actingAs($user)
+            ->withHeader('X-Inertia', 'true')
+            ->get('/manager/evolution')
+            ->assertStatus(409)
+            ->assertHeader('X-Inertia-Location');
     } else {
-        $response->assertForbidden();
+        $rootResponse->assertForbidden();
     }
 })->with([
     'system' => [UserRole::SYSTEM, true],
