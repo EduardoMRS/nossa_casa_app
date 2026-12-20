@@ -2601,7 +2601,16 @@
                 "step_3": "Em isenções de 100%, o checkout e o comprovante destacam R$ 0,00 preservando o valor nominal e o percentual descontado para transparência contábil.",
                 "tip": "Ideal para isentar voluntários, obreiros e palestrantes sem distorcer o fechamento financeiro."
             }
-        }
+        },
+        "back_to_index": "Todos os tópicos",
+        "previous_guide": "Guia anterior",
+        "next_guide": "Próximo guia",
+        "read_guide": "Ler guia",
+        "articles_count": "{count} guias",
+        "jump_to_guide": "Trocar de guia",
+        "portal_cta_title": "É pastor ou organizador da igreja?",
+        "portal_cta_description": "Acesse nosso Guia da Igreja passo a passo: da configuração inicial e postagens até Kids Check-in, WhatsApp compartilhado com IA, Lojinha, Cupons e Lives.",
+        "portal_cta_button": "Abrir Guia da Igreja (Wiki)"
     },
     "store": {
         "title": "Lojinha da Igreja",

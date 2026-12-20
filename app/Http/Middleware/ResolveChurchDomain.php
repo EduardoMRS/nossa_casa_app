@@ -100,6 +100,7 @@ class ResolveChurchDomain
             'legacy.legal.privacy',
             'legacy.wiki',
             'wiki.index',
+            'wiki.show',
             'legacy.communities.show',
             'communities.show',
             'groups.index',

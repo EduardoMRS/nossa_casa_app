@@ -182,7 +182,8 @@ Route::group([
 ], function () use ($isWayfinderGeneration) {
     Route::get('/', [PortalController::class, 'index'])->name('home');
     Route::view('/privacy-and-terms', 'legal.privacy')->name('legal.privacy');
-    Route::get('/wiki', fn () => Inertia::render('Wiki/Index'))->name('wiki.index');
+    Route::get('/wiki', fn () => Inertia::render('Wiki/Index', ['activeSlug' => null]))->name('wiki.index');
+    Route::get('/wiki/{slug}', fn (string $locale, string $slug) => Inertia::render('Wiki/Index', ['activeSlug' => $slug]))->name('wiki.show');
     Route::get('/communities/{community:slug}', PortalCommunityController::class)->name('communities.show');
     Route::get('/network', PublicChurchNetworkController::class)->name('church.network');
     Route::get('/give', [TreasuryController::class, 'show'])->name('treasury.show');

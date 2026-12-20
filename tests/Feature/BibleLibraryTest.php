@@ -301,5 +301,13 @@ test('Harpa Crista and multi-language hymnal endpoints list collections and hymn
 test('public church wiki page is accessible for pastors and organizers', function () {
     $this->get('/pt/wiki')
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('Wiki/Index'));
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Wiki/Index')
+            ->where('activeSlug', null));
+
+    $this->get('/pt/wiki/whatsapp')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Wiki/Index')
+            ->where('activeSlug', 'whatsapp'));
 });

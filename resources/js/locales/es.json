@@ -2601,7 +2601,16 @@
                 "step_3": "En exenciones del 100%, el checkout muestra R$ 0,00 conservando el descuento nominal y el porcentaje efectivo para la contabilidad.",
                 "tip": "Ideal para eximir a voluntarios y obreros sin distorsionar los informes financieros."
             }
-        }
+        },
+        "back_to_index": "Todos los temas",
+        "previous_guide": "Guía anterior",
+        "next_guide": "Siguiente guía",
+        "read_guide": "Leer guía",
+        "articles_count": "{count} guías",
+        "jump_to_guide": "Cambiar de guía",
+        "portal_cta_title": "¿Eres pastor u organizador de la iglesia?",
+        "portal_cta_description": "Explora nuestra Guía de la Iglesia paso a paso: desde la configuración inicial y publicaciones hasta Kids Check-in, WhatsApp compartido con IA, Tienda, Cupones y Lives.",
+        "portal_cta_button": "Abrir Guía de la Iglesia (Wiki)"
     },
     "store": {
         "title": "Tienda de la Iglesia",

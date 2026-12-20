@@ -2601,7 +2601,16 @@
                 "step_3": "Full exemptions explicitly display R$ 0.00 on checkout and receipts while preserving nominal discount and effective percentage for accounting.",
                 "tip": "Ideal for exempting volunteers, speakers or scholarship students without distorting financial reports."
             }
-        }
+        },
+        "back_to_index": "All guide topics",
+        "previous_guide": "Previous guide",
+        "next_guide": "Next guide",
+        "read_guide": "Read guide",
+        "articles_count": "{count} guides",
+        "jump_to_guide": "Switch guide",
+        "portal_cta_title": "Are you a pastor or church organizer?",
+        "portal_cta_description": "Explore our step-by-step Church Guide covering everything from first setup and posts to Kids Check-in, shared WhatsApp with AI, Store, Coupons and Live Streams.",
+        "portal_cta_button": "Open Church Guide (Wiki)"
     },
     "store": {
         "title": "Church Store",

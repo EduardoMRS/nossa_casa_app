@@ -48,7 +48,16 @@ test('public Wiki page is pastor-focused and excludes server/environment setup t
 
     assert.match(wiki, /data-test="wiki-search-input"/);
     assert.match(wiki, /data-test="wiki-article-card"/);
+    assert.match(wiki, /data-test="wiki-category-card"/);
+    assert.match(wiki, /activeSlug/);
     assert.match(wiki, /PortalHeader/);
+
+    const portal = readFileSync(
+        new URL('../../resources/js/pages/Portal/Index.vue', import.meta.url),
+        'utf8',
+    );
+    assert.match(portal, /data-test="portal-wiki-banner"/);
+    assert.match(portal, /\/\$\{locale\}\/wiki/);
 
     const wikiText = JSON.stringify(pt.wiki ?? {}).toLowerCase();
     assert.doesNotMatch(wikiText, /docker|\.env|evolution-go|postgres|artisan/);

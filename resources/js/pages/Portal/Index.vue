@@ -570,6 +570,13 @@ const rejectRequest = async (request: RegistrationRequest): Promise<void> => {
                                 class="rounded-xl border border-white/30 px-5 py-3 text-center text-sm font-black"
                                 >{{ t('portal.hero.join') }}</Link
                             >
+                            <Link
+                                :href="`/${locale}/wiki`"
+                                class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20"
+                                ><BookOpen class="size-4" />{{
+                                    t('wiki.nav_label')
+                                }}</Link
+                            >
                         </div>
                     </div>
                     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
@@ -1086,6 +1093,38 @@ const rejectRequest = async (request: RegistrationRequest): Promise<void> => {
                             </div>
                         </article>
                     </div>
+                </div>
+            </section>
+
+            <section
+                data-test="portal-wiki-banner"
+                class="mx-auto max-w-6xl px-4 pb-12 sm:px-5 lg:px-8"
+            >
+                <div
+                    class="flex flex-col items-start justify-between gap-6 rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-900 p-6 text-white shadow-lg sm:p-8 lg:flex-row lg:items-center"
+                >
+                    <div class="max-w-2xl space-y-2">
+                        <span
+                            class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold text-indigo-100 uppercase"
+                        >
+                            <BookOpen class="size-3.5" />
+                            {{ t('wiki.kicker') }}
+                        </span>
+                        <h2 class="text-2xl font-black sm:text-3xl">
+                            {{ t('wiki.portal_cta_title') }}
+                        </h2>
+                        <p class="text-sm leading-6 text-indigo-100 sm:text-base">
+                            {{ t('wiki.portal_cta_description') }}
+                        </p>
+                    </div>
+                    <Link
+                        :href="`/${locale}/wiki`"
+                        class="inline-flex shrink-0 items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-black text-indigo-950 shadow-sm transition hover:bg-indigo-50"
+                    >
+                        <BookOpen class="size-4" />
+                        {{ t('wiki.portal_cta_button') }}
+                        <ArrowRight class="size-4" />
+                    </Link>
                 </div>
             </section>
         </main>

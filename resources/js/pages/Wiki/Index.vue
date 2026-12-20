@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
 import {
+    ArrowLeft,
+    ArrowRight,
     Baby,
     BookMarked,
     BookOpen,
     CalendarCheck,
+    ChevronRight,
     ClipboardList,
     FileText,
     GraduationCap,
@@ -25,6 +28,7 @@ import {
 } from '@lucide/vue';
 import { computed, ref, type Component } from 'vue';
 import PortalHeader from '@/components/PortalHeader.vue';
+import PublicFooter from '@/components/PublicFooter.vue';
 import { useI18n } from '@/lib/i18n';
 
 type WikiCategoryId =
@@ -43,10 +47,13 @@ type WikiArticleConfig = {
     stepsCount: number;
 };
 
-const { t } = useI18n();
+const props = defineProps<{
+    activeSlug?: string | null;
+}>();
+
+const { locale, t } = useI18n();
 
 const searchQuery = ref('');
-const selectedCategory = ref<'all' | WikiCategoryId>('all');
 
 const categories: WikiCategoryId[] = [
     'getting_started',
@@ -198,6 +205,7 @@ const resolvedArticles = computed(() =>
 
         return {
             ...item,
+            href: `/${locale.value}/wiki/${item.id}`,
             title: t(`wiki.articles.${item.id}.title`),
             summary: t(`wiki.articles.${item.id}.summary`),
             tip: t(`wiki.articles.${item.id}.tip`),
@@ -208,21 +216,45 @@ const resolvedArticles = computed(() =>
     }),
 );
 
-const filteredArticles = computed(() => {
+const activeArticle = computed(() => {
+    if (!props.activeSlug) {
+        return null;
+    }
+
+    return (
+        resolvedArticles.value.find((item) => item.id === props.activeSlug) ??
+        null
+    );
+});
+
+const activeIndex = computed(() =>
+    activeArticle.value
+        ? resolvedArticles.value.findIndex(
+              (item) => item.id === activeArticle.value?.id,
+          )
+        : -1,
+);
+
+const previousArticle = computed(() =>
+    activeIndex.value > 0
+        ? resolvedArticles.value[activeIndex.value - 1]
+        : null,
+);
+
+const nextArticle = computed(() =>
+    activeIndex.value >= 0 &&
+    activeIndex.value < resolvedArticles.value.length - 1
+        ? resolvedArticles.value[activeIndex.value + 1]
+        : null,
+);
+
+const searchResults = computed(() => {
     const q = normalize(searchQuery.value.trim());
+    if (!q) {
+        return [];
+    }
 
     return resolvedArticles.value.filter((article) => {
-        if (
-            selectedCategory.value !== 'all' &&
-            article.category !== selectedCategory.value
-        ) {
-            return false;
-        }
-
-        if (!q) {
-            return true;
-        }
-
         const haystack = normalize(
             [
                 article.title,
@@ -237,6 +269,14 @@ const filteredArticles = computed(() => {
     });
 });
 
+const groupedCategories = computed(() =>
+    categories.map((catId) => ({
+        id: catId,
+        label: t(`wiki.categories.${catId}`),
+        articles: resolvedArticles.value.filter((a) => a.category === catId),
+    })),
+);
+
 const levelBadgeClass = (level: WikiLevel): string => {
     if (level === 'basic') {
         return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800';
@@ -247,40 +287,60 @@ const levelBadgeClass = (level: WikiLevel): string => {
 
     return 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
 };
+
+const onSelectMobileGuide = (event: Event): void => {
+    const slug = (event.target as HTMLSelectElement).value;
+    if (!slug) {
+        router.visit(`/${locale.value}/wiki`);
+    } else {
+        router.visit(`/${locale.value}/wiki/${slug}`);
+    }
+};
 </script>
 
 <template>
     <div
-        class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+        class="flex min-h-screen flex-col bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
     >
-        <Head :title="t('wiki.kicker')" />
+        <Head
+            :title="
+                activeArticle
+                    ? `${activeArticle.title} · ${t('wiki.kicker')}`
+                    : t('wiki.kicker')
+            "
+        />
 
         <PortalHeader />
 
         <section
             class="border-b border-indigo-900/20 bg-gradient-to-br from-[#312e81] via-[#3730a3] to-indigo-950 text-white"
         >
-            <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+            <div class="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
                 <div class="max-w-3xl">
-                    <p
-                        class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-indigo-100 uppercase"
+                    <Link
+                        :href="`/${locale}/wiki`"
+                        class="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-bold tracking-wide text-indigo-100 uppercase transition hover:bg-white/20"
                     >
                         <BookMarked class="size-3.5" />
                         {{ t('wiki.kicker') }}
-                    </p>
+                    </Link>
                     <h1
-                        class="mt-4 text-2xl font-black tracking-tight sm:text-4xl"
+                        class="mt-3 text-2xl font-black tracking-tight sm:text-4xl"
                     >
-                        {{ t('wiki.title') }}
+                        {{ activeArticle ? activeArticle.title : t('wiki.title') }}
                     </h1>
                     <p
-                        class="mt-3 text-sm leading-relaxed text-indigo-100 sm:text-base"
+                        class="mt-2.5 text-sm leading-relaxed text-indigo-100 sm:text-base"
                     >
-                        {{ t('wiki.subtitle') }}
+                        {{
+                            activeArticle
+                                ? activeArticle.summary
+                                : t('wiki.subtitle')
+                        }}
                     </p>
                 </div>
 
-                <div class="mt-6 max-w-2xl">
+                <div class="mt-5 max-w-2xl">
                     <div class="relative">
                         <Search
                             class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-indigo-200"
@@ -290,129 +350,176 @@ const levelBadgeClass = (level: WikiLevel): string => {
                             type="search"
                             data-test="wiki-search-input"
                             :placeholder="t('wiki.search_placeholder')"
-                            class="h-12 w-full rounded-2xl border border-white/20 bg-white/10 pr-4 pl-10 text-sm text-white placeholder:text-indigo-200/80 backdrop-blur focus:border-white focus:bg-white/15 focus:outline-none"
+                            class="h-11 w-full rounded-2xl border border-white/20 bg-white/10 pr-4 pl-10 text-sm text-white placeholder:text-indigo-200/80 backdrop-blur focus:border-white focus:bg-white/15 focus:outline-none"
                         />
                     </div>
-                </div>
-
-                <div class="mt-5 flex flex-wrap gap-2">
-                    <button
-                        type="button"
-                        class="rounded-full px-3.5 py-1.5 text-xs font-bold transition"
-                        :class="
-                            selectedCategory === 'all'
-                                ? 'bg-white text-indigo-950 shadow-sm'
-                                : 'bg-white/10 text-indigo-100 hover:bg-white/20'
-                        "
-                        @click="selectedCategory = 'all'"
-                    >
-                        {{ t('wiki.all_categories') }}
-                    </button>
-                    <button
-                        v-for="cat in categories"
-                        :key="cat"
-                        type="button"
-                        class="rounded-full px-3.5 py-1.5 text-xs font-bold transition"
-                        :class="
-                            selectedCategory === cat
-                                ? 'bg-white text-indigo-950 shadow-sm'
-                                : 'bg-white/10 text-indigo-100 hover:bg-white/20'
-                        "
-                        @click="selectedCategory = cat"
-                    >
-                        {{ t(`wiki.categories.${cat}`) }}
-                    </button>
                 </div>
             </div>
         </section>
 
-        <main
-            class="mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:px-8"
-        >
-            <aside class="hidden lg:block">
-                <nav
-                    class="sticky top-6 space-y-1.5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-                >
-                    <p
-                        class="px-2 pb-1 text-[11px] font-bold tracking-wider text-slate-400 uppercase"
-                    >
-                        {{ t('wiki.nav_label') }}
-                    </p>
-                    <a
-                        v-for="article in filteredArticles"
-                        :key="article.id"
-                        :href="`#wiki-${article.id}`"
-                        class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-300 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-300"
-                    >
-                        <component
-                            :is="article.icon"
-                            class="size-3.5 shrink-0 text-indigo-600 dark:text-indigo-400"
-                        />
-                        <span class="truncate">{{ article.title }}</span>
-                    </a>
-                </nav>
-            </aside>
-
-            <section class="space-y-5">
+        <main class="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+            <section v-if="searchQuery.trim()" class="space-y-4">
                 <p
-                    v-if="!filteredArticles.length"
+                    v-if="!searchResults.length"
                     class="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
                 >
                     {{ t('wiki.empty_search') }}
                 </p>
+                <div v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <Link
+                        v-for="article in searchResults"
+                        :key="article.id"
+                        :href="article.href"
+                        data-test="wiki-article-card"
+                        class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                        @click="searchQuery = ''"
+                    >
+                        <div class="flex items-center justify-between gap-2">
+                            <span
+                                class="grid size-9 place-items-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                            >
+                                <component :is="article.icon" class="size-4" />
+                            </span>
+                            <span
+                                class="rounded-full border px-2 py-0.5 text-[10px] font-bold"
+                                :class="levelBadgeClass(article.level)"
+                            >
+                                {{ article.levelLabel }}
+                            </span>
+                        </div>
+                        <p
+                            class="mt-3 text-[11px] font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400"
+                        >
+                            {{ article.categoryLabel }}
+                        </p>
+                        <h2 class="mt-1 text-base font-extrabold">
+                            {{ article.title }}
+                        </h2>
+                        <p
+                            class="mt-1.5 flex-1 text-xs leading-5 text-slate-600 dark:text-slate-300"
+                        >
+                            {{ article.summary }}
+                        </p>
+                        <span
+                            class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400"
+                        >
+                            {{ t('wiki.read_guide') }}
+                            <ChevronRight class="size-3.5" />
+                        </span>
+                    </Link>
+                </div>
+            </section>
+
+            <div
+                v-else-if="activeArticle"
+                class="grid gap-8 lg:grid-cols-[17rem_minmax(0,1fr)]"
+            >
+                <aside class="hidden lg:block">
+                    <nav
+                        class="sticky top-6 max-h-[calc(100vh-4rem)] space-y-5 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+                    >
+                        <Link
+                            :href="`/${locale}/wiki`"
+                            class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 hover:underline dark:text-indigo-400"
+                        >
+                            <ArrowLeft class="size-3.5" />
+                            {{ t('wiki.back_to_index') }}
+                        </Link>
+                        <div
+                            v-for="group in groupedCategories"
+                            :key="group.id"
+                            class="space-y-1"
+                        >
+                            <p
+                                class="px-2 text-[11px] font-bold tracking-wider text-slate-400 uppercase"
+                            >
+                                {{ group.label }}
+                            </p>
+                            <Link
+                                v-for="item in group.articles"
+                                :key="item.id"
+                                :href="item.href"
+                                class="flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-semibold transition"
+                                :class="
+                                    item.id === activeArticle.id
+                                        ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                                "
+                            >
+                                <component
+                                    :is="item.icon"
+                                    class="size-3.5 shrink-0"
+                                />
+                                <span class="truncate">{{ item.title }}</span>
+                            </Link>
+                        </div>
+                    </nav>
+                </aside>
 
                 <article
-                    v-for="article in filteredArticles"
-                    :id="`wiki-${article.id}`"
-                    :key="article.id"
                     data-test="wiki-article-card"
-                    class="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-indigo-200 sm:p-6 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-800"
+                    class="space-y-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900"
                 >
                     <div
-                        class="flex flex-wrap items-start justify-between gap-3"
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 dark:border-slate-800"
                     >
-                        <div class="flex items-start gap-3">
-                            <span
-                                class="grid size-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        <div
+                            class="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-slate-500"
+                        >
+                            <Link
+                                :href="`/${locale}/wiki`"
+                                class="text-indigo-600 hover:underline dark:text-indigo-400"
                             >
-                                <component :is="article.icon" class="size-5" />
-                            </span>
-                            <div>
-                                <p
-                                    class="text-[11px] font-bold tracking-wider text-indigo-600 uppercase dark:text-indigo-400"
-                                >
-                                    {{ article.categoryLabel }}
-                                </p>
-                                <h2
-                                    class="mt-0.5 text-lg font-extrabold text-slate-900 sm:text-xl dark:text-white"
-                                >
-                                    {{ article.title }}
-                                </h2>
-                            </div>
+                                {{ t('wiki.nav_label') }}
+                            </Link>
+                            <ChevronRight class="size-3.5" />
+                            <span>{{ activeArticle.categoryLabel }}</span>
                         </div>
 
                         <span
                             class="inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
-                            :class="levelBadgeClass(article.level)"
+                            :class="levelBadgeClass(activeArticle.level)"
                         >
-                            {{ article.levelLabel }}
+                            {{ activeArticle.levelLabel }}
                         </span>
                     </div>
 
-                    <p
-                        class="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
-                    >
-                        {{ article.summary }}
-                    </p>
+                    <div class="lg:hidden">
+                        <label class="grid gap-1 text-xs font-bold text-slate-500">
+                            {{ t('wiki.jump_to_guide') }}
+                            <select
+                                :value="activeArticle.id"
+                                class="h-10 rounded-xl border border-slate-300 bg-slate-50 px-3 text-sm font-semibold text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                                @change="onSelectMobileGuide"
+                            >
+                                <option value="">
+                                    {{ t('wiki.back_to_index') }}
+                                </option>
+                                <optgroup
+                                    v-for="group in groupedCategories"
+                                    :key="group.id"
+                                    :label="group.label"
+                                >
+                                    <option
+                                        v-for="item in group.articles"
+                                        :key="item.id"
+                                        :value="item.id"
+                                    >
+                                        {{ item.title }}
+                                    </option>
+                                </optgroup>
+                            </select>
+                        </label>
+                    </div>
 
-                    <ol class="mt-4 space-y-2.5">
+                    <ol class="space-y-4">
                         <li
-                            v-for="(step, idx) in article.steps"
+                            v-for="(step, idx) in activeArticle.steps"
                             :key="idx"
-                            class="flex items-start gap-3 text-sm leading-6 text-slate-700 dark:text-slate-200"
+                            class="flex items-start gap-3.5 text-sm leading-7 text-slate-700 sm:text-base dark:text-slate-200"
                         >
                             <span
-                                class="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-indigo-600 text-[11px] font-bold text-white"
+                                class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full bg-indigo-600 text-xs font-black text-white shadow-xs"
                             >
                                 {{ idx + 1 }}
                             </span>
@@ -421,15 +528,119 @@ const levelBadgeClass = (level: WikiLevel): string => {
                     </ol>
 
                     <div
-                        class="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs leading-5 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+                        class="flex items-start gap-3 rounded-2xl border border-amber-200/80 bg-amber-50/70 p-4 text-sm leading-6 text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
                     >
                         <Lightbulb
-                            class="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+                            class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
                         />
-                        <span>{{ article.tip }}</span>
+                        <span>{{ activeArticle.tip }}</span>
                     </div>
+
+                    <footer
+                        class="grid gap-3 border-t border-slate-200 pt-5 sm:grid-cols-2 dark:border-slate-800"
+                    >
+                        <Link
+                            v-if="previousArticle"
+                            :href="previousArticle.href"
+                            class="flex items-center gap-3 rounded-xl border border-slate-200 p-3.5 text-left transition hover:border-indigo-300 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+                        >
+                            <ArrowLeft
+                                class="size-4 shrink-0 text-indigo-600"
+                            />
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-bold text-slate-400">
+                                    {{ t('wiki.previous_guide') }}
+                                </p>
+                                <p class="truncate text-sm font-bold">
+                                    {{ previousArticle.title }}
+                                </p>
+                            </div>
+                        </Link>
+                        <div v-else />
+                        <Link
+                            v-if="nextArticle"
+                            :href="nextArticle.href"
+                            class="flex items-center justify-end gap-3 rounded-xl border border-slate-200 p-3.5 text-right transition hover:border-indigo-300 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+                        >
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-bold text-slate-400">
+                                    {{ t('wiki.next_guide') }}
+                                </p>
+                                <p class="truncate text-sm font-bold">
+                                    {{ nextArticle.title }}
+                                </p>
+                            </div>
+                            <ArrowRight
+                                class="size-4 shrink-0 text-indigo-600"
+                            />
+                        </Link>
+                    </footer>
                 </article>
+            </div>
+
+            <section v-else class="grid gap-6 md:grid-cols-2">
+                <div
+                    v-for="group in groupedCategories"
+                    :key="group.id"
+                    data-test="wiki-category-card"
+                    class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-800 dark:bg-slate-900"
+                >
+                    <div
+                        class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 dark:border-slate-800"
+                    >
+                        <h2 class="text-lg font-black text-slate-900 dark:text-white">
+                            {{ group.label }}
+                        </h2>
+                        <span
+                            class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        >
+                            {{
+                                t('wiki.articles_count', {
+                                    count: group.articles.length,
+                                })
+                            }}
+                        </span>
+                    </div>
+
+                    <ul class="mt-3 divide-y divide-slate-100 dark:divide-slate-800/70">
+                        <li v-for="article in group.articles" :key="article.id">
+                            <Link
+                                :href="article.href"
+                                data-test="wiki-article-card"
+                                class="group flex items-center justify-between gap-3 py-3 transition"
+                            >
+                                <div class="flex min-w-0 items-center gap-3">
+                                    <span
+                                        class="grid size-8 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-700 transition group-hover:bg-indigo-600 group-hover:text-white dark:bg-indigo-950/60 dark:text-indigo-300"
+                                    >
+                                        <component
+                                            :is="article.icon"
+                                            class="size-4"
+                                        />
+                                    </span>
+                                    <div class="min-w-0">
+                                        <p
+                                            class="truncate text-sm font-bold text-slate-900 group-hover:text-indigo-700 dark:text-slate-100 dark:group-hover:text-indigo-300"
+                                        >
+                                            {{ article.title }}
+                                        </p>
+                                        <p
+                                            class="truncate text-xs text-slate-500 dark:text-slate-400"
+                                        >
+                                            {{ article.summary }}
+                                        </p>
+                                    </div>
+                                </div>
+                                <ChevronRight
+                                    class="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-indigo-600"
+                                />
+                            </Link>
+                        </li>
+                    </ul>
+                </div>
             </section>
         </main>
+
+        <PublicFooter show-locale />
     </div>
 </template>
