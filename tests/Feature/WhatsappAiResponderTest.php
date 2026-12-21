@@ -2,7 +2,6 @@
 
 use App\Enums\UserRole;
 use App\Models\Church;
-use App\Models\User;
 use App\Models\WhatsappInstance;
 use App\Models\WhatsappTicket;
 use App\Services\Whatsapp\WhatsappAiResponder;
@@ -11,18 +10,15 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function () {
     config()->set('services.evolution_go.base_url', 'http://evolution-go:8080');
     config()->set('services.evolution_go.webhook_secret', 'evo-webhook-secret');
-    config()->set('services.ia.openai_compatible.url', 'https://freellmapi.test/v1/chat/completions');
-    config()->set('services.ia.openai_compatible.token', 'test-ai-token');
-    config()->set('services.ia.openai_compatible.models', ['free-model']);
+    config()->set('services.ai.api_url', 'https://freellmapi.test');
+    config()->set('services.ai.api_key', 'test-ai-token');
+    config()->set('services.ai.model', 'auto');
     Http::preventStrayRequests();
 });
 
 test('ai responder stays disabled when no provider is configured', function () {
-    config()->set('services.ia.openai_compatible.url', null);
-    config()->set('services.ia.openai_compatible.token', null);
-    config()->set('services.ia.openrouter.token', null);
-    config()->set('services.ia.gemini.token', null);
-    config()->set('services.ia.openai.token', null);
+    config()->set('services.ai.api_url', null);
+    config()->set('services.ai.api_key', null);
 
     expect(app(WhatsappAiResponder::class)->resolveProvider())->toBeNull();
 });

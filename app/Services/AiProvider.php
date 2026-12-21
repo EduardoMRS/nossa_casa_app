@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AiModel;
+use App\Services\Whatsapp\WhatsappAiResponder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Psr7\Request;
@@ -89,7 +90,7 @@ class AiProvider
         }
 
         $this->model = $model;
-        $this->apiUrl = config("services.ia.{$this->provider}.url");
+        $this->apiUrl = WhatsappAiResponder::normalizeChatCompletionsUrl((string) config("services.ia.{$this->provider}.url"));
         $this->setupHeaders();
 
         return $this;

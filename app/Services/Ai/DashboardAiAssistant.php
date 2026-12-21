@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\WhatsappInstance;
 use App\Services\Whatsapp\WhatsappAiResponder;
 use App\Support\ChurchAccess;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -67,17 +68,43 @@ final class DashboardAiAssistant
         $messages[] = ['role' => 'user', 'content' => mb_substr(trim($message), 0, 2000)];
 
         try {
-            $response = Http::withToken($provider['token'])
-                ->timeout(25)
-                ->acceptJson()
-                ->post($provider['url'], [
+            $requestUrl = $provider['url'];
+            $payload = [
+                'model' => $provider['model'],
+                'messages' => $messages,
+                'temperature' => 0.3,
+                'max_tokens' => 1500,
+            ];
+
+            $response = $this->sendChatRequest($provider['token'], $requestUrl, $payload);
+
+            // Some users configure a custom gateway base URL without a standard /v1 suffix.
+            if (in_array($response->status(), [404, 405], true) && ! str_ends_with(strtolower($requestUrl), '/chat/completions')) {
+                $fallbackUrl = rtrim($requestUrl, '/').'/chat/completions';
+                $fallbackResponse = $this->sendChatRequest($provider['token'], $fallbackUrl, $payload);
+                if ($fallbackResponse->successful() || ! in_array($fallbackResponse->status(), [404, 405], true)) {
+                    $requestUrl = $fallbackUrl;
+                    $response = $fallbackResponse;
+                }
+            }
+
+            // Some routers or reasoning models reject optional parameters like temperature or max_tokens.
+            if (in_array($response->status(), [400, 422], true)) {
+                $response = $this->sendChatRequest($provider['token'], $requestUrl, [
                     'model' => $provider['model'],
                     'messages' => $messages,
-                    'temperature' => 0.3,
-                    'max_tokens' => 700,
                 ]);
+            }
 
             if (! $response->successful()) {
+                Log::warning('Dashboard AI assistant returned unsuccessful HTTP status', [
+                    'provider' => $provider['provider'],
+                    'url' => $this->sanitizeUrlForLog($requestUrl),
+                    'model' => $provider['model'],
+                    'status' => $response->status(),
+                    'body' => mb_substr($response->body(), 0, 500),
+                ]);
+
                 return [
                     'reply' => __('ai_assistant.unavailable'),
                     'action_applied' => false,
@@ -86,8 +113,17 @@ final class DashboardAiAssistant
                 ];
             }
 
-            $rawReply = trim((string) data_get($response->json(), 'choices.0.message.content', ''));
+            $json = $response->json();
+            $rawReply = WhatsappAiResponder::extractReplyText($json);
             if ($rawReply === '') {
+                Log::warning('Dashboard AI assistant returned empty reply payload', [
+                    'provider' => $provider['provider'],
+                    'url' => $this->sanitizeUrlForLog($requestUrl),
+                    'model' => $provider['model'],
+                    'finish_reason' => data_get($json, 'choices.0.finish_reason'),
+                    'response_keys' => is_array($json) ? array_keys($json) : [],
+                ]);
+
                 return [
                     'reply' => __('ai_assistant.unavailable'),
                     'action_applied' => false,
@@ -100,6 +136,8 @@ final class DashboardAiAssistant
         } catch (Throwable $e) {
             Log::warning('Dashboard AI assistant request failed', [
                 'provider' => $provider['provider'],
+                'url' => $this->sanitizeUrlForLog($provider['url']),
+                'model' => $provider['model'],
                 'error' => $e->getMessage(),
             ]);
 
@@ -110,6 +148,33 @@ final class DashboardAiAssistant
                 'action_denied' => false,
             ];
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function sendChatRequest(string $token, string $url, array $payload): Response
+    {
+        return Http::withToken($token)
+            ->timeout(45)
+            ->acceptJson()
+            ->asJson()
+            ->post($url, $payload);
+    }
+
+    private function sanitizeUrlForLog(string $url): string
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts)) {
+            return '';
+        }
+
+        $scheme = isset($parts['scheme']) ? $parts['scheme'].'://' : '';
+        $host = $parts['host'] ?? '';
+        $port = isset($parts['port']) ? ':'.$parts['port'] : '';
+        $path = $parts['path'] ?? '';
+
+        return $scheme.$host.$port.$path;
     }
 
     /**

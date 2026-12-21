@@ -95,27 +95,19 @@ return [
         ],
     ],
 
+    'ai' => [
+        'api_key' => env('AI_API_KEY'),
+        'api_url' => env('AI_API_URL') ?: 'https://openrouter.ai/api/v1/chat/completions',
+        'model' => env('AI_MODEL', 'auto'),
+    ],
+
     'ia' => [
-        'openai' => [
-            'token' => env('OPENAI_TOKEN'),
-            'url' => 'https://api.openai.com/v1/chat/completions',
-            'list_models' => 'https://api.openai.com/v1/models',
-            'models' => [
-                'gpt-4o-mini',
-                'gpt-3.5-turbo',
-                'gpt-4',
-                'gpt-4-turbo',
-                'gpt-4o',
-            ],
-        ],
-        // 'gpt' => [ // Desabilitado pois é o mesmo que o openai,porem passando apenas o token, foi ajustado as referencias para o openai, caso queira usar o gpt, basta descomentar e ajustar as referencias no código.
-        //     'token' => env('OPENAI_TOKEN')
-        // ],
         'openrouter' => [
-            'token' => env('OPENROUTER_TOKEN'),
-            'url' => 'https://openrouter.ai/api/v1/chat/completions',
+            'token' => env('AI_API_KEY'),
+            'url' => env('AI_API_URL') ?: 'https://openrouter.ai/api/v1/chat/completions',
             'list_models' => 'https://openrouter.ai/api/v1/models?max_price=0&sort=latency-low-to-high',
             'models' => [
+                'auto',
                 'sourceful/riverflow-v2.5-fast',
                 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
                 'google/gemma-4-31b-it:free',
@@ -130,24 +122,6 @@ return [
                 'x-ai/grok-4-fast:free',
                 'deepseek/deepseek-chat',
             ],
-        ],
-        'gemini' => [
-            'token' => env('GEMINI_TOKEN'),
-            'url' => 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
-            'list_models' => 'https://generativelanguage.googleapis.com/v1beta/openai/models',
-            'models' => [
-                'gemini-2.5-flash-lite',
-                'gemini-3-flash-preview',
-            ],
-        ],
-        'openai_compatible' => [
-            'token' => env('IA_COMPATIBLE_TOKEN'),
-            'url' => env('IA_COMPATIBLE_URL'),
-            'list_models' => env('IA_COMPATIBLE_MODELS_URL'),
-            'models' => array_values(array_filter(array_map(
-                'trim',
-                explode(',', (string) env('IA_COMPATIBLE_MODEL', 'auto')),
-            ))) ?: ['auto'],
         ],
     ],
 

@@ -16,38 +16,113 @@ class WhatsappAiResponder
     public function __construct(private readonly EvolutionGoClient $evolution) {}
 
     /**
-     * Resolve the first configured OpenAI-compatible AI provider from config/services.php.
-     * Returns null when no provider has a valid URL + token so AI stays safely disabled.
+     * Resolve the configured OpenAI-compatible AI provider from config/services.php.
+     * Defaults to OpenRouter when AI_API_URL is omitted, and returns null when
+     * AI_API_KEY is missing so AI stays safely disabled.
      *
      * @return array{provider: string, url: string, token: string, model: string}|null
      */
     public function resolveProvider(): ?array
     {
-        $providers = (array) config('services.ia', []);
-        $priority = ['openai_compatible', 'openrouter', 'gemini', 'openai'];
+        $token = trim((string) config('services.ai.api_key', ''));
 
-        foreach ($priority as $name) {
-            $cfg = $providers[$name] ?? null;
+        if ($token === '') {
+            return null;
+        }
 
-            if (! is_array($cfg)) {
-                continue;
+        $configuredUrl = trim((string) config('services.ai.api_url', ''));
+        $url = self::normalizeChatCompletionsUrl(
+            $configuredUrl !== '' ? $configuredUrl : 'https://openrouter.ai/api/v1/chat/completions'
+        );
+
+        $model = trim((string) config('services.ai.model', 'auto'));
+        if ($model === '') {
+            $model = 'auto';
+        }
+
+        $isOpenRouter = strcasecmp((string) parse_url($url, PHP_URL_HOST), 'openrouter.ai') === 0;
+
+        if ($model === 'auto' && $isOpenRouter) {
+            $model = 'openrouter/auto';
+        }
+
+        return [
+            'provider' => $isOpenRouter ? 'openrouter' : 'openai_compatible',
+            'url' => $url,
+            'token' => $token,
+            'model' => $model,
+        ];
+    }
+
+    /**
+     * Normalize OpenAI-compatible base endpoints (e.g. https://host or https://host/v1)
+     * to their chat completions URL while preserving full endpoint URLs as configured.
+     */
+    public static function normalizeChatCompletionsUrl(string $rawUrl): string
+    {
+        $url = trim($rawUrl);
+
+        if ($url === '') {
+            return '';
+        }
+
+        $trimmed = rtrim($url, '/');
+        $path = (string) (parse_url($trimmed, PHP_URL_PATH) ?? '');
+
+        if ($path === '' || $path === '/') {
+            return $trimmed.'/v1/chat/completions';
+        }
+
+        if (preg_match('#/(chat/completions|completions|responses)$#i', $path) === 1) {
+            return $trimmed;
+        }
+
+        if (preg_match('#/(v\d+(?:beta)?(?:/openai)?|openai)$#i', $path) === 1) {
+            return $trimmed.'/chat/completions';
+        }
+
+        return $trimmed;
+    }
+
+    /**
+     * Extract plain reply text from OpenAI-compatible chat/completions payloads,
+     * supporting both string content and structured content-part arrays.
+     */
+    public static function extractReplyText(mixed $json): string
+    {
+        if (! is_array($json)) {
+            return '';
+        }
+
+        $candidates = [
+            data_get($json, 'choices.0.message.content'),
+            data_get($json, 'choices.0.text'),
+            data_get($json, 'message.content'),
+            data_get($json, 'output_text'),
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_string($candidate) && trim($candidate) !== '') {
+                return trim($candidate);
             }
 
-            $url = trim((string) ($cfg['url'] ?? ''));
-            $token = trim((string) ($cfg['token'] ?? ''));
-            $models = array_values(array_filter((array) ($cfg['models'] ?? [])));
+            if (is_array($candidate)) {
+                $parts = [];
+                foreach ($candidate as $item) {
+                    if (is_string($item) && trim($item) !== '') {
+                        $parts[] = trim($item);
+                    } elseif (is_array($item) && is_string($item['text'] ?? null) && trim($item['text']) !== '') {
+                        $parts[] = trim($item['text']);
+                    }
+                }
 
-            if ($url !== '' && $token !== '') {
-                return [
-                    'provider' => $name,
-                    'url' => $url,
-                    'token' => $token,
-                    'model' => (string) ($models[0] ?? 'auto'),
-                ];
+                if ($parts !== []) {
+                    return trim(implode("\n", $parts));
+                }
             }
         }
 
-        return null;
+        return '';
     }
 
     public function wantsHuman(string $text): bool
@@ -120,7 +195,7 @@ class WhatsappAiResponder
                 ])
                 ->throw();
 
-            $replyText = trim((string) ($response->json('choices.0.message.content') ?? ''));
+            $replyText = self::extractReplyText($response->json());
 
             if ($replyText === '') {
                 return null;
