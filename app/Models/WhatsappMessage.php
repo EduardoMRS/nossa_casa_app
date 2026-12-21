@@ -19,12 +19,16 @@ class WhatsappMessage extends Model
         'body',
         'media_url',
         'media_type',
+        'media_mime',
+        'media_filename',
+        'buttons',
         'sent_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'buttons' => 'array',
             'sent_at' => 'datetime',
         ];
     }

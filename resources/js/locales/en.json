@@ -1539,7 +1539,15 @@
                 "closed": "Closed"
             },
             "connect_qr": "Connect / QR Code",
-            "disconnect": "Disconnect"
+            "disconnect": "Disconnect",
+            "new_instance": "New WhatsApp number",
+            "instance_label": "Department / Number name",
+            "instance_label_placeholder": "e.g., Office, Counseling, Kids Ministry",
+            "allowed_users": "Specific authorized users (optional)",
+            "load_older": "Load earlier messages",
+            "attach_media": "Attach image, video, audio or file",
+            "add_buttons": "Quick buttons",
+            "buttons_placeholder": "Button labels separated by comma (max 3)"
         },
         "table": {
             "search_placeholder": "Search...",

@@ -1539,7 +1539,15 @@
                 "closed": "Encerradas"
             },
             "connect_qr": "Conectar / QR Code",
-            "disconnect": "Desconectar"
+            "disconnect": "Desconectar",
+            "new_instance": "Novo número / setor",
+            "instance_label": "Setor / Nome do WhatsApp",
+            "instance_label_placeholder": "Ex.: Secretaria, Aconselhamento, Ministério Infantil",
+            "allowed_users": "Usuários específicos autorizados (opcional)",
+            "load_older": "Carregar mensagens anteriores",
+            "attach_media": "Anexar imagem, vídeo, áudio ou arquivo",
+            "add_buttons": "Botões rápidos",
+            "buttons_placeholder": "Rótulos dos botões separados por vírgula (máx. 3)"
         },
         "table": {
             "search_placeholder": "Buscar...",

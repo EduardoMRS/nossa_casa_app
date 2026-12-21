@@ -63,6 +63,25 @@ test('WhatsApp inbox provides dedicated mobile pane switching for small vertical
     assert.match(source, /<AdminPageHeader/);
 });
 
+test('WhatsApp inbox supports multi-sector instances, rich media/buttons, contact avatars, and 15-message scroll pagination', () => {
+    const source = readSource('resources/js/pages/Admin/WhatsappInbox.vue');
+
+    assert.match(source, /limit=15/);
+    assert.match(source, /before_id=/);
+    assert.match(source, /loadOlderMessages/);
+    assert.match(source, /@scroll="onMessagesScroll"/);
+    assert.match(source, /contact_avatar_url/);
+    assert.match(source, /last_message_preview/);
+    assert.match(source, /media_type === 'image'/);
+    assert.match(source, /media_type === 'video'/);
+    assert.match(source, /media_type === 'audio'/);
+    assert.match(source, /splitMessageLinks/);
+    assert.match(source, /new FormData\(\)/);
+    assert.match(source, /admin\.whatsapp\.new_instance/);
+    assert.match(source, /allowed_user_ids/);
+    assert.doesNotMatch(source, /v-html/);
+});
+
 test('all navigation headers share the unified UserAccountButton component', () => {
     const consumers = [
         'resources/js/components/NavUser.vue',

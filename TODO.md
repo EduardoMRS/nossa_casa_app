@@ -218,6 +218,14 @@ Espaço editorial do Portal principal para publicar novidades, comunicados e atu
 - [ ] Conexão das contas oficiais de Instagram/Facebook no escopo do portal (sem vincular a uma church) para publicação simultânea.
 - [ ] Testes de feature + frontend + atualização de traduções (`pt`/`en`/`es`).
 
+## 18. Novos cargos e sistema granular de permissões por setor — 📋 planejado
+
+Expandir o modelo de cargos além dos papéis atuais, permitindo que pastores criem/atribuam funções específicas por ministério/setor (ex.: Secretaria, Diaconato, Ministério Infantil, Louvor, Suporte, Financeiro) com permissões granulares por módulo.
+
+- [ ] Matriz de permissões granulares por módulo (Posts, Eventos, Galeria, Kids, Salas, Lojinha, Cupons, Tesouraria, WhatsApp, Lives, Redes Sociais).
+- [ ] Gestão de setores/departamentos com delegação controlada pelo pastor (`church_leader`).
+- [ ] Integração direta com o controle de acesso de instâncias de WhatsApp por setor.
+
 ## 12. Check-in Kids e check-in facial opcional (eventos e salas) — ✅ concluído
 
 Fluxo dedicado para ministério infantil com segurança na entrega e retirada das crianças via reconhecimento facial, além de expansão opcional para demais eventos e salas.

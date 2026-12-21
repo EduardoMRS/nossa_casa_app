@@ -17,6 +17,7 @@ class WhatsappTicket extends Model
         'whatsapp_instance_id',
         'contact_phone',
         'contact_name',
+        'contact_avatar_url',
         'user_id',
         'assigned_to_id',
         'department_role',
@@ -24,6 +25,7 @@ class WhatsappTicket extends Model
         'ai_paused',
         'human_requested',
         'unread_count',
+        'last_message_preview',
         'last_message_at',
         'closed_at',
     ];
