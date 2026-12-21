@@ -1684,6 +1684,12 @@
             "welcome": "Hi! Ask me how to configure or use any module you have access to, or ask me to adjust allowed settings for your church.",
             "placeholder": "Ask a question or request a setting change...",
             "close": "Close assistant",
+            "new_chat": "New chat",
+            "context_limit_title": "Conversation limit reached",
+            "context_limit_reached": "This conversation has grown too long. Start a new chat to keep answers fast and save tokens.",
+            "whatsapp_start_title": "Start a WhatsApp conversation with {phone}?",
+            "whatsapp_select_instance": "Choose which WhatsApp number to use",
+            "whatsapp_start_confirm": "Open conversation",
             "thinking": "Thinking...",
             "action_applied": "Setting updated: {fields}",
             "action_denied": "Action blocked: your role does not have permission for this change.",
@@ -1692,6 +1698,11 @@
                 "How do I create custom roles for my church?",
                 "How do I connect WhatsApp for each department?",
                 "How do I activate the church store and payments?"
+            ],
+            "portal_prompts": [
+                "How do I manage churches and congregations?",
+                "How do I manage platform users and roles?",
+                "Where can I inspect system logs and metrics?"
             ]
         }
     },

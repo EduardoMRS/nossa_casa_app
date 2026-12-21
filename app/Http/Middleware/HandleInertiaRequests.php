@@ -5,10 +5,17 @@ namespace App\Http\Middleware;
 use App\Enums\ChurchPermission;
 use App\Enums\LiveStreamStatus;
 use App\Enums\UserRole;
+use App\Models\ChurchPaymentGateway;
 use App\Models\Classroom;
 use App\Models\LiveStream;
 use App\Models\Network;
 use App\Models\Setting;
+use App\Models\StoreProduct;
+use App\Models\TreasurySetting;
+use App\Models\WhatsappInstance;
+use App\Services\Ai\DashboardAiAssistant;
+use App\Services\Social\MetaGraphClient;
+use App\Services\Whatsapp\EvolutionGoClient;
 use App\Support\ChurchAccess;
 use App\Support\ChurchBrandingResolver;
 use App\Support\ChurchDomainContext;
@@ -194,20 +201,20 @@ class HandleInertiaRequests extends Middleware
             'churchContext' => [
                 'isMainDomain' => $domainContext->isMainDomain(),
                 'hasPaymentMethod' => $currentChurch
-                    ? \App\Models\TreasurySetting::query()
+                    ? TreasurySetting::query()
                         ->where('church_id', $currentChurch->id)
                         ->where('accepts_contributions', true)
                         ->get()
                         ->contains(fn ($ts): bool => filled($ts->pix_key) || filled($ts->bank_account))
                     : false,
                 'hasActiveStore' => $currentChurch
-                    ? \App\Models\StoreProduct::query()
+                    ? StoreProduct::query()
                         ->where('church_id', $currentChurch->id)
                         ->where('is_active', true)
                         ->exists()
                     : false,
                 'hasOnlinePaymentGateway' => $currentChurch
-                    ? \App\Models\ChurchPaymentGateway::query()
+                    ? ChurchPaymentGateway::query()
                         ->where('church_id', $currentChurch->id)
                         ->where('is_active', true)
                         ->exists()
@@ -258,9 +265,13 @@ class HandleInertiaRequests extends Middleware
                 'publicKey' => config('services.webpush.public_key'),
             ],
             'integrations' => [
-                'evolutionConfigured' => \App\Services\Whatsapp\EvolutionGoClient::isConfigured(),
-                'metaConfigured' => app(\App\Services\Social\MetaGraphClient::class)->isConfigured(),
-                'aiConfigured' => app(\App\Services\Ai\DashboardAiAssistant::class)->isConfigured(),
+                'evolutionConfigured' => EvolutionGoClient::isConfigured(),
+                'metaConfigured' => app(MetaGraphClient::class)->isConfigured(),
+                'aiConfigured' => app(DashboardAiAssistant::class)->isConfigured(),
+                'whatsappInstances' => $this->resolveAccessibleWhatsappInstances($request, $currentChurch?->id, $isSystem, $hasAnyGrant([
+                    ChurchPermission::WHATSAPP_VIEW,
+                    ChurchPermission::WHATSAPP_MANAGE,
+                ])),
             ],
             'permissions' => [
                 'grants' => $grants,
@@ -338,5 +349,45 @@ class HandleInertiaRequests extends Middleware
                 true,
             ),
         ];
+    }
+
+    /**
+     * Return minimal public metadata for WhatsApp instances the user can open
+     * from the dashboard assistant when clicking a phone number.
+     *
+     * @return list<array{id: string, label: string, status: string}>
+     */
+    private function resolveAccessibleWhatsappInstances(Request $request, ?string $churchId, bool $isSystem, bool $canViewWhatsapp): array
+    {
+        $user = $request->user();
+        if (! $user || ! EvolutionGoClient::isConfigured()) {
+            return [];
+        }
+
+        $isPortalScope = $churchId === null;
+        if ($isPortalScope ? ! $isSystem : ! $canViewWhatsapp) {
+            return [];
+        }
+
+        $canManage = $isPortalScope
+            ? $isSystem
+            : $this->churchAccess->hasPermission($user, $churchId, ChurchPermission::WHATSAPP_MANAGE);
+
+        return WhatsappInstance::query()
+            ->when(
+                $churchId !== null,
+                fn ($query) => $query->where('church_id', $churchId),
+                fn ($query) => $query->whereNull('church_id'),
+            )
+            ->orderBy('created_at')
+            ->get(['id', 'label', 'instance_name', 'status', 'allowed_roles'])
+            ->filter(fn (WhatsappInstance $instance): bool => $canManage || $instance->allowsUser($user))
+            ->map(fn (WhatsappInstance $instance): array => [
+                'id' => $instance->id,
+                'label' => $instance->label ?: $instance->instance_name,
+                'status' => $instance->status,
+            ])
+            ->values()
+            ->all();
     }
 }

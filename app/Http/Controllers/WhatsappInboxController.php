@@ -15,6 +15,8 @@ use App\Services\Whatsapp\WhatsappAiResponder;
 use App\Support\ChurchDomainContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -543,6 +545,222 @@ class WhatsappInboxController extends Controller
         WhatsappInboxUpdated::dispatch($ticket->church_id, $ticket->id, 'closed');
 
         return response()->json($ticket->refresh());
+    }
+
+    public function startTicket(Request $request): JsonResponse
+    {
+        abort_unless(EvolutionGoClient::isConfigured(), 404);
+
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:32'],
+            'whatsapp_instance_id' => ['nullable', 'string'],
+            'contact_name' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        $phone = preg_replace('/\D+/', '', $validated['phone']) ?? '';
+        if (strlen($phone) < 8 || strlen($phone) > 15) {
+            throw ValidationException::withMessages([
+                'phone' => __('validation.regex', ['attribute' => 'phone']),
+            ]);
+        }
+
+        $user = $request->user();
+        $churchId = $this->resolveChurchId($request);
+        $canManage = $this->canManageScope($user, $churchId);
+        $canView = $canManage || ($churchId !== null && $this->churchAccess()->hasPermission($user, $churchId, ChurchPermission::WHATSAPP_VIEW));
+
+        abort_unless($canView, 403);
+
+        $allInstances = WhatsappInstance::query()
+            ->when(
+                $churchId !== null,
+                fn ($q) => $q->where('church_id', $churchId),
+                fn ($q) => $q->whereNull('church_id'),
+            )
+            ->orderBy('created_at')
+            ->get();
+
+        $visibleInstances = $canManage
+            ? $allInstances
+            : $allInstances->filter(fn (WhatsappInstance $inst): bool => $inst->allowsUser($user))->values();
+
+        abort_if($visibleInstances->isEmpty(), 403);
+
+        $requestedInstanceId = $validated['whatsapp_instance_id'] ?? null;
+        $instance = $requestedInstanceId
+            ? $visibleInstances->firstWhere('id', $requestedInstanceId)
+            : $visibleInstances->first();
+
+        if (! $instance instanceof WhatsappInstance) {
+            abort(403);
+        }
+
+        $ticket = WhatsappTicket::query()
+            ->where('whatsapp_instance_id', $instance->id)
+            ->where('contact_phone', $phone)
+            ->where('status', 'open')
+            ->latest('last_message_at')
+            ->first();
+
+        if (! $ticket instanceof WhatsappTicket) {
+            $ticket = WhatsappTicket::query()->create([
+                'church_id' => $churchId,
+                'whatsapp_instance_id' => $instance->id,
+                'contact_phone' => $phone,
+                'contact_name' => $validated['contact_name'] ?: $phone,
+                'assigned_to_id' => $user->id,
+                'status' => 'open',
+                'ai_paused' => true,
+                'last_message_at' => now(),
+            ]);
+
+            WhatsappInboxUpdated::dispatch($churchId, $ticket->id, 'created');
+        }
+
+        return response()->json([
+            'ticket_id' => $ticket->id,
+            'url' => '/dashboard/whatsapp?ticket='.urlencode($ticket->id),
+        ]);
+    }
+
+    public function linkPreview(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'url' => ['required', 'url', 'max:2048'],
+        ]);
+
+        $rawUrl = trim($validated['url']);
+        $parts = parse_url($rawUrl);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = strtolower((string) ($parts['host'] ?? ''));
+
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
+            return response()->json(['url' => $rawUrl, 'has_preview' => false]);
+        }
+
+        if (! $this->isPublicHost($host)) {
+            return response()->json(['url' => $rawUrl, 'domain' => $host, 'has_preview' => false]);
+        }
+
+        $cacheKey = 'wa_link_preview:'.sha1($rawUrl);
+
+        $preview = Cache::remember($cacheKey, now()->addHours(6), function () use ($rawUrl, $host): array {
+            $empty = [
+                'url' => $rawUrl,
+                'domain' => $host,
+                'title' => null,
+                'description' => null,
+                'image' => null,
+                'site_name' => null,
+                'has_preview' => false,
+            ];
+
+            try {
+                $response = Http::timeout(4)
+                    ->withHeaders([
+                        'User-Agent' => 'NossaCasaLinkPreview/1.0',
+                        'Accept' => 'text/html,application/xhtml+xml',
+                    ])
+                    ->get($rawUrl);
+
+                if (! $response->successful()) {
+                    return $empty;
+                }
+
+                $contentType = strtolower((string) $response->header('Content-Type'));
+                if (! str_contains($contentType, 'text/html') && ! str_contains($contentType, 'application/xhtml')) {
+                    return $empty;
+                }
+
+                $html = mb_substr($response->body(), 0, 262144);
+                if ($html === '') {
+                    return $empty;
+                }
+
+                $title = $this->extractMetaTag($html, 'property', 'og:title')
+                    ?? $this->extractMetaTag($html, 'name', 'twitter:title')
+                    ?? $this->extractTitleTag($html);
+                $description = $this->extractMetaTag($html, 'property', 'og:description')
+                    ?? $this->extractMetaTag($html, 'name', 'twitter:description')
+                    ?? $this->extractMetaTag($html, 'name', 'description');
+                $image = $this->extractMetaTag($html, 'property', 'og:image')
+                    ?? $this->extractMetaTag($html, 'name', 'twitter:image');
+                $siteName = $this->extractMetaTag($html, 'property', 'og:site_name');
+
+                if ($image !== null && $image !== '') {
+                    if (str_starts_with($image, '//')) {
+                        $image = 'https:'.$image;
+                    } elseif (str_starts_with($image, '/')) {
+                        $scheme = strtolower((string) (parse_url($rawUrl, PHP_URL_SCHEME) ?: 'https'));
+                        $image = "{$scheme}://{$host}{$image}";
+                    } elseif (! preg_match('#^https?://#i', $image)) {
+                        $image = null;
+                    }
+                }
+
+                $hasPreview = ($title !== null && $title !== '')
+                    || ($description !== null && $description !== '')
+                    || ($image !== null && $image !== '');
+
+                return [
+                    'url' => $rawUrl,
+                    'domain' => $host,
+                    'title' => $title ? Str::limit(trim($title), 140) : null,
+                    'description' => $description ? Str::limit(trim($description), 220) : null,
+                    'image' => $image ?: null,
+                    'site_name' => $siteName ? Str::limit(trim($siteName), 60) : null,
+                    'has_preview' => $hasPreview,
+                ];
+            } catch (\Throwable) {
+                return $empty;
+            }
+        });
+
+        return response()->json($preview);
+    }
+
+    private function isPublicHost(string $host): bool
+    {
+        if (in_array($host, ['localhost', '127.0.0.1', '::1'], true)) {
+            return false;
+        }
+
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+
+        $ip = gethostbyname($host);
+        if ($ip === $host) {
+            return false;
+        }
+
+        return filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    }
+
+    private function extractMetaTag(string $html, string $attr, string $key): ?string
+    {
+        $escapedKey = preg_quote($key, '/');
+        $patterns = [
+            '/<meta[^>]+'.$attr.'=["\']'.$escapedKey.'["\'][^>]+content=["\']([^"\']+)["\'][^>]*>/i',
+            '/<meta[^>]+content=["\']([^"\']+)["\'][^>]+'.$attr.'=["\']'.$escapedKey.'["\'][^>]*>/i',
+        ];
+
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $html, $matches) === 1) {
+                return html_entity_decode($matches[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            }
+        }
+
+        return null;
+    }
+
+    private function extractTitleTag(string $html): ?string
+    {
+        if (preg_match('/<title[^>]*>(.*?)<\/title>/is', $html, $matches) === 1) {
+            return html_entity_decode(trim(strip_tags($matches[1])), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        }
+
+        return null;
     }
 
     public function webhook(Request $request, string $instanceName): JsonResponse

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
-import { CheckCircle2, Send, ShieldAlert, Sparkles, X } from '@lucide/vue';
+import { CheckCircle2, RotateCcw, Send, ShieldAlert, Sparkles, X } from '@lucide/vue';
 import axios from 'axios';
 import { computed, nextTick, ref } from 'vue';
+import { renderChatMarkdown } from '@/lib/chatMarkdown';
 import { useI18n } from '@/lib/i18n';
+
+const MAX_CONTEXT_MESSAGES = 10;
+const MAX_CONTEXT_CHARS = 6000;
 
 type ChatMessage = {
     role: 'user' | 'assistant';
@@ -18,28 +22,124 @@ type AssistantResponse = {
     action_applied?: boolean;
     action_summary?: string | null;
     action_denied?: boolean;
+    context_limit_reached?: boolean;
+};
+
+type WhatsappInstanceOption = {
+    id: string;
+    label: string;
+    status: string;
 };
 
 const { t } = useI18n();
 const page = usePage<{
-    integrations?: { aiConfigured?: boolean };
+    integrations?: {
+        aiConfigured?: boolean;
+        whatsappInstances?: WhatsappInstanceOption[];
+    };
+    churchContext?: { isMainDomain?: boolean };
 }>();
 
 const aiConfigured = computed(() =>
     Boolean(page.props.integrations?.aiConfigured),
 );
 
+const whatsappInstances = computed<WhatsappInstanceOption[]>(
+    () => page.props.integrations?.whatsappInstances ?? [],
+);
+
+const isPortalScope = computed(
+    () => page.props.churchContext?.isMainDomain === true,
+);
+
 const open = ref(false);
 const input = ref('');
 const loading = ref(false);
+const contextLimitReached = ref(false);
 const messages = ref<ChatMessage[]>([]);
 const scrollRef = ref<HTMLElement | null>(null);
+const pendingWhatsappPhone = ref<string | null>(null);
+const selectedWhatsappInstanceId = ref<string>('');
+const startingWhatsapp = ref(false);
 
-const quickPrompts = computed(() => [
-    t('admin.assistant.prompts.0'),
-    t('admin.assistant.prompts.1'),
-    t('admin.assistant.prompts.2'),
-]);
+const handleMessageClick = (event: MouseEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const phoneButton = target?.closest('[data-whatsapp-phone]') as HTMLElement | null;
+    if (!phoneButton) {
+        return;
+    }
+
+    const phone = phoneButton.dataset.whatsappPhone ?? '';
+    if (!phone) {
+        return;
+    }
+
+    if (!whatsappInstances.value.length) {
+        return;
+    }
+
+    pendingWhatsappPhone.value = phone;
+    selectedWhatsappInstanceId.value = whatsappInstances.value[0]?.id ?? '';
+};
+
+const cancelWhatsappStart = (): void => {
+    pendingWhatsappPhone.value = null;
+    selectedWhatsappInstanceId.value = '';
+};
+
+const confirmWhatsappStart = async (): Promise<void> => {
+    if (!pendingWhatsappPhone.value || startingWhatsapp.value) {
+        return;
+    }
+
+    startingWhatsapp.value = true;
+    try {
+        const { data } = await axios.post<{ ticket_id: string; url: string }>(
+            '/api/whatsapp/tickets/start',
+            {
+                phone: pendingWhatsappPhone.value,
+                whatsapp_instance_id: selectedWhatsappInstanceId.value || undefined,
+            },
+        );
+
+        pendingWhatsappPhone.value = null;
+        open.value = false;
+        router.visit(data.url);
+    } finally {
+        startingWhatsapp.value = false;
+    }
+};
+
+const historyCharCount = computed(() =>
+    messages.value.reduce((sum, item) => sum + item.content.length, 0),
+);
+
+const isLimitReached = computed(
+    () =>
+        contextLimitReached.value ||
+        messages.value.length >= MAX_CONTEXT_MESSAGES ||
+        historyCharCount.value >= MAX_CONTEXT_CHARS,
+);
+
+const resetChat = (): void => {
+    messages.value = [];
+    input.value = '';
+    contextLimitReached.value = false;
+};
+
+const quickPrompts = computed(() =>
+    isPortalScope.value
+        ? [
+              t('admin.assistant.portal_prompts.0'),
+              t('admin.assistant.portal_prompts.1'),
+              t('admin.assistant.portal_prompts.2'),
+          ]
+        : [
+              t('admin.assistant.prompts.0'),
+              t('admin.assistant.prompts.1'),
+              t('admin.assistant.prompts.2'),
+          ],
+);
 
 const scrollToBottom = async (): Promise<void> => {
     await nextTick();
@@ -50,11 +150,11 @@ const scrollToBottom = async (): Promise<void> => {
 
 const sendMessage = async (preset?: string): Promise<void> => {
     const text = (preset ?? input.value).trim();
-    if (!text || loading.value) {
+    if (!text || loading.value || isLimitReached.value) {
         return;
     }
 
-    const historyPayload = messages.value.slice(-8).map((item) => ({
+    const historyPayload = messages.value.slice(-MAX_CONTEXT_MESSAGES).map((item) => ({
         role: item.role,
         content: item.content,
     }));
@@ -74,6 +174,10 @@ const sendMessage = async (preset?: string): Promise<void> => {
                 history: historyPayload,
             },
         );
+
+        if (data.context_limit_reached) {
+            contextLimitReached.value = true;
+        }
 
         messages.value.push({
             role: 'assistant',
@@ -133,15 +237,27 @@ const sendMessage = async (preset?: string): Promise<void> => {
                         </p>
                     </div>
                 </div>
-                <button
-                    type="button"
-                    class="grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground transition hover:bg-muted"
-                    :aria-label="t('admin.assistant.close')"
-                    :title="t('admin.assistant.close')"
-                    @click="open = false"
-                >
-                    <X class="size-4" />
-                </button>
+                <div class="flex shrink-0 items-center gap-1.5">
+                    <button
+                        v-if="messages.length"
+                        type="button"
+                        class="grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground transition hover:bg-muted"
+                        :aria-label="t('admin.assistant.new_chat')"
+                        :title="t('admin.assistant.new_chat')"
+                        @click="resetChat"
+                    >
+                        <RotateCcw class="size-4" />
+                    </button>
+                    <button
+                        type="button"
+                        class="grid size-9 shrink-0 place-items-center rounded-xl border border-border bg-background text-foreground transition hover:bg-muted"
+                        :aria-label="t('admin.assistant.close')"
+                        :title="t('admin.assistant.close')"
+                        @click="open = false"
+                    >
+                        <X class="size-4" />
+                    </button>
+                </div>
             </header>
 
             <div
@@ -179,7 +295,18 @@ const sendMessage = async (preset?: string): Promise<void> => {
                             : 'bg-muted text-foreground'
                     "
                 >
-                    <p class="break-words whitespace-pre-wrap">{{ msg.content }}</p>
+                    <p
+                        v-if="msg.role === 'user'"
+                        class="break-words whitespace-pre-wrap"
+                    >
+                        {{ msg.content }}
+                    </p>
+                    <div
+                        v-else
+                        class="space-y-2 break-words"
+                        @click="handleMessageClick"
+                        v-html="renderChatMarkdown(msg.content)"
+                    />
                     <div
                         v-if="msg.actionApplied"
                         class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-2 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
@@ -208,7 +335,78 @@ const sendMessage = async (preset?: string): Promise<void> => {
                 </div>
             </div>
 
+            <div
+                v-if="pendingWhatsappPhone"
+                class="flex flex-col gap-2.5 border-t border-border bg-primary/5 p-3 text-xs"
+            >
+                <p class="font-bold text-foreground">
+                    {{
+                        t('admin.assistant.whatsapp_start_title', {
+                            phone: pendingWhatsappPhone,
+                        })
+                    }}
+                </p>
+                <div v-if="whatsappInstances.length > 1" class="space-y-1">
+                    <label
+                        for="assistant-whatsapp-instance"
+                        class="block text-[11px] font-semibold text-muted-foreground"
+                    >
+                        {{ t('admin.assistant.whatsapp_select_instance') }}
+                    </label>
+                    <select
+                        id="assistant-whatsapp-instance"
+                        v-model="selectedWhatsappInstanceId"
+                        class="h-9 w-full rounded-xl border border-input bg-background px-2.5 text-xs text-foreground"
+                    >
+                        <option
+                            v-for="instance in whatsappInstances"
+                            :key="instance.id"
+                            :value="instance.id"
+                        >
+                            {{ instance.label }}
+                        </option>
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button
+                        type="button"
+                        class="inline-flex h-8 flex-1 items-center justify-center rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
+                        :disabled="startingWhatsapp"
+                        @click="confirmWhatsappStart"
+                    >
+                        {{ t('admin.assistant.whatsapp_start_confirm') }}
+                    </button>
+                    <button
+                        type="button"
+                        class="inline-flex h-8 items-center justify-center rounded-xl border border-border bg-background px-3 text-xs font-semibold text-foreground transition hover:bg-muted"
+                        :disabled="startingWhatsapp"
+                        @click="cancelWhatsappStart"
+                    >
+                        {{ t('actions.cancel') }}
+                    </button>
+                </div>
+            </div>
+
+            <div
+                v-if="isLimitReached"
+                class="flex flex-col gap-2 border-t border-border bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-100"
+            >
+                <p class="font-bold">{{ t('admin.assistant.context_limit_title') }}</p>
+                <p class="leading-relaxed opacity-90">
+                    {{ t('admin.assistant.context_limit_reached') }}
+                </p>
+                <button
+                    type="button"
+                    class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-3 text-xs font-bold text-primary-foreground transition hover:opacity-90"
+                    @click="resetChat"
+                >
+                    <RotateCcw class="size-3.5" />
+                    <span>{{ t('admin.assistant.new_chat') }}</span>
+                </button>
+            </div>
+
             <form
+                v-else
                 class="flex items-center gap-2 border-t border-border bg-muted/15 p-3"
                 @submit.prevent="sendMessage()"
             >

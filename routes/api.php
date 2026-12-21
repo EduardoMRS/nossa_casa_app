@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Api\DevicePushTokenController;
 use App\Http\Controllers\Api\MobileAuthController;
 use App\Http\Controllers\Api\PublicContentController;
@@ -12,26 +13,29 @@ use App\Http\Controllers\ChurchProximityController;
 use App\Http\Controllers\ClassroomController;
 use App\Http\Controllers\CommentController;
 use App\Http\Controllers\CommunityController;
+use App\Http\Controllers\ContentEmbedController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\FormController;
 use App\Http\Controllers\FormResponseController;
 use App\Http\Controllers\HighlightController;
-use App\Http\Controllers\KidsCheckinController;
-use App\Http\Controllers\WhatsappInboxController;
+use App\Http\Controllers\HymnalController;
 use App\Http\Controllers\Internal\MediaAuthController;
 use App\Http\Controllers\Internal\MediaServerWebhookController;
 use App\Http\Controllers\Internal\RecordingSegmentController;
 use App\Http\Controllers\Internal\StoredRecordingController;
+use App\Http\Controllers\KidsCheckinController;
 use App\Http\Controllers\LiveRestreamTargetController;
 use App\Http\Controllers\LiveStreamController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NetworkController;
+use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PrayerRequestController;
 use App\Http\Controllers\ReactionController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserRelationshipController;
+use App\Http\Controllers\WhatsappInboxController;
 use Illuminate\Support\Facades\Route;
 
 $isWayfinderGeneration = in_array('wayfinder:generate', $_SERVER['argv'] ?? [], true);
@@ -70,7 +74,7 @@ Route::post('push/gateway', PushGatewayController::class)
     ->middleware(['push.gateway', 'throttle:push-gateway'])
     ->name('api.push.gateway');
 
-Route::post('webhooks/payments/{church}/{provider}', \App\Http\Controllers\PaymentWebhookController::class)
+Route::post('webhooks/payments/{church}/{provider}', PaymentWebhookController::class)
     ->middleware('throttle:120,1')
     ->name('api.webhooks.payments');
 
@@ -80,7 +84,7 @@ Route::post('webhooks/payments/{church}/{provider}', \App\Http\Controllers\Payme
 |--------------------------------------------------------------------------
 */
 Route::middleware('church.context:public')->group(function () {
-    Route::post('coupons/validate', [\App\Http\Controllers\Admin\CouponController::class, 'validateCode'])
+    Route::post('coupons/validate', [CouponController::class, 'validateCode'])
         ->middleware('throttle:30,1')
         ->name('api.coupons.validate');
     Route::get('portal', [PublicContentController::class, 'portal'])->name('api.portal');
@@ -99,8 +103,8 @@ Route::middleware('church.context:public')->group(function () {
     Route::get('bible/{version}/books/{book}/chapters/{chapter}', [BibleController::class, 'chapter'])
         ->whereNumber('chapter')
         ->name('bible.chapter');
-    Route::get('hymnal/collections', [\App\Http\Controllers\HymnalController::class, 'collections'])->name('hymnal.collections');
-    Route::get('hymnal/{collection}/hymns', [\App\Http\Controllers\HymnalController::class, 'hymns'])->name('hymnal.hymns');
+    Route::get('hymnal/collections', [HymnalController::class, 'collections'])->name('hymnal.collections');
+    Route::get('hymnal/{collection}/hymns', [HymnalController::class, 'hymns'])->name('hymnal.hymns');
     Route::get('communities', [CommunityController::class, 'index']);
     Route::get('communities/{slug}', [CommunityController::class, 'show']);
     Route::get('churches', [ChurchController::class, 'index']);
@@ -150,7 +154,7 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
     Route::delete('push/devices/{deviceId}', [DevicePushTokenController::class, 'destroy'])
         ->middleware('throttle:30,1')
         ->name('api.push.devices.destroy');
-    Route::put('bible/reading-position', [\App\Http\Controllers\BibleController::class, 'saveReadingPosition'])
+    Route::put('bible/reading-position', [BibleController::class, 'saveReadingPosition'])
         ->middleware('throttle:60,1')
         ->name('api.bible.reading-position.update');
 
@@ -202,7 +206,7 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
             ->only(['store', 'update', 'destroy']);
         Route::get('media/{media}/source', [MediaController::class, 'source']);
         Route::post('media/{media}/image', [MediaController::class, 'replaceImage']);
-        Route::post('editor/media', [\App\Http\Controllers\ContentEmbedController::class, 'upload']);
+        Route::post('editor/media', [ContentEmbedController::class, 'upload']);
         Route::post('posts', [PostController::class, 'store']);
         Route::put('posts/{post}', [PostController::class, 'update']);
         Route::delete('posts/{post}', [PostController::class, 'destroy']);
@@ -237,6 +241,8 @@ Route::middleware(['auth:sanctum', 'church.context:optional'])->group(function (
         Route::post('instance', [WhatsappInboxController::class, 'upsertInstance']);
         Route::post('instance/connect', [WhatsappInboxController::class, 'connectInstance']);
         Route::delete('instance', [WhatsappInboxController::class, 'disconnectInstance']);
+        Route::get('link-preview', [WhatsappInboxController::class, 'linkPreview']);
+        Route::post('tickets/start', [WhatsappInboxController::class, 'startTicket']);
         Route::get('tickets/{ticket}/messages', [WhatsappInboxController::class, 'messages']);
         Route::post('tickets/{ticket}/assume', [WhatsappInboxController::class, 'assume']);
         Route::post('tickets/{ticket}/release', [WhatsappInboxController::class, 'release']);

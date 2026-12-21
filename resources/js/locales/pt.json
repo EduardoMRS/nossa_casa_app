@@ -1684,6 +1684,12 @@
             "welcome": "Olá! Tire dúvidas sobre como usar ou configurar os módulos que você tem acesso, ou peça para ajustar configurações permitidas da sua igreja.",
             "placeholder": "Digite sua dúvida ou peça um ajuste...",
             "close": "Fechar assistente",
+            "new_chat": "Nova conversa",
+            "context_limit_title": "Limite da conversa atingido",
+            "context_limit_reached": "Esta conversa ficou grande demais. Inicie uma nova conversa para manter as respostas rápidas e economizar tokens.",
+            "whatsapp_start_title": "Iniciar conversa no WhatsApp com {phone}?",
+            "whatsapp_select_instance": "Escolha qual número de WhatsApp usar",
+            "whatsapp_start_confirm": "Iniciar conversa",
             "thinking": "Pensando...",
             "action_applied": "Configuração atualizada: {fields}",
             "action_denied": "Ação bloqueada: seu cargo não tem permissão para esta alteração.",
@@ -1692,6 +1698,11 @@
                 "Como criar cargos personalizados para a igreja?",
                 "Como conectar um WhatsApp para cada setor?",
                 "Como ativar a loja e métodos de pagamento?"
+            ],
+            "portal_prompts": [
+                "Como gerenciar igrejas e congregações no portal?",
+                "Como gerenciar usuários e cargos da plataforma?",
+                "Onde ver logs e métricas do sistema?"
             ]
         }
     },

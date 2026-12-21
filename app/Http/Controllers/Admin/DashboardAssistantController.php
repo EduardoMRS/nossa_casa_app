@@ -28,7 +28,9 @@ class DashboardAssistantController extends Controller
         ]);
 
         $user = $request->user();
-        $churchId = $this->domainContext->churchId() ?? ChurchAccess::homeChurchId($user);
+        $churchId = $this->domainContext->isMainDomain()
+            ? null
+            : ($this->domainContext->churchId() ?? ChurchAccess::homeChurchId($user));
 
         $result = $this->assistant->respond(
             $user,

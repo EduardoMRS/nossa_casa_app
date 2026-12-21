@@ -2,6 +2,7 @@
 
 use App\Enums\UserRole;
 use App\Models\Church;
+use App\Models\User;
 use App\Models\WhatsappInstance;
 use App\Models\WhatsappTicket;
 use App\Services\Whatsapp\WhatsappAiResponder;
@@ -102,6 +103,20 @@ test('ai pauses and flags human requested on audio/media or explicit human reque
 
     $ticket2 = WhatsappTicket::query()->where('contact_phone', '5511999992222')->firstOrFail();
     expect($ticket2->ai_paused)->toBeTrue()->and($ticket2->human_requested)->toBeTrue();
+
+    Http::assertNothingSent();
+});
+
+test('whatsapp link preview blocks private hosts and localhost against SSRF', function () {
+    $user = User::factory()->create(['role' => UserRole::SYSTEM]);
+
+    $response = $this->actingAs($user)
+        ->getJson('/api/whatsapp/link-preview?url='.urlencode('http://127.0.0.1:8080/secret'));
+
+    $response->assertOk()
+        ->assertJson([
+            'has_preview' => false,
+        ]);
 
     Http::assertNothingSent();
 });

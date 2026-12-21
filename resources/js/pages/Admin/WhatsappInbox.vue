@@ -20,6 +20,7 @@ import axios from 'axios';
 import { computed, nextTick, ref, watch } from 'vue';
 import AdminPageHeader from '@/components/AdminPageHeader.vue';
 import AppModal from '@/components/AppModal.vue';
+import WhatsappLinkPreview from '@/components/WhatsappLinkPreview.vue';
 import { useI18n } from '@/lib/i18n';
 
 type TicketItem = {
@@ -91,7 +92,16 @@ const props = defineProps<{
 
 const { t } = useI18n();
 const tickets = ref<TicketItem[]>([...props.tickets]);
-const selectedTicketId = ref<string | null>(props.tickets[0]?.id ?? null);
+const initialTicketIdFromUrl =
+    typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('ticket')
+        : null;
+const selectedTicketId = ref<string | null>(
+    (initialTicketIdFromUrl &&
+    props.tickets.some((item) => item.id === initialTicketIdFromUrl)
+        ? initialTicketIdFromUrl
+        : props.tickets[0]?.id) ?? null,
+);
 const mobileChatOpen = ref(false);
 const messages = ref<MessageItem[]>([]);
 const hasMoreMessages = ref(false);
@@ -247,19 +257,32 @@ const contactInitials = (name: string): string => {
 
 const splitMessageLinks = (
     text: string | null,
-): Array<{ text: string; isUrl: boolean }> => {
+): Array<{ text: string; href: string; isUrl: boolean }> => {
     if (!text) {
         return [];
     }
 
-    const parts = text.split(/(https?:\/\/[^\s]+)/g);
+    const parts = text.split(/((?:https?:\/\/|www\.)[^\s<]+)/gi);
 
     return parts
         .filter((part) => part.length > 0)
-        .map((part) => ({
-            text: part,
-            isUrl: /^https?:\/\/[^\s]+$/i.test(part),
-        }));
+        .map((part) => {
+            if (!/^(?:https?:\/\/|www\.)[^\s<]+$/i.test(part)) {
+                return { text: part, href: '', isUrl: false };
+            }
+
+            const cleaned = part.replace(/[.,;:!?)]+$/, '');
+            const href = /^https?:\/\//i.test(cleaned)
+                ? cleaned
+                : `https://${cleaned}`;
+
+            return { text: part, href, isUrl: true };
+        });
+};
+
+const firstMessageUrl = (text: string | null): string | null => {
+    const found = splitMessageLinks(text).find((seg) => seg.isUrl);
+    return found ? found.href : null;
 };
 
 const selectTicket = async (ticket: TicketItem): Promise<void> => {
@@ -808,6 +831,10 @@ const saveInstanceRoles = async (): Promise<void> => {
                                     msg.media_filename || msg.media_url
                                 }}</span>
                             </a>
+                            <WhatsappLinkPreview
+                                v-if="msg.body && firstMessageUrl(msg.body)"
+                                :url="firstMessageUrl(msg.body)!"
+                            />
                             <p
                                 v-if="msg.body"
                                 class="break-words whitespace-pre-wrap"
@@ -818,7 +845,7 @@ const saveInstanceRoles = async (): Promise<void> => {
                                 >
                                     <a
                                         v-if="seg.isUrl"
-                                        :href="seg.text"
+                                        :href="seg.href"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         class="break-all underline"

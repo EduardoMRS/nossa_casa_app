@@ -2,7 +2,14 @@
 
 use App\Enums\UserRole;
 use App\Models\Church;
+use App\Models\Classroom;
+use App\Models\Comment;
+use App\Models\Event;
+use App\Models\EventUser;
+use App\Models\Post;
+use App\Models\Reaction;
 use App\Models\User;
+use App\Models\UserProfile;
 use App\Services\Ai\DashboardAiAssistant;
 use App\Services\Whatsapp\WhatsappAiResponder;
 use Illuminate\Http\Client\Request;
@@ -159,4 +166,223 @@ test('dashboard assistant logs diagnostic warning when upstream returns an error
     $result = app(DashboardAiAssistant::class)->respond($user, null, 'Oi');
 
     expect($result['reply'])->toBe(__('ai_assistant.unavailable'));
+});
+
+test('dashboard assistant sends explicit portal scope when churchId is null', function () {
+    config()->set('services.ai.api_key', 'router-token');
+    config()->set('services.ai.api_url', 'https://ai.deveduardomrs.pro');
+
+    $user = User::factory()->create(['role' => UserRole::SYSTEM]);
+
+    Http::fake([
+        'https://ai.deveduardomrs.pro/v1/chat/completions' => Http::response([
+            'choices' => [
+                ['message' => ['content' => 'O portal não possui loja.']],
+            ],
+        ], 200),
+    ]);
+
+    app(DashboardAiAssistant::class)->respond($user, null, 'Como ativar a loja?');
+
+    Http::assertSent(function (Request $request): bool {
+        $systemPrompt = (string) ($request['messages'][0]['content'] ?? '');
+
+        return str_contains($systemPrompt, 'MAIN PLATFORM PORTAL')
+            && str_contains($systemPrompt, 'does NOT have a Store')
+            && ! str_contains($systemPrompt, 'CHURCH DASHBOARD');
+    });
+});
+
+test('dashboard assistant sends explicit church routes and allowed actions in church scope', function () {
+    config()->set('services.ai.api_key', 'router-token');
+    config()->set('services.ai.api_url', 'https://ai.deveduardomrs.pro');
+
+    $church = Church::factory()->create(['name' => 'Igreja Vida']);
+    $user = User::factory()->create(['role' => UserRole::SYSTEM]);
+
+    Http::fake([
+        'https://ai.deveduardomrs.pro/v1/chat/completions' => Http::response([
+            'choices' => [
+                ['message' => ['content' => 'Acesse [Loja](/dashboard/store).']],
+            ],
+        ], 200),
+    ]);
+
+    app(DashboardAiAssistant::class)->respond($user, $church->id, 'Como ativar a loja?');
+
+    Http::assertSent(function (Request $request): bool {
+        $systemPrompt = (string) ($request['messages'][0]['content'] ?? '');
+
+        return str_contains($systemPrompt, 'CHURCH DASHBOARD (Igreja Vida)')
+            && str_contains($systemPrompt, '/dashboard/store')
+            && str_contains($systemPrompt, 'update_branding')
+            && str_contains($systemPrompt, 'toggle_whatsapp_ai');
+    });
+});
+
+test('dashboard assistant stops and flags context limit without calling upstream', function () {
+    config()->set('services.ai.api_key', 'router-token');
+    config()->set('services.ai.api_url', 'https://ai.deveduardomrs.pro');
+
+    $user = User::factory()->create(['role' => UserRole::SYSTEM]);
+    $history = [];
+    for ($i = 0; $i < DashboardAiAssistant::MAX_HISTORY_MESSAGES; $i++) {
+        $history[] = ['role' => $i % 2 === 0 ? 'user' : 'assistant', 'content' => 'msg '.$i];
+    }
+
+    $result = app(DashboardAiAssistant::class)->respond($user, null, 'Outra pergunta', $history);
+
+    expect($result['context_limit_reached'])->toBeTrue()
+        ->and($result['reply'])->toBe(__('ai_assistant.context_limit_reached'));
+
+    Http::assertNothingSent();
+});
+
+test('dashboard assistant includes scoped post, event, and guest counts in church analytics snapshot', function () {
+    config()->set('services.ai.api_key', 'router-token');
+    config()->set('services.ai.api_url', 'https://ai.deveduardomrs.pro');
+
+    $church = Church::factory()->create(['name' => 'Igreja Central']);
+    $admin = User::factory()->create(['role' => UserRole::SYSTEM]);
+
+    $guestA = User::factory()->create(['role' => UserRole::GUEST]);
+    $guestB = User::factory()->create(['role' => UserRole::GUEST]);
+    $member = User::factory()->create(['role' => UserRole::MEMBER]);
+    UserProfile::query()->updateOrCreate(['user_id' => $guestA->id], ['church_id' => $church->id]);
+    UserProfile::query()->updateOrCreate(['user_id' => $guestB->id], ['church_id' => $church->id]);
+    UserProfile::query()->updateOrCreate(['user_id' => $member->id], ['church_id' => $church->id]);
+
+    $post = Post::query()->create([
+        'title' => 'Devocional da Semana',
+        'slug' => 'devocional-da-semana',
+        'content' => 'Conteúdo',
+        'published_at' => now(),
+        'author_id' => $admin->id,
+        'church_id' => $church->id,
+        'views_count' => 42,
+    ]);
+    Comment::query()->create([
+        'content' => 'Amém!',
+        'user_id' => $member->id,
+        'commentable_type' => Post::class,
+        'commentable_id' => $post->id,
+    ]);
+    Reaction::query()->create([
+        'user_id' => $member->id,
+        'type' => 'like',
+        'content' => '👍',
+        'reactionable_type' => Post::class,
+        'reactionable_id' => $post->id,
+    ]);
+
+    $event = Event::query()->create([
+        'title' => 'Sempre em Frente',
+        'slug' => 'sempre-em-frente',
+        'description' => 'Conferência',
+        'start_time' => now()->addDays(5),
+        'end_time' => now()->addDays(6),
+        'church_id' => $church->id,
+        'author_id' => $admin->id,
+    ]);
+    EventUser::query()->create([
+        'event_id' => $event->id,
+        'user_id' => $member->id,
+        'status' => 'confirmed',
+    ]);
+    EventUser::query()->create([
+        'event_id' => $event->id,
+        'user_id' => $guestA->id,
+        'status' => 'pending',
+    ]);
+
+    Http::fake([
+        'https://ai.deveduardomrs.pro/v1/chat/completions' => Http::response([
+            'choices' => [
+                ['message' => ['content' => 'Resumo pronto.']],
+            ],
+        ], 200),
+    ]);
+
+    app(DashboardAiAssistant::class)->respond($admin, $church->id, 'Qual o resumo da semana?');
+
+    Http::assertSent(function (Request $request): bool {
+        $systemPrompt = (string) ($request['messages'][0]['content'] ?? '');
+
+        return str_contains($systemPrompt, '"views":42')
+            && str_contains($systemPrompt, '"reactions":1')
+            && str_contains($systemPrompt, '"comments":1')
+            && str_contains($systemPrompt, 'Sempre em Frente')
+            && str_contains($systemPrompt, '"total_registrations":2')
+            && str_contains($systemPrompt, '"confirmed":1')
+            && str_contains($systemPrompt, '"pending":1')
+            && str_contains($systemPrompt, '"guest":2')
+            && ! str_contains($systemPrompt, $guestA->email ?? '__missing__');
+    });
+});
+
+test('dashboard assistant allows creating and editing post, event, and classroom via actions', function () {
+    config()->set('services.ai.api_key', 'router-token');
+    config()->set('services.ai.api_url', 'https://ai.deveduardomrs.pro');
+
+    $church = Church::factory()->create(['name' => 'Igreja Ação']);
+    $user = User::factory()->create(['role' => UserRole::SYSTEM]);
+
+    Http::fakeSequence()
+        ->push(['choices' => [['message' => ['content' => 'Post criado! <<<ACTION {"type":"create_post","title":"Aviso Novo","content":"Texto do aviso","visibility":"public","publish_now":true} ACTION>>>']]]])
+        ->push(['choices' => [['message' => ['content' => 'Evento criado! <<<ACTION {"type":"create_event","title":"Vigília","description":"Oração","start_time":"2026-12-30 20:00:00","price":0} ACTION>>>']]]])
+        ->push(['choices' => [['message' => ['content' => 'Sala criada! <<<ACTION {"type":"create_classroom","name":"Kids 5-8","min_age":5,"max_age":8,"is_kids":true,"max_members":20} ACTION>>>']]]]);
+
+    $assistant = app(DashboardAiAssistant::class);
+
+    $postResult = $assistant->respond($user, $church->id, 'Crie um post');
+    $eventResult = $assistant->respond($user, $church->id, 'Crie um evento');
+    $roomResult = $assistant->respond($user, $church->id, 'Crie uma sala');
+
+    expect($postResult['action_applied'])->toBeTrue()
+        ->and($postResult['action_summary'])->toBe('post_created')
+        ->and(Post::query()->where('church_id', $church->id)->where('title', 'Aviso Novo')->exists())->toBeTrue()
+        ->and($eventResult['action_applied'])->toBeTrue()
+        ->and($eventResult['action_summary'])->toBe('event_created')
+        ->and(Event::query()->where('church_id', $church->id)->where('title', 'Vigília')->exists())->toBeTrue()
+        ->and($roomResult['action_applied'])->toBeTrue()
+        ->and($roomResult['action_summary'])->toBe('classroom_created')
+        ->and(Classroom::query()->where('church_id', $church->id)->where('name', 'Kids 5-8')->exists())->toBeTrue();
+});
+
+test('dashboard assistant includes matched user contact info for authorized user lookup', function () {
+    config()->set('services.ai.api_key', 'router-token');
+    config()->set('services.ai.api_url', 'https://ai.deveduardomrs.pro');
+
+    $church = Church::factory()->create(['name' => 'Igreja Contato']);
+    $admin = User::factory()->create(['role' => UserRole::SYSTEM]);
+    $member = User::factory()->create([
+        'first_name' => 'Maria',
+        'last_name' => 'Oliveira',
+        'email' => 'maria.oliveira@example.test',
+        'birth_date' => '1992-05-14',
+        'role' => UserRole::MEMBER,
+    ]);
+    UserProfile::query()->updateOrCreate(['user_id' => $member->id], [
+        'church_id' => $church->id,
+        'phone' => '+5511999998888',
+    ]);
+
+    Http::fake([
+        'https://ai.deveduardomrs.pro/v1/chat/completions' => Http::response([
+            'choices' => [
+                ['message' => ['content' => 'Maria Oliveira - +5511999998888']],
+            ],
+        ], 200),
+    ]);
+
+    app(DashboardAiAssistant::class)->respond($admin, $church->id, 'Qual o telefone e nascimento da Maria Oliveira?');
+
+    Http::assertSent(function (Request $request): bool {
+        $systemPrompt = (string) ($request['messages'][0]['content'] ?? '');
+
+        return str_contains($systemPrompt, 'Maria Oliveira')
+            && str_contains($systemPrompt, 'maria.oliveira@example.test')
+            && str_contains($systemPrompt, '+5511999998888')
+            && str_contains($systemPrompt, '1992-05-14');
+    });
 });
