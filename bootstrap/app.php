@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureChurchPermission;
 use App\Http\Middleware\EnsureHttpsInProduction;
 use App\Http\Middleware\EnsureLocaleInUrl;
 use App\Http\Middleware\EnsureMediaWorkerToken;
@@ -61,6 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'media.worker' => EnsureMediaWorkerToken::class,
             'church.context' => ResolveApiChurchContext::class,
             'role' => UserRole::class,
+            'church.permission' => EnsureChurchPermission::class,
             'push.gateway' => ValidatePushGatewaySignature::class,
             'ensure.locale' => EnsureLocaleInUrl::class,
         ]);

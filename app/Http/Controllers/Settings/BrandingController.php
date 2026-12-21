@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Settings;
 
+use App\Enums\ChurchPermission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\UpdateChurchSettingsRequest;
@@ -166,6 +167,15 @@ class BrandingController extends Controller
     {
         $church = $this->churchForRequest($request);
         abort_unless($church, 403);
+
+        $actor = $request->user();
+        $canEditIdentity = $this->churchAccess()->hasPermission($actor, $church->id, ChurchPermission::SETTINGS_IDENTITY_EDIT);
+        $canEditDomain = $this->churchAccess()->hasPermission($actor, $church->id, ChurchPermission::SETTINGS_DOMAIN_EDIT);
+        $canEditStorage = $this->churchAccess()->hasPermission($actor, $church->id, ChurchPermission::SETTINGS_STORAGE_EDIT);
+        $canEditTemplates = $this->churchAccess()->hasPermission($actor, $church->id, ChurchPermission::SETTINGS_TEMPLATES_EDIT);
+
+        abort_unless($canEditIdentity || $canEditDomain || $canEditStorage || $canEditTemplates, 403);
+
         $validated = $request->validated();
         $domain = Arr::pull($validated, 'domain');
         $portal = Arr::pull($validated, 'portal');
@@ -200,92 +210,101 @@ class BrandingController extends Controller
             'longitude',
         ]);
 
-        if ($removeLogo) {
-            $this->deleteStoredLogo($currentBranding['logo_path'] ?? null);
-            $validated['logo_path'] = '';
-            $validated['logo_url'] = '';
-        }
-
-        if ($request->hasFile('logo')) {
-            $logoPath = $request->file('logo')->store("church/{$church->id}/branding", (string) config('media.disk'));
-            $this->deleteStoredLogo($currentBranding['logo_path'] ?? null);
-            $validated['logo_path'] = $logoPath;
-            $validated['logo_url'] = genUrl($logoPath);
-        }
-
-        $options['branding'] = array_merge($currentBranding, $validated);
-        $options['templates'] = array_merge($this->defaultTemplates(), $templates);
-        if (is_array($portal)) {
-            if (isset($portal['custom_css'])) {
-                $portal['custom_css'] = strip_tags((string) $portal['custom_css']);
+        if ($canEditIdentity) {
+            if ($removeLogo) {
+                $this->deleteStoredLogo($currentBranding['logo_path'] ?? null);
+                $validated['logo_path'] = '';
+                $validated['logo_url'] = '';
             }
-            $options['portal'] = $this->portalResolver->mergeWithDefaults($portal);
+
+            if ($request->hasFile('logo')) {
+                $logoPath = $request->file('logo')->store("church/{$church->id}/branding", (string) config('media.disk'));
+                $this->deleteStoredLogo($currentBranding['logo_path'] ?? null);
+                $validated['logo_path'] = $logoPath;
+                $validated['logo_url'] = genUrl($logoPath);
+            }
+
+            $options['branding'] = array_merge($currentBranding, $validated);
+            $options['currency'] = $currency ?? $options['currency'] ?? 'BRL';
+            if (is_string($defaultLocale) && $defaultLocale !== '') {
+                $options['default_locale'] = $defaultLocale;
+            }
         }
-        $options['terminology'] = $this->terminology->selections($terminology);
-        $options['terminology_source'] = 'church';
-        $options['currency'] = $currency ?? $options['currency'] ?? 'BRL';
-        if (is_string($defaultLocale) && $defaultLocale !== '') {
-            $options['default_locale'] = $defaultLocale;
-        }
 
-        $addressData = array_merge(
-            $this->defaultAddress(),
-            is_array($address) ? $address : [],
-        );
-
-        $coordinates = ['latitude' => null, 'longitude' => null];
-        $addressString = '';
-
-        if (collect($addressData)->contains(fn (mixed $value): bool => filled($value))) {
-            $existingAddress = $church->address()->first();
-            $addressChanged = $existingAddress === null || collect(['country', 'state', 'city', 'neighborhood', 'street', 'number', 'zipcode'])
-                ->contains(fn (string $field): bool => (string) ($existingAddress->{$field} ?? '') !== (string) ($addressData[$field] ?? ''));
-
-            if ((blank($addressData['latitude'] ?? null) || blank($addressData['longitude'] ?? null)) || ($addressChanged && (float) ($addressData['latitude'] ?? 0) === (float) ($existingAddress?->latitude ?? 0) && (float) ($addressData['longitude'] ?? 0) === (float) ($existingAddress?->longitude ?? 0))) {
-                $geocoded = $this->addressGeocoder->coordinates($addressData);
-                if ($geocoded !== null) {
-                    $addressData = array_merge($addressData, $geocoded);
+        if ($canEditTemplates) {
+            $options['templates'] = array_merge($this->defaultTemplates(), $templates);
+            if (is_array($portal)) {
+                if (isset($portal['custom_css'])) {
+                    $portal['custom_css'] = strip_tags((string) $portal['custom_css']);
                 }
+                $options['portal'] = $this->portalResolver->mergeWithDefaults($portal);
+            }
+            $options['terminology'] = $this->terminology->selections($terminology);
+            $options['terminology_source'] = 'church';
+        }
+
+        if ($canEditIdentity) {
+            $addressData = array_merge(
+                $this->defaultAddress(),
+                is_array($address) ? $address : [],
+            );
+
+            $coordinates = ['latitude' => null, 'longitude' => null];
+            $addressString = '';
+
+            if (collect($addressData)->contains(fn (mixed $value): bool => filled($value))) {
+                $existingAddress = $church->address()->first();
+                $addressChanged = $existingAddress === null || collect(['country', 'state', 'city', 'neighborhood', 'street', 'number', 'zipcode'])
+                    ->contains(fn (string $field): bool => (string) ($existingAddress->{$field} ?? '') !== (string) ($addressData[$field] ?? ''));
+
+                if ((blank($addressData['latitude'] ?? null) || blank($addressData['longitude'] ?? null)) || ($addressChanged && (float) ($addressData['latitude'] ?? 0) === (float) ($existingAddress?->latitude ?? 0) && (float) ($addressData['longitude'] ?? 0) === (float) ($existingAddress?->longitude ?? 0))) {
+                    $geocoded = $this->addressGeocoder->coordinates($addressData);
+                    if ($geocoded !== null) {
+                        $addressData = array_merge($addressData, $geocoded);
+                    }
+                }
+
+                $addressModel = $existingAddress ?? $church->address()->make();
+                $addressModel->fill($addressData);
+                $addressModel->save();
+
+                $coordinates = [
+                    'latitude' => $addressModel->latitude,
+                    'longitude' => $addressModel->longitude,
+                ];
+                $addressString = $addressModel->to_string;
+            } else {
+                $church->address()->delete();
             }
 
-            $addressModel = $existingAddress ?? $church->address()->make();
-            $addressModel->fill($addressData);
-            $addressModel->save();
+            // Map embed resolution:
+            // - If user submitted a custom embed (e.g. Google Maps), use it.
+            // - If user explicitly cleared the field (empty string) or no custom embed exists,
+            //   generate the automatic free embed (OSM from coordinates, or free address query embed).
+            $existingEmbed = (string) ($currentBranding['map_embed'] ?? '');
+            $mapEmbedSubmitted = $request->exists('map_embed');
 
-            $coordinates = [
-                'latitude' => $addressModel->latitude,
-                'longitude' => $addressModel->longitude,
-            ];
-            $addressString = $addressModel->to_string;
-        } else {
-            $church->address()->delete();
+            if ($submittedMapEmbed !== '') {
+                $options['branding']['map_embed'] = $submittedMapEmbed;
+            } elseif (! $mapEmbedSubmitted && $existingEmbed !== '' && ! $this->isOpenStreetMapEmbed($existingEmbed)) {
+                $options['branding']['map_embed'] = $existingEmbed;
+            } else {
+                $osmEmbed = $this->buildOpenStreetMapEmbed(
+                    $coordinates['latitude'],
+                    $coordinates['longitude'],
+                );
+                $options['branding']['map_embed'] = $osmEmbed !== ''
+                    ? $osmEmbed
+                    : $this->buildFreeQueryMapEmbed($addressString);
+            }
         }
 
-        // Map embed resolution:
-        // - If user submitted a custom embed (e.g. Google Maps), use it.
-        // - If user explicitly cleared the field (empty string) or no custom embed exists,
-        //   generate the automatic free embed (OSM from coordinates, or free address query embed).
-        $existingEmbed = (string) ($currentBranding['map_embed'] ?? '');
-        $mapEmbedSubmitted = $request->exists('map_embed');
-
-        if ($submittedMapEmbed !== '') {
-            $options['branding']['map_embed'] = $submittedMapEmbed;
-        } elseif (! $mapEmbedSubmitted && $existingEmbed !== '' && ! $this->isOpenStreetMapEmbed($existingEmbed)) {
-            $options['branding']['map_embed'] = $existingEmbed;
-        } else {
-            $osmEmbed = $this->buildOpenStreetMapEmbed(
-                $coordinates['latitude'],
-                $coordinates['longitude'],
-            );
-            $options['branding']['map_embed'] = $osmEmbed !== ''
-                ? $osmEmbed
-                : $this->buildFreeQueryMapEmbed($addressString);
+        if ($canEditDomain) {
+            $church->update(['domain' => $domain]);
         }
-
-        $church->update(['domain' => $domain]);
         $setting->update(['options' => $options]);
 
-        if (is_array($mail)) {
+        if ($canEditDomain && is_array($mail)) {
             $mailSetting = $church->mailSetting()->firstOrNew();
             $mailSetting->fill(Arr::except($mail, ['password']));
 
@@ -296,7 +315,7 @@ class BrandingController extends Controller
             $mailSetting->save();
         }
 
-        if (is_array($storage)) {
+        if ($canEditStorage && is_array($storage)) {
             $existingStorage = $church->storageSetting()->first();
             $oldDriver = $existingStorage && $existingStorage->enabled ? $existingStorage->driver : 'default';
 

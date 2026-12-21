@@ -3,6 +3,7 @@
 use App\Enums\CategoryType;
 use App\Enums\UserRole;
 use App\Http\Controllers\Admin\AdminWorkspaceController;
+use App\Http\Controllers\Admin\ChurchRoleController;
 use App\Http\Controllers\Admin\ClassroomContentController;
 use App\Http\Controllers\Admin\CouponController;
 use App\Http\Controllers\Admin\EventContentController;
@@ -456,7 +457,7 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
                 ? null
                 : app(DashboardInsights::class)->forChurch($dashboardChurch, $user),
         ]);
-    })->middleware('role:leader|treasurer|media|church_leader|superadmin|system')->name('dashboard');
+    })->middleware('church.permission:dashboard.access')->name('dashboard');
 
     Route::get('/my-prayers', [AdminWorkspaceController::class, 'myPrayers'])
         ->middleware('role:member|leader|media|church_leader|superadmin|system')
@@ -467,16 +468,16 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
     }
 
     Route::get('/api/content-embeds', ContentEmbedController::class)
-        ->middleware('role:leader|media|church_leader|superadmin|system')
+        ->middleware('church.permission:posts.view|posts.create|posts.edit|events.view|events.create|events.edit')
         ->name('content-embeds.index');
 
     Route::get('/dashboard/live-streams', [LiveStreamControlController::class, 'index'])
-        ->middleware('role:media|church_leader|superadmin|system')
+        ->middleware('church.permission:live_streams.manage')
         ->name('admin.liveStreams.index');
 
     Route::prefix('dashboard/social')
         ->name('admin.social.')
-        ->middleware('role:media|church_leader|system')
+        ->middleware('church.permission:social.manage')
         ->group(function () {
             Route::get('/', [SocialIntegrationController::class, 'index'])->name('index');
             Route::get('/oauth/redirect', [SocialIntegrationController::class, 'oauthRedirect'])->name('oauth.redirect');
@@ -489,11 +490,11 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
         });
 
     Route::get('/dashboard/kids-checkin', [KidsCheckinController::class, 'index'])
-        ->middleware('role:leader|media|church_leader|system')
+        ->middleware('church.permission:kids_checkin.manage')
         ->name('admin.kidsCheckin.index');
 
     Route::get('/dashboard/whatsapp', [WhatsappInboxController::class, 'index'])
-        ->middleware('role:leader|media|treasurer|church_leader|system')
+        ->middleware('church.permission:whatsapp.view|whatsapp.manage')
         ->name('admin.whatsapp.index');
 
     Route::any('/manager/evolution/{path?}', EvolutionManagerProxyController::class)
@@ -538,37 +539,98 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
 
     Route::prefix('dashboard')
         ->name('admin.')
-        ->middleware('role:church_leader|superadmin|system')
         ->group(function () {
             Route::redirect('/branding', '/dashboard/church-settings');
-            Route::get('/church-settings', [BrandingController::class, 'edit'])->name('branding.edit');
-            Route::put('/church-settings', [BrandingController::class, 'update'])->name('branding.update');
-            Route::get('/church-settings/registration-proof', [BrandingController::class, 'registrationProof'])->name('branding.registrationProof');
-            Route::post('/church-settings/test-storage', [BrandingController::class, 'testStorage'])->name('branding.testStorage');
-            Route::get('/church-network', [BrandingController::class, 'network'])->name('churchNetwork.index');
-            Route::get('/categories', [AdminWorkspaceController::class, 'categories'])->name('categories.index');
+            Route::get('/church-settings', [BrandingController::class, 'edit'])
+                ->middleware('church.permission:settings.view|settings.identity.edit|settings.domain.edit|settings.storage.edit|settings.templates.edit')
+                ->name('branding.edit');
+            Route::put('/church-settings', [BrandingController::class, 'update'])
+                ->middleware('church.permission:settings.identity.edit|settings.domain.edit|settings.storage.edit|settings.templates.edit')
+                ->name('branding.update');
+            Route::get('/church-settings/registration-proof', [BrandingController::class, 'registrationProof'])
+                ->middleware('church.permission:settings.view|settings.identity.edit')
+                ->name('branding.registrationProof');
+            Route::post('/church-settings/test-storage', [BrandingController::class, 'testStorage'])
+                ->middleware('church.permission:settings.storage.edit')
+                ->name('branding.testStorage');
+            Route::get('/church-network', [BrandingController::class, 'network'])
+                ->middleware('church.permission:network.manage')
+                ->name('churchNetwork.index');
+            Route::get('/categories', [AdminWorkspaceController::class, 'categories'])
+                ->middleware('church.permission:categories.manage')
+                ->name('categories.index');
 
-            Route::get('/highlights', [AdminWorkspaceController::class, 'highlights'])->name('highlights.index');
-            Route::get('/events', [AdminWorkspaceController::class, 'events'])->name('events.index');
-            Route::get('/gallery-moderation', [AdminWorkspaceController::class, 'galleryModeration'])->name('galleryModeration.index');
-            Route::get('/wall-moderation', [AdminWorkspaceController::class, 'wallModeration'])->name('wallModeration.index');
-            Route::get('/library-verse', [LibraryVerseController::class, 'index'])->name('libraryVerse.index');
-            Route::post('/library-verse/library', [LibraryVerseController::class, 'storeLibrary'])->name('libraryVerse.library.store');
-            Route::put('/library-verse/library/{library}', [LibraryVerseController::class, 'updateLibrary'])->name('libraryVerse.library.update');
-            Route::delete('/library-verse/library/{library}', [LibraryVerseController::class, 'destroyLibrary'])->name('libraryVerse.library.destroy');
-            Route::put('/library-verse/verse', [LibraryVerseController::class, 'updateVerse'])->name('libraryVerse.verse.update');
-            Route::put('/library-verse/bible', [LibraryVerseController::class, 'updateBiblePreferences'])->name('libraryVerse.bible.update');
-            Route::get('/forms', [AdminWorkspaceController::class, 'forms'])->name('forms.index');
-            Route::get('/forms/create', [AdminWorkspaceController::class, 'formCreate'])->name('forms.create');
-            Route::get('/forms/{form}/edit', [AdminWorkspaceController::class, 'formEdit'])->name('forms.edit');
+            Route::get('/highlights', [AdminWorkspaceController::class, 'highlights'])
+                ->middleware('church.permission:highlights.manage')
+                ->name('highlights.index');
+            Route::get('/events', [AdminWorkspaceController::class, 'events'])
+                ->middleware('church.permission:events.view|events.create|events.edit|events.delete')
+                ->name('events.index');
+            Route::get('/gallery-moderation', [AdminWorkspaceController::class, 'galleryModeration'])
+                ->middleware('church.permission:media.view|media.create|media.edit|media.delete')
+                ->name('galleryModeration.index');
+            Route::get('/wall-moderation', [AdminWorkspaceController::class, 'wallModeration'])
+                ->middleware('church.permission:wall.moderate')
+                ->name('wallModeration.index');
+            Route::get('/library-verse', [LibraryVerseController::class, 'index'])
+                ->middleware('church.permission:library.manage')
+                ->name('libraryVerse.index');
+            Route::post('/library-verse/library', [LibraryVerseController::class, 'storeLibrary'])
+                ->middleware('church.permission:library.manage')
+                ->name('libraryVerse.library.store');
+            Route::put('/library-verse/library/{library}', [LibraryVerseController::class, 'updateLibrary'])
+                ->middleware('church.permission:library.manage')
+                ->name('libraryVerse.library.update');
+            Route::delete('/library-verse/library/{library}', [LibraryVerseController::class, 'destroyLibrary'])
+                ->middleware('church.permission:library.manage')
+                ->name('libraryVerse.library.destroy');
+            Route::put('/library-verse/verse', [LibraryVerseController::class, 'updateVerse'])
+                ->middleware('church.permission:library.manage')
+                ->name('libraryVerse.verse.update');
+            Route::put('/library-verse/bible', [LibraryVerseController::class, 'updateBiblePreferences'])
+                ->middleware('church.permission:library.manage')
+                ->name('libraryVerse.bible.update');
+            Route::get('/forms', [AdminWorkspaceController::class, 'forms'])
+                ->middleware('church.permission:forms.manage')
+                ->name('forms.index');
+            Route::get('/forms/create', [AdminWorkspaceController::class, 'formCreate'])
+                ->middleware('church.permission:forms.manage')
+                ->name('forms.create');
+            Route::get('/forms/{form}/edit', [AdminWorkspaceController::class, 'formEdit'])
+                ->middleware('church.permission:forms.manage')
+                ->name('forms.edit');
             Route::redirect('/prayer-requests', '/my-prayers')->name('prayerRequests.index');
-            Route::get('/ministerio-kids', [AdminWorkspaceController::class, 'kidsMinistry'])->name('kidsMinistry.index');
+            Route::get('/ministerio-kids', [AdminWorkspaceController::class, 'kidsMinistry'])
+                ->middleware('church.permission:classrooms.view|classrooms.create|classrooms.edit|classrooms.delete')
+                ->name('kidsMinistry.index');
             Route::redirect('/my-prayers', '/my-prayers')->name('myPrayers.index');
-            Route::get('/user-management', [AdminWorkspaceController::class, 'userManagement'])->name('userManagement.index');
-            Route::get('/multi-congregations', [AdminWorkspaceController::class, 'multiCongregation'])->name('multiCongregation.index');
-            Route::get('/classrooms', [AdminWorkspaceController::class, 'classrooms'])->name('classrooms.index');
-            Route::put('/classrooms/settings', [AdminWorkspaceController::class, 'updateClassroomSettings'])->name('classrooms.settings.update');
-            Route::post('/user-management/{user}/password-reset', [AdminWorkspaceController::class, 'sendPasswordReset'])->name('userManagement.passwordReset');
+            Route::get('/user-management', [AdminWorkspaceController::class, 'userManagement'])
+                ->middleware('church.permission:users.view|users.manage')
+                ->name('userManagement.index');
+            Route::post('/user-management/{user}/password-reset', [AdminWorkspaceController::class, 'sendPasswordReset'])
+                ->middleware('church.permission:users.manage')
+                ->name('userManagement.passwordReset');
+            Route::get('/roles', [ChurchRoleController::class, 'index'])
+                ->middleware('church.permission:roles.manage')
+                ->name('roles.index');
+            Route::post('/roles', [ChurchRoleController::class, 'store'])
+                ->middleware('church.permission:roles.manage')
+                ->name('roles.store');
+            Route::put('/roles/{roleIdentifier}', [ChurchRoleController::class, 'update'])
+                ->middleware('church.permission:roles.manage')
+                ->name('roles.update');
+            Route::delete('/roles/{churchRole}', [ChurchRoleController::class, 'destroy'])
+                ->middleware('church.permission:roles.manage')
+                ->name('roles.destroy');
+            Route::get('/multi-congregations', [AdminWorkspaceController::class, 'multiCongregation'])
+                ->middleware('role:church_leader|superadmin|system')
+                ->name('multiCongregation.index');
+            Route::get('/classrooms', [AdminWorkspaceController::class, 'classrooms'])
+                ->middleware('church.permission:classrooms.view|classrooms.create|classrooms.edit|classrooms.delete')
+                ->name('classrooms.index');
+            Route::put('/classrooms/settings', [AdminWorkspaceController::class, 'updateClassroomSettings'])
+                ->middleware('church.permission:classrooms.edit')
+                ->name('classrooms.settings.update');
             Route::get('/logs-metrics', [AdminWorkspaceController::class, 'logsMetrics'])->middleware('role:system')->name('logsMetrics.index');
             Route::get('/logs-metrics/backup/export', [AdminWorkspaceController::class, 'exportBackup'])
                 ->middleware('role:system')
@@ -582,12 +644,11 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
         });
 
     Route::get('/dashboard/classrooms/attendances/{presence}/labels', [ClassroomController::class, 'labels'])
-        ->middleware('role:leader|church_leader|superadmin|system')
+        ->middleware('church.permission:classrooms.view|classrooms.edit|kids_checkin.manage')
         ->name('admin.classrooms.labels');
 
-    // Groups (cells, Bible studies): media, leader, pastor and above manage;
-    // the controller still scopes every action to the user's church hierarchy.
-    Route::middleware('role:leader|media|church_leader|superadmin|system')
+    // Groups (cells, Bible studies)
+    Route::middleware('church.permission:groups.manage')
         ->prefix('dashboard/groups')
         ->name('admin.groups.')
         ->group(function () {
@@ -597,29 +658,29 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
             Route::delete('/{group}', [GroupController::class, 'destroy'])->name('destroy');
         });
 
-    Route::middleware('role:treasurer|church_leader')
+    Route::middleware('church.permission:treasury.view|treasury.manage|payments.manage')
         ->prefix('dashboard/treasury')
         ->name('admin.treasury.')
         ->group(function () {
             Route::get('/', [TreasuryController::class, 'settings'])->name('settings');
-            Route::put('/', [TreasuryController::class, 'updateSettings'])->name('settings.update');
-            Route::get('/export', [TreasuryController::class, 'export'])->name('export');
-            Route::post('/gateways', [PaymentGatewayController::class, 'upsert'])->name('gateways.upsert');
-            Route::delete('/gateways/{gateway}', [PaymentGatewayController::class, 'destroy'])->name('gateways.destroy');
+            Route::put('/', [TreasuryController::class, 'updateSettings'])->middleware('church.permission:treasury.manage')->name('settings.update');
+            Route::get('/export', [TreasuryController::class, 'export'])->middleware('church.permission:treasury.manage')->name('export');
+            Route::post('/gateways', [PaymentGatewayController::class, 'upsert'])->middleware('church.permission:payments.manage')->name('gateways.upsert');
+            Route::delete('/gateways/{gateway}', [PaymentGatewayController::class, 'destroy'])->middleware('church.permission:payments.manage')->name('gateways.destroy');
         });
 
-    Route::middleware('role:media|treasurer|leader|church_leader')
+    Route::middleware('church.permission:store.view|store.create|store.edit|store.delete|store.orders.manage')
         ->prefix('dashboard/store')
         ->name('admin.store.')
         ->group(function () {
             Route::get('/', [StoreProductController::class, 'index'])->name('index');
-            Route::post('/products', [StoreProductController::class, 'store'])->name('products.store');
-            Route::put('/products/{product}', [StoreProductController::class, 'update'])->name('products.update');
-            Route::delete('/products/{product}', [StoreProductController::class, 'destroy'])->name('products.destroy');
-            Route::put('/orders/{order}/status', [StoreProductController::class, 'updateOrderStatus'])->name('orders.status');
+            Route::post('/products', [StoreProductController::class, 'store'])->middleware('church.permission:store.create')->name('products.store');
+            Route::put('/products/{product}', [StoreProductController::class, 'update'])->middleware('church.permission:store.edit')->name('products.update');
+            Route::delete('/products/{product}', [StoreProductController::class, 'destroy'])->middleware('church.permission:store.delete')->name('products.destroy');
+            Route::put('/orders/{order}/status', [StoreProductController::class, 'updateOrderStatus'])->middleware('church.permission:store.orders.manage')->name('orders.status');
         });
 
-    Route::middleware('role:treasurer|leader|church_leader')
+    Route::middleware('church.permission:coupons.manage')
         ->prefix('dashboard/coupons')
         ->name('admin.coupons.')
         ->group(function () {

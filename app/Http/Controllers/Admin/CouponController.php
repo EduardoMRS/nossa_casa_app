@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\CouponDiscountType;
+use App\Enums\ChurchPermission;
 use App\Enums\CouponScope;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
@@ -183,16 +184,9 @@ class CouponController extends Controller
 
     private function ensureCanManageCoupons(Request $request, Church $church): void
     {
-        $user = $request->user();
-        abort_if($user === null, 403);
-
-        $role = ChurchAccess::roleFor($user, $church);
-        abort_unless(in_array($role, [
-            UserRole::TREASURER,
-            UserRole::LEADER,
-            UserRole::CHURCH_LEADER,
-            UserRole::SUPERADMIN,
-            UserRole::SYSTEM,
-        ], true), 403);
+        abort_unless(
+            $this->churchAccess()->hasPermission($request->user(), $church->id, ChurchPermission::COUPONS_MANAGE),
+            403,
+        );
     }
 }

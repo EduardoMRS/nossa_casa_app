@@ -16,6 +16,7 @@ class UserProfile extends Model
         'document_number',
         'location_lang',
         'church_id',
+        'church_role_id',
         'community_id',
         'avatar_path',
         'gender',
@@ -63,5 +64,10 @@ class UserProfile extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function churchRole()
+    {
+        return $this->belongsTo(ChurchRole::class, 'church_role_id');
     }
 }

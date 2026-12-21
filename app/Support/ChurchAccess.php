@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\ChurchPermission;
 use App\Enums\UserRole;
 use App\Models\Church;
 use App\Models\Community;
@@ -133,28 +134,82 @@ final class ChurchAccess
     }
 
     /**
-     * Billing is the only area SYSTEM cannot bypass. Only the treasurer or the
-     * church leadership of the church itself may access it (not even the
-     * headquarters of a branch, since each church receives its own funds).
+     * Dynamic permission check backed by ChurchPermissionResolver.
      */
-    public function canManageTreasury(?User $user, ?string $churchId): bool
+    public function hasPermission(?User $user, ?string $churchId, ChurchPermission|string $permission): bool
     {
-        return $user !== null
-            && is_string($churchId)
-            && $churchId !== ''
-            && in_array($user->role, self::TREASURY_ROLES, true)
-            && self::homeChurchId($user) === $churchId;
+        return app(ChurchPermissionResolver::class)->hasPermission($user, $churchId, $permission);
     }
 
     /**
-     * Who may SEE treasury figures (read-only). The treasurer and the pastor of
-     * the church itself can always see it; roles above the pastor (community
-     * and system) may monitor the figures of a church in their reach, but they
-     * can never change settings nor export (see canManageTreasury).
+     * @param  list<ChurchPermission|string>  $permissions
+     */
+    public function hasAnyPermission(?User $user, ?string $churchId, array $permissions): bool
+    {
+        return app(ChurchPermissionResolver::class)->hasAnyPermission($user, $churchId, $permissions);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function permissionsFor(?User $user, ?string $churchId): array
+    {
+        return app(ChurchPermissionResolver::class)->permissionsFor($user, $churchId);
+    }
+
+    /**
+     * Billing is the only area SYSTEM cannot bypass. Only users whose resolved
+     * church role grants treasury.manage on their OWN home church may manage it
+     * (not even the headquarters of a branch, since each church receives its own funds).
+     */
+    public function canManageTreasury(?User $user, ?string $churchId): bool
+    {
+        if ($user === null || ! is_string($churchId) || $churchId === '') {
+            return false;
+        }
+
+        if (self::isSystem($user) || $user->role === UserRole::SUPERADMIN) {
+            return false;
+        }
+
+        return self::homeChurchId($user) === $churchId
+            && $this->hasPermission($user, $churchId, ChurchPermission::TREASURY_MANAGE);
+    }
+
+    /**
+     * Payment gateway management (Stripe, PayPal, Asaas, PagSeguro): strictly
+     * bound to the user's own home church and the payments.manage permission.
+     */
+    public function canManagePayments(?User $user, ?string $churchId): bool
+    {
+        if ($user === null || ! is_string($churchId) || $churchId === '') {
+            return false;
+        }
+
+        if (self::isSystem($user) || $user->role === UserRole::SUPERADMIN) {
+            return false;
+        }
+
+        return self::homeChurchId($user) === $churchId
+            && $this->hasPermission($user, $churchId, ChurchPermission::PAYMENTS_MANAGE);
+    }
+
+    /**
+     * Who may SEE treasury figures (read-only). Users with treasury.view/manage
+     * in their church; community/system may monitor figures read-only.
      */
     public function canViewTreasury(?User $user, ?string $churchId): bool
     {
         if ($this->canManageTreasury($user, $churchId)) {
+            return true;
+        }
+
+        if ($user !== null
+            && is_string($churchId)
+            && $churchId !== ''
+            && self::homeChurchId($user) === $churchId
+            && $this->hasPermission($user, $churchId, ChurchPermission::TREASURY_VIEW)
+        ) {
             return true;
         }
 

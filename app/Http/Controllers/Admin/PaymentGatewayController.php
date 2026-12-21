@@ -93,15 +93,9 @@ class PaymentGatewayController extends Controller
 
     private function ensureCanManagePayments(Request $request, Church $church): void
     {
-        $user = $request->user();
-        abort_if($user === null, 403);
-
-        $role = ChurchAccess::roleFor($user, $church);
-        abort_unless(in_array($role, [
-            UserRole::TREASURER,
-            UserRole::CHURCH_LEADER,
-            UserRole::SUPERADMIN,
-            UserRole::SYSTEM,
-        ], true), 403);
+        abort_unless(
+            $this->churchAccess()->canManagePayments($request->user(), $church->id),
+            403,
+        );
     }
 }

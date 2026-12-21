@@ -24,14 +24,25 @@ type UserItem = {
         phone?: string | null;
         gender?: string | null;
         location_lang?: string | null;
+        church_role_id?: string | null;
+        church_role?: { id: string; name: string; slug: string } | null;
     } | null;
 };
 type Option = { value: string; label: string };
 type ChurchOption = { id: string; name: string };
+type ChurchRoleOption = {
+    id: string;
+    name: string;
+    slug: string;
+    base_role: string;
+    is_inherited: boolean;
+};
 const props = defineProps<{
     users: { data: UserItem[] };
     churches: ChurchOption[];
     roles: Option[];
+    churchRoles?: ChurchRoleOption[];
+    canManageUsers?: boolean;
     stats: Array<{ label: string; value: number }>;
 }>();
 const users = ref([...props.users.data]);
@@ -40,11 +51,13 @@ const { confirm } = useConfirmDialog();
 const { roleLabel } = useTerminology();
 const editing = ref<UserItem | null>(null);
 const open = ref(false);
+const canManage = computed(() => props.canManageUsers !== false);
 const form = ref({
     first_name: '',
     last_name: '',
     email: '',
     role: 'member',
+    church_role_id: '',
     birth_date: '',
     church_id: '',
     phone: '',
@@ -66,7 +79,8 @@ const tableRows = computed(() =>
     users.value.map((user) => ({
         ...user,
         full_name: `${user.first_name} ${user.last_name}`.trim(),
-        role_display: roleLabel(roleValue(user)),
+        role_display:
+            user.profile?.church_role?.name || roleLabel(roleValue(user)),
         role_code: roleValue(user),
     })),
 );
@@ -79,6 +93,7 @@ function start(user?: UserItem): void {
               last_name: user.last_name,
               email: user.email,
               role: typeof user.role === 'string' ? user.role : user.role.value,
+              church_role_id: user.profile?.church_role_id ?? '',
               birth_date: user.birth_date ?? '',
               church_id: user.church?.id ?? '',
               phone: user.profile?.phone ?? '',
@@ -90,6 +105,7 @@ function start(user?: UserItem): void {
               last_name: '',
               email: '',
               role: 'member',
+              church_role_id: '',
               birth_date: '',
               church_id: '',
               phone: '',
@@ -126,11 +142,16 @@ async function remove(user: UserItem): Promise<void> {
 }
 
 async function save(): Promise<void> {
+    const payload = {
+        ...form.value,
+        church_role_id: form.value.church_role_id || null,
+    };
+
     if (editing.value) {
-        await axios.put(`/api/users/${editing.value.id}`, form.value);
+        await axios.put(`/api/users/${editing.value.id}`, payload);
     } else {
         await axios.post('/api/users', {
-            ...form.value,
+            ...payload,
             password: 'ChangeMe123!',
             password_confirmation: 'ChangeMe123!',
         });
@@ -149,6 +170,7 @@ async function save(): Promise<void> {
             :description="t('admin.users.description')"
         >
             <button
+                v-if="canManage"
                 type="button"
                 class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-xs font-black text-primary transition hover:opacity-90 sm:text-sm"
                 @click="start()"
@@ -216,6 +238,7 @@ async function save(): Promise<void> {
             </template>
 
             <template #actions="{ row }">
+                <template v-if="canManage">
                 <button
                     type="button"
                     class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-bold text-primary transition hover:bg-primary/10"
@@ -249,6 +272,7 @@ async function save(): Promise<void> {
                 >
                     {{ t('admin.users.protected') }}
                 </span>
+                </template>
             </template>
         </AdminDataTable>
 
@@ -289,6 +313,23 @@ async function save(): Promise<void> {
                             :value="role.value"
                         >
                             {{ role.label || roleLabel(role.value) }}
+                        </option>
+                    </select>
+                    <select
+                        v-if="props.churchRoles?.length && !['system', 'superadmin'].includes(form.role)"
+                        v-model="form.church_role_id"
+                        class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
+                        :aria-label="t('admin.users.custom_role')"
+                    >
+                        <option value="">
+                            {{ t('admin.users.custom_role_none') }}
+                        </option>
+                        <option
+                            v-for="churchRole in props.churchRoles"
+                            :key="churchRole.id"
+                            :value="churchRole.id"
+                        >
+                            {{ churchRole.name }}
                         </option>
                     </select>
                     <select

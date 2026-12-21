@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ChurchPermission;
 use App\Enums\UserRole;
 use App\Events\WhatsappInboxUpdated;
 use App\Models\Church;
@@ -34,10 +35,11 @@ class WhatsappInboxController extends Controller
         abort_unless(EvolutionGoClient::isConfigured(), 404);
 
         $user = $request->user();
-        abort_if(in_array($user?->role, [UserRole::GUEST, UserRole::MEMBER], true), 403);
-
         $churchId = $this->resolveChurchId($request);
         $canManage = $this->canManageScope($user, $churchId);
+        $canView = $canManage || ($churchId !== null && $this->churchAccess()->hasPermission($user, $churchId, ChurchPermission::WHATSAPP_VIEW));
+
+        abort_unless($canView, 403);
 
         $allInstances = WhatsappInstance::query()
             ->when(
@@ -715,7 +717,7 @@ class WhatsappInboxController extends Controller
             return false;
         }
 
-        return $this->churchAccess()->canManageChurch($user, $churchId, [UserRole::CHURCH_LEADER]);
+        return $this->churchAccess()->hasPermission($user, $churchId, ChurchPermission::WHATSAPP_MANAGE);
     }
 
     private function findScopeInstance(?string $churchId, mixed $instanceId = null): WhatsappInstance

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\UserRole;
+use App\Enums\ChurchPermission;
 use App\Http\Controllers\Controller;
 use App\Models\Church;
 use App\Models\StoreOrder;
@@ -22,7 +22,13 @@ class StoreProductController extends Controller
     public function index(Request $request, StoreCheckoutService $checkout): Response
     {
         $church = $this->currentChurch($request);
-        $this->ensureCanManageStore($request, $church);
+        $this->ensureStorePermission($request, $church, [
+            ChurchPermission::STORE_VIEW,
+            ChurchPermission::STORE_CREATE,
+            ChurchPermission::STORE_EDIT,
+            ChurchPermission::STORE_DELETE,
+            ChurchPermission::STORE_ORDERS_MANAGE,
+        ]);
 
         $checkout->releaseExpiredReservations($church->id);
 
@@ -99,7 +105,7 @@ class StoreProductController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $church = $this->currentChurch($request);
-        $this->ensureCanManageStore($request, $church);
+        $this->ensureStorePermission($request, $church, [ChurchPermission::STORE_CREATE]);
 
         $validated = $this->validateProduct($request);
         $baseSlug = Str::slug($validated['name']);
@@ -124,7 +130,7 @@ class StoreProductController extends Controller
     public function update(Request $request, StoreProduct $product): RedirectResponse
     {
         $church = $this->currentChurch($request);
-        $this->ensureCanManageStore($request, $church);
+        $this->ensureStorePermission($request, $church, [ChurchPermission::STORE_EDIT]);
         abort_unless($product->church_id === $church->id, 404);
 
         $validated = $this->validateProduct($request);
@@ -138,7 +144,7 @@ class StoreProductController extends Controller
     public function destroy(Request $request, StoreProduct $product): RedirectResponse
     {
         $church = $this->currentChurch($request);
-        $this->ensureCanManageStore($request, $church);
+        $this->ensureStorePermission($request, $church, [ChurchPermission::STORE_DELETE]);
         abort_unless($product->church_id === $church->id, 404);
 
         $product->delete();
@@ -151,7 +157,7 @@ class StoreProductController extends Controller
     public function updateOrderStatus(Request $request, StoreOrder $order, StoreCheckoutService $checkout): RedirectResponse
     {
         $church = $this->currentChurch($request);
-        $this->ensureCanManageStore($request, $church);
+        $this->ensureStorePermission($request, $church, [ChurchPermission::STORE_ORDERS_MANAGE]);
         abort_unless($order->church_id === $church->id, 404);
 
         $validated = $request->validate([
@@ -215,19 +221,14 @@ class StoreProductController extends Controller
         return $church;
     }
 
-    private function ensureCanManageStore(Request $request, Church $church): void
+    /**
+     * @param  list<ChurchPermission>  $permissions
+     */
+    private function ensureStorePermission(Request $request, Church $church, array $permissions): void
     {
-        $user = $request->user();
-        abort_if($user === null, 403);
-
-        $role = ChurchAccess::roleFor($user, $church);
-        abort_unless(in_array($role, [
-            UserRole::MEDIA,
-            UserRole::TREASURER,
-            UserRole::LEADER,
-            UserRole::CHURCH_LEADER,
-            UserRole::SUPERADMIN,
-            UserRole::SYSTEM,
-        ], true), 403);
+        abort_unless(
+            $this->churchAccess()->hasAnyPermission($request->user(), $church->id, $permissions),
+            403,
+        );
     }
 }

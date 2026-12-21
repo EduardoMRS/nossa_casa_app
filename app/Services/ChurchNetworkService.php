@@ -182,6 +182,30 @@ final class ChurchNetworkService
         return array_values(array_unique($descendants));
     }
 
+    /**
+     * Ancestor church IDs ordered from immediate parent up to root headquarters.
+     *
+     * @return list<string>
+     */
+    public function ancestorIds(Church|string $church): array
+    {
+        $ancestors = [];
+        $currentId = $church instanceof Church ? $church->id : $church;
+
+        while ($currentId !== '') {
+            $parentId = Network::query()->where('child_church_id', $currentId)->value('parent_church_id');
+
+            if (! is_string($parentId) || $parentId === '' || in_array($parentId, $ancestors, true)) {
+                break;
+            }
+
+            $ancestors[] = $parentId;
+            $currentId = $parentId;
+        }
+
+        return $ancestors;
+    }
+
     /** @return list<string> */
     public function relatedIds(Church $church): array
     {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\CategoryType;
+use App\Enums\ChurchPermission;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Church;
@@ -354,7 +355,7 @@ class AdminWorkspaceController extends Controller
         $scopeChurchIds = app(ChurchAccess::class)->scopeChurchIds($actor);
         $users = User::query()
             ->when(! $isSystem, fn ($query) => $query->whereHas('profile', fn ($profile) => $profile->whereIn('church_id', $scopeChurchIds)))
-            ->with(['profile', 'church' => fn ($query) => $query->select(['churches.id', 'churches.name'])])
+            ->with(['profile.churchRole:id,name,slug,base_role,church_id', 'church' => fn ($query) => $query->select(['churches.id', 'churches.name'])])
             ->latest()
             ->paginate(20);
         $users->getCollection()->each(fn (User $user) => $user->church?->makeHidden('translations'));
@@ -367,10 +368,25 @@ class AdminWorkspaceController extends Controller
             : [];
         $terminologyChurch = $churchId ? Church::query()->find($churchId) : null;
         $resolvedTerminology = $terminologyChurch ? $this->terminology->resolvedForChurch($terminologyChurch) : $this->terminology->resolved();
+        $churchRoles = $churchId
+            ? app(\App\Support\ChurchPermissionResolver::class)
+                ->availableRolesForChurch($churchId)
+                ->map(fn (\App\Models\ChurchRole $churchRole): array => [
+                    'id' => $churchRole->id,
+                    'name' => $churchRole->name,
+                    'slug' => $churchRole->slug,
+                    'base_role' => $churchRole->base_role,
+                    'is_inherited' => $churchRole->church_id !== $churchId,
+                ])
+                ->values()
+                ->all()
+            : [];
 
         return Inertia::render('Admin/UserManagement', [
             'users' => $users,
             'churches' => $churches,
+            'churchRoles' => $churchRoles,
+            'canManageUsers' => $isSystem || app(ChurchAccess::class)->hasPermission($actor, $churchId, ChurchPermission::USERS_MANAGE),
             'roles' => collect(UserRole::cases())
                 ->reject(fn (UserRole $availableRole) => ! $isSystem && in_array($availableRole, [UserRole::SYSTEM, UserRole::SUPERADMIN], true))
                 ->map(fn (UserRole $availableRole) => [
@@ -626,7 +642,7 @@ class AdminWorkspaceController extends Controller
         }
 
         abort_if(in_array($user->role, [UserRole::SYSTEM, UserRole::SUPERADMIN], true), 403);
-        abort_unless(app(ChurchAccess::class)->canManageChurch($actor, ChurchAccess::homeChurchId($user), [UserRole::CHURCH_LEADER]), 403);
+        abort_unless(app(ChurchAccess::class)->hasPermission($actor, ChurchAccess::homeChurchId($user), ChurchPermission::USERS_MANAGE), 403);
     }
 
     /**

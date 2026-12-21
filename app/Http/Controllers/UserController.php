@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ChurchPermission;
 use App\Enums\UserRole;
+use App\Models\ChurchRole;
 use App\Models\User;
 use App\Support\ChurchAccess;
+use App\Support\ChurchPermissionResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
@@ -44,6 +47,7 @@ class UserController extends Controller
             'birth_date' => 'nullable|date',
             'role' => ['required', Rule::enum(UserRole::class)],
             'church_id' => 'nullable|string|exists:churches,id',
+            'church_role_id' => 'nullable|string|exists:church_roles,id',
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'location_lang' => ['nullable', 'string', 'max:10'],
@@ -52,20 +56,21 @@ class UserController extends Controller
         // A user is always created inside a church the actor manages.
         $validated['church_id'] ??= ChurchAccess::homeChurchId($request->user());
         $this->ensureCanManageChurchUsers($request, $validated['church_id']);
+        $validated = $this->applyValidatedChurchRole($request, $validated, $validated['church_id']);
 
         $validated['password'] = Hash::make($validated['password']);
-        $profile = collect($validated)->only(['church_id', 'phone', 'gender', 'location_lang'])->all();
-        unset($validated['church_id'], $validated['phone'], $validated['gender'], $validated['location_lang']);
+        $profile = collect($validated)->only(['church_id', 'church_role_id', 'phone', 'gender', 'location_lang'])->all();
+        unset($validated['church_id'], $validated['church_role_id'], $validated['phone'], $validated['gender'], $validated['location_lang']);
 
         $user = User::create($validated);
         $user->profile()->updateOrCreate(['user_id' => $user->id], $profile);
 
-        return response()->json($user->load(['profile', 'church']), 201);
+        return response()->json($user->load(['profile.churchRole', 'church']), 201);
     }
 
     public function show(Request $request, string $id)
     {
-        $user = User::with(['profile', 'church'])->findOrFail($id);
+        $user = User::with(['profile.churchRole', 'church'])->findOrFail($id);
         $this->ensureCanManage($request, $user);
         $user->church?->localize();
 
@@ -85,6 +90,7 @@ class UserController extends Controller
             'birth_date' => 'nullable|date',
             'role' => ['sometimes', 'required', Rule::enum(UserRole::class)],
             'church_id' => 'nullable|string|exists:churches,id',
+            'church_role_id' => 'nullable|string|exists:church_roles,id',
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'location_lang' => ['nullable', 'string', 'max:10'],
@@ -95,15 +101,21 @@ class UserController extends Controller
         }
 
         // Moving a user is only allowed into another church the actor manages.
+        $targetChurchId = array_key_exists('church_id', $validated) && $validated['church_id'] !== null
+            ? $validated['church_id']
+            : ChurchAccess::homeChurchId($user);
+
         if (array_key_exists('church_id', $validated) && $validated['church_id'] !== null) {
             $this->ensureCanManageChurchUsers($request, $validated['church_id']);
         }
+
+        $validated = $this->applyValidatedChurchRole($request, $validated, $targetChurchId);
 
         if (isset($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
         }
 
-        $profileKeys = ['church_id', 'phone', 'gender', 'location_lang'];
+        $profileKeys = ['church_id', 'church_role_id', 'phone', 'gender', 'location_lang'];
         $profile = collect($validated)->only($profileKeys)->all();
         foreach ($profileKeys as $profileKey) {
             unset($validated[$profileKey]);
@@ -114,7 +126,7 @@ class UserController extends Controller
             $user->profile()->updateOrCreate(['user_id' => $user->id], $profile);
         }
 
-        return response()->json($user->load(['profile', 'church']));
+        return response()->json($user->load(['profile.churchRole', 'church']));
     }
 
     public function destroy(Request $request, string $id)
@@ -146,7 +158,51 @@ class UserController extends Controller
 
     private function ensureCanManageChurchUsers(Request $request, ?string $churchId): void
     {
-        abort_unless($this->churchAccess()->canManageChurch($request->user(), $churchId, self::USER_MANAGER_ROLES), 403);
+        abort_unless(
+            $this->churchAccess()->hasPermission($request->user(), $churchId, ChurchPermission::USERS_MANAGE),
+            403,
+        );
+    }
+
+    /**
+     * Validate church_role_id belongs to the user's target church or one of its
+     * valid headquarters ancestors (preventing cross-church role bypass).
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function applyValidatedChurchRole(Request $request, array $validated, ?string $targetChurchId): array
+    {
+        if (! array_key_exists('church_role_id', $validated)) {
+            return $validated;
+        }
+
+        $roleId = $validated['church_role_id'];
+        if ($roleId === null || $roleId === '') {
+            $validated['church_role_id'] = null;
+
+            return $validated;
+        }
+
+        // Never attach a church role to SYSTEM or SUPERADMIN accounts.
+        if (isset($validated['role']) && in_array($validated['role'], [UserRole::SYSTEM->value, UserRole::SUPERADMIN->value], true)) {
+            $validated['church_role_id'] = null;
+
+            return $validated;
+        }
+
+        abort_unless(
+            is_string($targetChurchId)
+            && $targetChurchId !== ''
+            && app(ChurchPermissionResolver::class)->isRoleValidForChurch((string) $roleId, $targetChurchId),
+            403,
+        );
+
+        $churchRole = ChurchRole::query()->findOrFail($roleId);
+        $this->ensureRoleCanBeAssigned($request, $churchRole->base_role);
+        $validated['role'] = $churchRole->base_role;
+
+        return $validated;
     }
 
     /**

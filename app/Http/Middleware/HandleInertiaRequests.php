@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\ChurchPermission;
 use App\Enums\LiveStreamStatus;
 use App\Enums\UserRole;
 use App\Models\Classroom;
@@ -11,6 +12,7 @@ use App\Models\Setting;
 use App\Support\ChurchAccess;
 use App\Support\ChurchBrandingResolver;
 use App\Support\ChurchDomainContext;
+use App\Support\ChurchPermissionResolver;
 use App\Support\ChurchPortalResolver;
 use App\Support\ChurchTerminology;
 use Illuminate\Http\Request;
@@ -158,6 +160,13 @@ class HandleInertiaRequests extends Middleware
 
         $branding = array_merge($branding, $this->brandingResolver->sharedLogo($brandingChurch));
 
+        $permissionChurchId = $currentChurch?->id ?? ($isUnassignedChurchDashboard ? $user?->profile?->church_id : ChurchAccess::homeChurchId($user));
+        $grants = $user !== null
+            ? app(ChurchPermissionResolver::class)->permissionsFor($user, $permissionChurchId)
+            : [];
+        $hasGrant = static fn (ChurchPermission $perm): bool => in_array($perm->value, $grants, true);
+        $hasAnyGrant = static fn (array $perms): bool => collect($perms)->contains(static fn (ChurchPermission $p): bool => in_array($p->value, $grants, true));
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -253,24 +262,65 @@ class HandleInertiaRequests extends Middleware
                 'metaConfigured' => app(\App\Services\Social\MetaGraphClient::class)->isConfigured(),
             ],
             'permissions' => [
+                'grants' => $grants,
                 'accessDashboard' => (($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['leader', 'treasurer', 'media', 'church_leader', 'system'], true))
+                    && $hasGrant(ChurchPermission::DASHBOARD_ACCESS))
                     || $isCommunityDashboard,
                 'manageBranding' => ($currentChurch !== null || $isUnassignedChurchDashboard)
                     && ($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['church_leader', 'system'], true),
+                    && $hasAnyGrant([
+                        ChurchPermission::SETTINGS_VIEW,
+                        ChurchPermission::SETTINGS_IDENTITY_EDIT,
+                        ChurchPermission::SETTINGS_DOMAIN_EDIT,
+                        ChurchPermission::SETTINGS_STORAGE_EDIT,
+                        ChurchPermission::SETTINGS_TEMPLATES_EDIT,
+                    ]),
+                'settingsSections' => [
+                    'identity' => $hasGrant(ChurchPermission::SETTINGS_IDENTITY_EDIT),
+                    'domain' => $hasGrant(ChurchPermission::SETTINGS_DOMAIN_EDIT),
+                    'storage' => $hasGrant(ChurchPermission::SETTINGS_STORAGE_EDIT),
+                    'templates' => $hasGrant(ChurchPermission::SETTINGS_TEMPLATES_EDIT),
+                ],
                 'managePosts' => ($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['leader', 'media', 'church_leader', 'system'], true),
+                    && $hasAnyGrant([
+                        ChurchPermission::POSTS_VIEW,
+                        ChurchPermission::POSTS_CREATE,
+                        ChurchPermission::POSTS_EDIT,
+                        ChurchPermission::POSTS_DELETE,
+                    ]),
                 'manageEvents' => ($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['leader', 'church_leader', 'system'], true),
+                    && $hasAnyGrant([
+                        ChurchPermission::EVENTS_VIEW,
+                        ChurchPermission::EVENTS_CREATE,
+                        ChurchPermission::EVENTS_EDIT,
+                        ChurchPermission::EVENTS_DELETE,
+                    ]),
                 'manageMedia' => ($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['media', 'church_leader', 'system'], true),
+                    && $hasAnyGrant([
+                        ChurchPermission::MEDIA_VIEW,
+                        ChurchPermission::MEDIA_CREATE,
+                        ChurchPermission::MEDIA_EDIT,
+                        ChurchPermission::MEDIA_DELETE,
+                    ]),
                 'manageLibrary' => ($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['church_leader', 'system'], true),
+                    && $hasGrant(ChurchPermission::LIBRARY_MANAGE),
                 'manageClassrooms' => ($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['leader', 'church_leader', 'system'], true),
+                    && $hasAnyGrant([
+                        ChurchPermission::CLASSROOMS_VIEW,
+                        ChurchPermission::CLASSROOMS_CREATE,
+                        ChurchPermission::CLASSROOMS_EDIT,
+                        ChurchPermission::CLASSROOMS_DELETE,
+                    ]),
                 'manageLiveStreams' => ($isGlobalAdministrator || $isOwnChurch)
-                    && in_array($role, ['media', 'church_leader', 'system'], true),
+                    && $hasGrant(ChurchPermission::LIVE_STREAMS_MANAGE),
+                'manageRoles' => ($currentChurch !== null || $isUnassignedChurchDashboard)
+                    && ($isGlobalAdministrator || $isOwnChurch)
+                    && $hasGrant(ChurchPermission::ROLES_MANAGE),
+                'manageUsers' => ($isGlobalAdministrator || $isOwnChurch)
+                    && $hasAnyGrant([
+                        ChurchPermission::USERS_VIEW,
+                        ChurchPermission::USERS_MANAGE,
+                    ]),
             ],
             'classrooms' => [
                 'hasAccess' => $hasAccessibleClassrooms,

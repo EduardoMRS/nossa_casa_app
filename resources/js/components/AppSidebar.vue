@@ -22,6 +22,7 @@ import {
     PanelsTopLeft,
     Radio,
     Share2,
+    ShieldCheck,
     ShoppingBag,
     TicketPercent,
     UserCheck,
@@ -80,8 +81,24 @@ const page = usePage<{
         isForeignChurch?: boolean;
         church?: { id: string } | null;
     };
-    permissions?: { manageBranding?: boolean };
+    permissions?: {
+        grants?: string[];
+        manageBranding?: boolean;
+        manageRoles?: boolean;
+        manageUsers?: boolean;
+        settingsSections?: {
+            identity?: boolean;
+            domain?: boolean;
+            storage?: boolean;
+            templates?: boolean;
+        };
+    };
 }>();
+
+const grants = computed<string[]>(() => page.props.permissions?.grants ?? []);
+const can = (permission: string): boolean => grants.value.includes(permission);
+const canAny = (permissions: string[]): boolean =>
+    permissions.some((permission) => grants.value.includes(permission));
 
 const enabledKidsMinistry = computed(() => {
     return page.props.separateKidsMinistry === true;
@@ -125,45 +142,38 @@ const homeHref = computed(() =>
         : home().url,
 );
 
-const canManageWorkspace = computed(
-    () =>
-        ['church_leader', 'superadmin', 'system'].includes(role.value) &&
-        Boolean(page.props.churchContext?.church),
+const hasChurchContext = computed(() =>
+    Boolean(page.props.churchContext?.church),
 );
 
 const canControlLiveStreams = computed(
-    () =>
-        ['media', 'church_leader', 'superadmin', 'system'].includes(
-            role.value,
-        ) && Boolean(page.props.churchContext?.church),
+    () => can('live_streams.manage') && hasChurchContext.value,
 );
 
 const canManageGroups = computed(
-    () =>
-        ['leader', 'media', 'church_leader', 'system'].includes(role.value) &&
-        Boolean(page.props.churchContext?.church),
+    () => can('groups.manage') && hasChurchContext.value,
 );
 
-// Billing is managed only by the treasurer or the pastor of the church itself
-// (never community/system). The route still enforces this server-side.
+// Billing is managed only by users with treasury/payment permissions on their own church.
 const canManageTreasury = computed(
     () =>
-        ['treasurer', 'church_leader'].includes(role.value) &&
-        Boolean(page.props.churchContext?.church),
+        canAny(['treasury.view', 'treasury.manage', 'payments.manage']) &&
+        hasChurchContext.value,
 );
 
 const canManageStore = computed(
     () =>
-        ['media', 'leader', 'treasurer', 'church_leader', 'superadmin', 'system'].includes(
-            role.value,
-        ) && Boolean(page.props.churchContext?.church),
+        canAny([
+            'store.view',
+            'store.create',
+            'store.edit',
+            'store.delete',
+            'store.orders.manage',
+        ]) && hasChurchContext.value,
 );
 
 const canManageCoupons = computed(
-    () =>
-        ['treasurer', 'leader', 'church_leader', 'superadmin', 'system'].includes(
-            role.value,
-        ) && Boolean(page.props.churchContext?.church),
+    () => can('coupons.manage') && hasChurchContext.value,
 );
 
 const isEvolutionConfigured = computed(() =>
@@ -308,155 +318,246 @@ const mainNavItems = computed<NavItem[]>(() => {
     ];
 });
 
-const communicationNavItems = computed<NavItem[]>(() => [
-    {
-        title: t('posts.index.title'),
-        href: postsIndex(),
-        icon: Megaphone,
-    },
-    {
-        title: t('navigation.highlights'),
-        href: adminHighlightsIndex(),
-        icon: Sparkles,
-    },
-    {
-        title: t('admin.media.title'),
-        href: adminGalleryModerationIndex(),
-        icon: Image,
-    },
-    {
-        title: t('admin.wall.title'),
-        href: adminWallModerationIndex(),
-        icon: MessageSquareWarning,
-    },
-    {
-        title: t('admin.library.title'),
-        href: adminLibraryVerseIndex(),
-        icon: LibraryBig,
-    },
-    ...(page.props.permissions?.manageBranding
-        ? [
-              {
-                  title: t('admin.branding.title'),
-                  href: brandingEdit(),
-                  icon: Settings2,
-                  children: [
-                      'identity',
-                      'domain',
-                      'communication',
-                      'location',
-                      'templates',
-                      'schedule',
-                  ].map((section) => ({
-                      title: t(`admin.branding.groups.${section}`),
-                      href: brandingSection(section),
-                  })),
-              },
-          ]
-        : []),
-]);
+const communicationNavItems = computed<NavItem[]>(() => {
+    if (!hasChurchContext.value || isPlatformDashboard.value) {
+        return [];
+    }
 
-const ministriesNavItems = computed<NavItem[]>(() => [
-    {
-        title: t('nav.events'),
-        href: adminEventsIndex(),
-        icon: CalendarDays,
-    },
-    {
-        title: t('admin.forms.title'),
-        href: adminFormsIndex(),
-        icon: ClipboardList,
-    },
-    ...(enabledKidsMinistry.value
-        ? [
-              {
-                  title: t('admin.classrooms.kids_title'),
-                  href: adminKidsMinistryIndex(),
-                  icon: School,
-              },
-          ]
-        : []),
-    ...(['leader', 'media', 'church_leader', 'system'].includes(role.value)
-        ? [
-              {
-                  title: t('admin.kids_checkin.title'),
-                  href: '/dashboard/kids-checkin',
-                  icon: UserCheck,
-              },
-          ]
-        : []),
-    ...(isMetaConfigured.value &&
-    ['media', 'church_leader', 'system'].includes(role.value)
-        ? [
-              {
-                  title: t('admin.social.title'),
-                  href: '/dashboard/social',
-                  icon: Share2,
-              },
-          ]
-        : []),
-    ...(isEvolutionConfigured.value &&
-    ['leader', 'media', 'treasurer', 'church_leader', 'system'].includes(
-        role.value,
-    )
-        ? [
-              {
-                  title: t('admin.whatsapp.title'),
-                  href: '/dashboard/whatsapp',
-                  icon: MessageCircle,
-              },
-          ]
-        : []),
-]);
+    return [
+        ...(canAny(['posts.view', 'posts.create', 'posts.edit', 'posts.delete'])
+            ? [
+                  {
+                      title: t('posts.index.title'),
+                      href: postsIndex(),
+                      icon: Megaphone,
+                  },
+              ]
+            : []),
+        ...(can('highlights.manage')
+            ? [
+                  {
+                      title: t('navigation.highlights'),
+                      href: adminHighlightsIndex(),
+                      icon: Sparkles,
+                  },
+              ]
+            : []),
+        ...(canAny(['media.view', 'media.create', 'media.edit', 'media.delete'])
+            ? [
+                  {
+                      title: t('admin.media.title'),
+                      href: adminGalleryModerationIndex(),
+                      icon: Image,
+                  },
+              ]
+            : []),
+        ...(can('wall.moderate')
+            ? [
+                  {
+                      title: t('admin.wall.title'),
+                      href: adminWallModerationIndex(),
+                      icon: MessageSquareWarning,
+                  },
+              ]
+            : []),
+        ...(can('library.manage')
+            ? [
+                  {
+                      title: t('admin.library.title'),
+                      href: adminLibraryVerseIndex(),
+                      icon: LibraryBig,
+                  },
+              ]
+            : []),
+        ...(page.props.permissions?.manageBranding
+            ? [
+                  {
+                      title: t('admin.branding.title'),
+                      href: brandingEdit(),
+                      icon: Settings2,
+                      children: [
+                          'identity',
+                          'domain',
+                          'communication',
+                          'location',
+                          'templates',
+                          'schedule',
+                      ].map((section) => ({
+                          title: t(`admin.branding.groups.${section}`),
+                          href: brandingSection(section),
+                      })),
+                  },
+              ]
+            : []),
+    ];
+});
 
-const administrationNavItems = computed<NavItem[]>(() => [
-    {
-        title: t('admin.users.title'),
-        href: adminUserManagementIndex(),
-        icon: UserRoundCog,
-    },
-    {
-        title: t('admin.categories.title'),
-        href: adminCategoriesIndex(),
-        icon: FolderGit2,
-    },
-    {
-        title: t('admin.church_network.title', {
-            headquarters: unitLabel('headquarters'),
-            headquartersPlural: unitLabel('headquarters', 'plural'),
-            branch: unitLabel('branch'),
-            branchPlural: unitLabel('branch', 'plural'),
-        }),
-        href: adminChurchNetworkIndex(),
-        icon: NetworkIcon,
-    },
-    {
-        title: t('admin.multicongregation.title'),
-        href: adminMultiCongregationIndex(),
-        icon: Users,
-    },
-    {
-        title: t('admin.classrooms.title'),
-        href: adminClassroomsIndex(),
-        icon: PanelsTopLeft,
-    },
-    ...(role.value === 'system'
-        ? [
-              {
-                  title: t('admin.logs.title'),
-                  href: adminLogsMetricsIndex(),
-                  icon: ListChecks,
-              },
-              {
-                  title: 'Evolution Go',
-                  href: evolutionManagerHref.value,
-                  icon: MessageCircle,
-                  external: true,
-                  target: '_blank',
-              },
-          ]
-        : []),
-]);
+const ministriesNavItems = computed<NavItem[]>(() => {
+    if (!hasChurchContext.value || isPlatformDashboard.value) {
+        return [];
+    }
+
+    return [
+        ...(canAny([
+            'events.view',
+            'events.create',
+            'events.edit',
+            'events.delete',
+        ])
+            ? [
+                  {
+                      title: t('nav.events'),
+                      href: adminEventsIndex(),
+                      icon: CalendarDays,
+                  },
+              ]
+            : []),
+        ...(can('forms.manage')
+            ? [
+                  {
+                      title: t('admin.forms.title'),
+                      href: adminFormsIndex(),
+                      icon: ClipboardList,
+                  },
+              ]
+            : []),
+        ...(enabledKidsMinistry.value &&
+        canAny([
+            'classrooms.view',
+            'classrooms.create',
+            'classrooms.edit',
+            'classrooms.delete',
+        ])
+            ? [
+                  {
+                      title: t('admin.classrooms.kids_title'),
+                      href: adminKidsMinistryIndex(),
+                      icon: School,
+                  },
+              ]
+            : []),
+        ...(can('kids_checkin.manage')
+            ? [
+                  {
+                      title: t('admin.kids_checkin.title'),
+                      href: '/dashboard/kids-checkin',
+                      icon: UserCheck,
+                  },
+              ]
+            : []),
+        ...(isMetaConfigured.value && can('social.manage')
+            ? [
+                  {
+                      title: t('admin.social.title'),
+                      href: '/dashboard/social',
+                      icon: Share2,
+                  },
+              ]
+            : []),
+        ...(isEvolutionConfigured.value &&
+        canAny(['whatsapp.view', 'whatsapp.manage'])
+            ? [
+                  {
+                      title: t('admin.whatsapp.title'),
+                      href: '/dashboard/whatsapp',
+                      icon: MessageCircle,
+                  },
+              ]
+            : []),
+    ];
+});
+
+const administrationNavItems = computed<NavItem[]>(() => {
+    if (!hasChurchContext.value || isPlatformDashboard.value) {
+        return [];
+    }
+
+    return [
+        ...(canAny(['users.view', 'users.manage'])
+            ? [
+                  {
+                      title: t('admin.users.title'),
+                      href: adminUserManagementIndex(),
+                      icon: UserRoundCog,
+                  },
+              ]
+            : []),
+        ...(can('roles.manage')
+            ? [
+                  {
+                      title: t('admin.roles.title'),
+                      href: '/dashboard/roles',
+                      icon: ShieldCheck,
+                  },
+              ]
+            : []),
+        ...(can('categories.manage')
+            ? [
+                  {
+                      title: t('admin.categories.title'),
+                      href: adminCategoriesIndex(),
+                      icon: FolderGit2,
+                  },
+              ]
+            : []),
+        ...(can('network.manage')
+            ? [
+                  {
+                      title: t('admin.church_network.title', {
+                          headquarters: unitLabel('headquarters'),
+                          headquartersPlural: unitLabel(
+                              'headquarters',
+                              'plural',
+                          ),
+                          branch: unitLabel('branch'),
+                          branchPlural: unitLabel('branch', 'plural'),
+                      }),
+                      href: adminChurchNetworkIndex(),
+                      icon: NetworkIcon,
+                  },
+              ]
+            : []),
+        ...(['church_leader', 'superadmin', 'system'].includes(role.value)
+            ? [
+                  {
+                      title: t('admin.multicongregation.title'),
+                      href: adminMultiCongregationIndex(),
+                      icon: Users,
+                  },
+              ]
+            : []),
+        ...(canAny([
+            'classrooms.view',
+            'classrooms.create',
+            'classrooms.edit',
+            'classrooms.delete',
+        ])
+            ? [
+                  {
+                      title: t('admin.classrooms.title'),
+                      href: adminClassroomsIndex(),
+                      icon: PanelsTopLeft,
+                  },
+              ]
+            : []),
+        ...(role.value === 'system'
+            ? [
+                  {
+                      title: t('admin.logs.title'),
+                      href: adminLogsMetricsIndex(),
+                      icon: ListChecks,
+                  },
+                  {
+                      title: 'Evolution Go',
+                      href: evolutionManagerHref.value,
+                      icon: MessageCircle,
+                      external: true,
+                      target: '_blank',
+                  },
+              ]
+            : []),
+    ];
+});
 
 const footerNavItems = computed<NavItem[]>(() => [
     {
@@ -494,20 +595,21 @@ const footerNavItems = computed<NavItem[]>(() => [
         <SidebarContent>
             <NavMain :items="mainNavItems" :label="t('navigation.shortcuts')" />
 
-            <template v-if="canManageWorkspace">
-                <NavMain
-                    :items="communicationNavItems"
-                    :label="t('navigation.communication')"
-                />
-                <NavMain
-                    :items="ministriesNavItems"
-                    :label="t('navigation.ministries')"
-                />
-                <NavMain
-                    :items="administrationNavItems"
-                    :label="t('navigation.administration')"
-                />
-            </template>
+            <NavMain
+                v-if="communicationNavItems.length"
+                :items="communicationNavItems"
+                :label="t('navigation.communication')"
+            />
+            <NavMain
+                v-if="ministriesNavItems.length"
+                :items="ministriesNavItems"
+                :label="t('navigation.ministries')"
+            />
+            <NavMain
+                v-if="administrationNavItems.length"
+                :items="administrationNavItems"
+                :label="t('navigation.administration')"
+            />
         </SidebarContent>
 
         <SidebarFooter>

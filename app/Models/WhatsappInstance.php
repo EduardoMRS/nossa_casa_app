@@ -62,19 +62,36 @@ class WhatsappInstance extends Model
 
     public function allowsUser(User $user): bool
     {
-        if (in_array($user->role, [UserRole::GUEST, UserRole::MEMBER], true)) {
+        if ($user->role === UserRole::GUEST) {
             return false;
         }
 
-        if (in_array($user->role, [UserRole::SYSTEM, UserRole::CHURCH_LEADER], true)) {
+        if ($user->role === UserRole::SYSTEM) {
+            return true;
+        }
+
+        if ($this->church_id !== null && app(\App\Support\ChurchAccess::class)->hasPermission($user, $this->church_id, \App\Enums\ChurchPermission::WHATSAPP_MANAGE)) {
+            return true;
+        }
+
+        $allowedUsers = is_array($this->allowed_user_ids) ? $this->allowed_user_ids : [];
+        if (in_array((string) $user->id, array_map('strval', $allowedUsers), true)) {
+            return true;
+        }
+
+        if ($user->role === UserRole::MEMBER) {
+            return $this->church_id !== null
+                && app(\App\Support\ChurchAccess::class)->hasPermission($user, $this->church_id, \App\Enums\ChurchPermission::WHATSAPP_VIEW);
+        }
+
+        if ($user->role === UserRole::CHURCH_LEADER) {
             return true;
         }
 
         $roleValue = $user->role instanceof UserRole ? $user->role->value : (string) $user->role;
         $allowedRoles = is_array($this->allowed_roles) ? $this->allowed_roles : [];
-        $allowedUsers = is_array($this->allowed_user_ids) ? $this->allowed_user_ids : [];
 
-        return in_array($roleValue, $allowedRoles, true) || in_array((string) $user->id, array_map('strval', $allowedUsers), true);
+        return in_array($roleValue, $allowedRoles, true);
     }
 
     /**

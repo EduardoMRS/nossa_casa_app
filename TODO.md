@@ -308,3 +308,10 @@ Automatizar o primeiro contato em cada número de WhatsApp conectado e expandir 
 - [x] **Provedor de IA compatível com OpenAI API**:
       - Adicionado `openai_compatible` em `config/services.php` (`IA_COMPATIBLE_URL`, `IA_COMPATIBLE_TOKEN`, `IA_COMPATIBLE_MODEL`, `IA_COMPATIBLE_MODELS_URL`), compatível com FreeLLMApi, OpenRouter, Ollama e similares; fica desativado quando nenhum provedor está configurado.
 - [x] Testes de feature (`tests/Feature/WhatsappAiResponderTest.php`).
+
+## 18. Cargos dinâmicos e permissões granulares por igreja (com reflexão Matriz -> Filiais) — ✅ concluído
+
+- [x] Modelo `ChurchRole` + migration `church_roles` e `user_profiles.church_role_id`.
+- [x] Catálogo granular `ChurchPermission` cobrindo dashboard, postagens, mídia/lives/redes sociais, eventos/formulários/grupos, salas/check-in kids, WhatsApp, loja/cupons, tesouraria/pagamentos, configurações da igreja por seção e usuários/cargos.
+- [x] `ChurchPermissionResolver` com herança automática Matriz -> Filiais (`ChurchNetworkService::ancestorIds`), isolamento anti-bypass entre igrejas sem vínculo e proteção estrita de `SYSTEM`/`SUPERADMIN`.
+- [x] Middleware `church.permission`, tela `Admin/Roles.vue`, atribuição em `Admin/UserManagement.vue` e `AppSidebar.vue` 100% dinâmico via `permissions.grants`.
