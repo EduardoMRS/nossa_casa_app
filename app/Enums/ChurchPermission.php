@@ -253,4 +253,127 @@ enum ChurchPermission: string
             UserRole::MEMBER,
         ];
     }
+
+    /**
+     * Ready-to-use church role templates tailored to real church ministries.
+     *
+     * @return list<array{key: string, base_role: string, permissions: list<string>}>
+     */
+    public static function churchRolePresets(): array
+    {
+        return [
+            [
+                'key' => 'secretary',
+                'base_role' => UserRole::LEADER->value,
+                'permissions' => [
+                    self::DASHBOARD_ACCESS->value,
+                    self::POSTS_VIEW->value,
+                    self::POSTS_CREATE->value,
+                    self::POSTS_EDIT->value,
+                    self::EVENTS_VIEW->value,
+                    self::EVENTS_CREATE->value,
+                    self::EVENTS_EDIT->value,
+                    self::FORMS_MANAGE->value,
+                    self::GROUPS_MANAGE->value,
+                    self::WHATSAPP_VIEW->value,
+                    self::USERS_VIEW->value,
+                    self::SETTINGS_VIEW->value,
+                ],
+            ],
+            [
+                'key' => 'associate_pastor',
+                'base_role' => UserRole::LEADER->value,
+                'permissions' => [
+                    self::DASHBOARD_ACCESS->value,
+                    self::POSTS_VIEW->value,
+                    self::POSTS_CREATE->value,
+                    self::POSTS_EDIT->value,
+                    self::POSTS_DELETE->value,
+                    self::HIGHLIGHTS_MANAGE->value,
+                    self::CATEGORIES_MANAGE->value,
+                    self::WALL_MODERATE->value,
+                    self::LIBRARY_MANAGE->value,
+                    self::MEDIA_VIEW->value,
+                    self::MEDIA_CREATE->value,
+                    self::MEDIA_EDIT->value,
+                    self::EVENTS_VIEW->value,
+                    self::EVENTS_CREATE->value,
+                    self::EVENTS_EDIT->value,
+                    self::EVENTS_DELETE->value,
+                    self::FORMS_MANAGE->value,
+                    self::GROUPS_MANAGE->value,
+                    self::CLASSROOMS_VIEW->value,
+                    self::CLASSROOMS_CREATE->value,
+                    self::CLASSROOMS_EDIT->value,
+                    self::KIDS_CHECKIN_MANAGE->value,
+                    self::WHATSAPP_VIEW->value,
+                    self::WHATSAPP_MANAGE->value,
+                    self::USERS_VIEW->value,
+                    self::USERS_MANAGE->value,
+                    self::SETTINGS_VIEW->value,
+                    self::SETTINGS_IDENTITY_EDIT->value,
+                ],
+            ],
+            [
+                'key' => 'kids_ministry',
+                'base_role' => UserRole::LEADER->value,
+                'permissions' => [
+                    self::DASHBOARD_ACCESS->value,
+                    self::CLASSROOMS_VIEW->value,
+                    self::CLASSROOMS_CREATE->value,
+                    self::CLASSROOMS_EDIT->value,
+                    self::KIDS_CHECKIN_MANAGE->value,
+                    self::EVENTS_VIEW->value,
+                    self::FORMS_MANAGE->value,
+                ],
+            ],
+            [
+                'key' => 'teacher',
+                'base_role' => UserRole::LEADER->value,
+                'permissions' => [
+                    self::DASHBOARD_ACCESS->value,
+                    self::CLASSROOMS_VIEW->value,
+                    self::CLASSROOMS_CREATE->value,
+                    self::CLASSROOMS_EDIT->value,
+                    self::FORMS_MANAGE->value,
+                    self::LIBRARY_MANAGE->value,
+                ],
+            ],
+            [
+                'key' => 'store_team',
+                'base_role' => UserRole::MEMBER->value,
+                'permissions' => [
+                    self::DASHBOARD_ACCESS->value,
+                    self::STORE_VIEW->value,
+                    self::STORE_CREATE->value,
+                    self::STORE_EDIT->value,
+                    self::STORE_ORDERS_MANAGE->value,
+                    self::COUPONS_MANAGE->value,
+                ],
+            ],
+            [
+                'key' => 'reception',
+                'base_role' => UserRole::MEMBER->value,
+                'permissions' => [
+                    self::DASHBOARD_ACCESS->value,
+                    self::WHATSAPP_VIEW->value,
+                    self::WALL_MODERATE->value,
+                    self::EVENTS_VIEW->value,
+                    self::GROUPS_MANAGE->value,
+                ],
+            ],
+            [
+                'key' => 'deacon',
+                'base_role' => UserRole::LEADER->value,
+                'permissions' => [
+                    self::DASHBOARD_ACCESS->value,
+                    self::EVENTS_VIEW->value,
+                    self::GROUPS_MANAGE->value,
+                    self::WALL_MODERATE->value,
+                    self::WHATSAPP_VIEW->value,
+                    self::KIDS_CHECKIN_MANAGE->value,
+                ],
+            ],
+        ];
+    }
 }

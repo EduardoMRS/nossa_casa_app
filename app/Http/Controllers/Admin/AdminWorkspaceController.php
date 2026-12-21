@@ -394,6 +394,8 @@ class AdminWorkspaceController extends Controller
             $roleDefaultPermissions[$churchRole->id] = array_values($churchRole->permissions ?? []);
         }
 
+        $isPortalSystem = $isSystem && app(ChurchDomainContext::class)->isMainDomain();
+
         return Inertia::render('Admin/UserManagement', [
             'users' => $users,
             'churches' => $churches,
@@ -405,7 +407,7 @@ class AdminWorkspaceController extends Controller
                 : app(ChurchAccess::class)->permissionsFor($actor, $churchId),
             'canManageUsers' => $isSystem || app(ChurchAccess::class)->hasPermission($actor, $churchId, ChurchPermission::USERS_MANAGE),
             'roles' => collect(UserRole::cases())
-                ->reject(fn (UserRole $availableRole) => ! $isSystem && in_array($availableRole, [UserRole::SYSTEM, UserRole::SUPERADMIN], true))
+                ->reject(fn (UserRole $availableRole) => ! $isPortalSystem && in_array($availableRole, [UserRole::SYSTEM, UserRole::SUPERADMIN], true))
                 ->map(fn (UserRole $availableRole) => [
                     'value' => $availableRole->value,
                     'label' => $resolvedTerminology['roles'][$availableRole->value]['label'],

@@ -260,6 +260,7 @@ class HandleInertiaRequests extends Middleware
             'integrations' => [
                 'evolutionConfigured' => \App\Services\Whatsapp\EvolutionGoClient::isConfigured(),
                 'metaConfigured' => app(\App\Services\Social\MetaGraphClient::class)->isConfigured(),
+                'aiConfigured' => app(\App\Services\Ai\DashboardAiAssistant::class)->isConfigured(),
             ],
             'permissions' => [
                 'grants' => $grants,

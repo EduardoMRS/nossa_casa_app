@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Models\ChurchRole;
 use App\Models\User;
 use App\Support\ChurchAccess;
+use App\Support\ChurchDomainContext;
 use App\Support\ChurchPermissionResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -265,14 +266,16 @@ class UserController extends Controller
     }
 
     /**
-     * Only SYSTEM grants SYSTEM or SUPERADMIN; nobody else may escalate.
+     * Only SYSTEM acting on the main portal dashboard may assign SYSTEM or
+     * SUPERADMIN. Church interfaces can NEVER assign platform/support roles.
      */
     private function ensureRoleCanBeAssigned(Request $request, string $role): void
     {
-        $isSystem = ChurchAccess::isSystem($request->user());
+        $isPortalSystem = ChurchAccess::isSystem($request->user())
+            && app(ChurchDomainContext::class)->isMainDomain();
 
         abort_if(
-            in_array($role, [UserRole::SYSTEM->value, UserRole::SUPERADMIN->value], true) && ! $isSystem,
+            in_array($role, [UserRole::SYSTEM->value, UserRole::SUPERADMIN->value], true) && ! $isPortalSystem,
             403,
         );
     }

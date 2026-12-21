@@ -122,13 +122,16 @@ class WhatsappInboxController extends Controller
             'instances' => $visibleInstances->map(fn (WhatsappInstance $inst): array => $inst->toPublicArray())->all(),
             'tickets' => $tickets,
             'agents' => $agents,
-            'availableRoles' => collect([
-                UserRole::CHURCH_LEADER,
-                UserRole::LEADER,
-                UserRole::MEDIA,
-                UserRole::TREASURER,
-                UserRole::SYSTEM,
-            ])->map(fn (UserRole $role): string => $role->value)->all(),
+            'availableRoles' => collect(
+                $churchId === null
+                    ? [UserRole::SUPERADMIN, UserRole::SYSTEM]
+                    : [
+                        UserRole::CHURCH_LEADER,
+                        UserRole::LEADER,
+                        UserRole::MEDIA,
+                        UserRole::TREASURER,
+                    ],
+            )->map(fn (UserRole $role): string => $role->value)->all(),
         ]);
     }
 

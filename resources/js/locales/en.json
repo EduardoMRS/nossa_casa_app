@@ -1644,7 +1644,55 @@
                 "users.view": "View church users",
                 "users.manage": "Create, edit & remove church users",
                 "roles.manage": "Create & edit roles and permissions"
+            },
+            "presets_title": "Ready-to-use church role templates",
+            "presets": {
+                "secretary": {
+                    "name": "Secretary",
+                    "description": "Manages posts, events, forms, groups, WhatsApp inbox, and views users/settings."
+                },
+                "associate_pastor": {
+                    "name": "Associate Pastor",
+                    "description": "Broad pastoral and ministry management without financial or platform role changes."
+                },
+                "kids_ministry": {
+                    "name": "Kids Ministry",
+                    "description": "Manages children classrooms, kids check-in, events view, and forms."
+                },
+                "teacher": {
+                    "name": "Teacher / Bible School",
+                    "description": "Manages classrooms, quizzes/forms, and library/Bible resources."
+                },
+                "store_team": {
+                    "name": "Store / Bookshop Team",
+                    "description": "Manages store products, orders, shipping tracking, and discount coupons."
+                },
+                "reception": {
+                    "name": "Reception & Welcome",
+                    "description": "Handles WhatsApp inbox, wall moderation, groups, and event viewing."
+                },
+                "deacon": {
+                    "name": "Deaconate / Ushers",
+                    "description": "Supports events, groups, wall moderation, WhatsApp, and kids check-in."
+                }
             }
+        },
+        "assistant": {
+            "button_label": "AI Assistant",
+            "title": "Dashboard Assistant",
+            "subtitle": "Answers restricted to your permissions",
+            "welcome": "Hi! Ask me how to configure or use any module you have access to, or ask me to adjust allowed settings for your church.",
+            "placeholder": "Ask a question or request a setting change...",
+            "close": "Close assistant",
+            "thinking": "Thinking...",
+            "action_applied": "Setting updated: {fields}",
+            "action_denied": "Action blocked: your role does not have permission for this change.",
+            "error": "Could not get a response right now. Please try again.",
+            "prompts": [
+                "How do I create custom roles for my church?",
+                "How do I connect WhatsApp for each department?",
+                "How do I activate the church store and payments?"
+            ]
         }
     },
     "library": {

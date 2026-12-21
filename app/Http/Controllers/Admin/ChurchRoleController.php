@@ -118,6 +118,7 @@ class ChurchRoleController extends Controller
             ],
             'roles' => $rolesPayload,
             'catalog' => ChurchPermission::catalog(),
+            'presets' => ChurchPermission::churchRolePresets(),
             'baseRoles' => array_map(
                 static fn (UserRole $r): array => [
                     'value' => $r->value,

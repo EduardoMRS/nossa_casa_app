@@ -66,3 +66,42 @@ test('ChurchPermissionResolver enforces headquarters inheritance, anti-bypass is
     assert.match(branding, /SETTINGS_STORAGE_EDIT/);
     assert.match(branding, /SETTINGS_TEMPLATES_EDIT/);
 });
+
+test('church interfaces never allow assigning platform roles and expose church role presets', () => {
+    const userController = readSource('app/Http/Controllers/UserController.php');
+    const workspaceController = readSource(
+        'app/Http/Controllers/Admin/AdminWorkspaceController.php',
+    );
+    const rolesPage = readSource('resources/js/pages/Admin/Roles.vue');
+    const permEnum = readSource('app/Enums/ChurchPermission.php');
+
+    assert.match(userController, /isMainDomain\(\)/);
+    assert.match(workspaceController, /isPortalSystem/);
+    assert.match(permEnum, /churchRolePresets/);
+    assert.match(rolesPage, /openFromPreset/);
+    assert.match(rolesPage, /admin\.roles\.presets_title/);
+});
+
+test('Wiki synchronizes and switches locales cleanly via setLocale', () => {
+    const wiki = readSource('resources/js/pages/Wiki/Index.vue');
+
+    assert.match(wiki, /setLocale/);
+    assert.match(wiki, /page\.props\.locale/);
+    assert.match(wiki, /setLocale\(targetLocale\)/);
+});
+
+test('Dashboard AI assistant renders as responsive right sidebar / mobile full-screen drawer with permission enforcement', () => {
+    const widget = readSource('resources/js/components/DashboardAiAssistant.vue');
+    const layout = readSource(
+        'resources/js/layouts/app/AppSidebarLayout.vue',
+    );
+    const service = readSource('app/Services/Ai/DashboardAiAssistant.php');
+
+    assert.match(layout, /<DashboardAiAssistant\s*\/>/);
+    assert.match(widget, /md:w-\[400px\]/);
+    assert.match(widget, /\/api\/dashboard\/assistant\/chat/);
+    assert.match(widget, /admin\.assistant\.close/);
+    assert.match(service, /canReachChurch/);
+    assert.match(service, /SETTINGS_IDENTITY_EDIT/);
+    assert.match(service, /WHATSAPP_MANAGE/);
+});

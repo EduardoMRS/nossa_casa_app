@@ -28,8 +28,8 @@ import {
     Wallet,
     X,
 } from '@lucide/vue';
-import { computed, ref, type Component } from 'vue';
-import { useI18n } from '@/lib/i18n';
+import { computed, ref, watch, type Component } from 'vue';
+import { useI18n, type SupportedLocale } from '@/lib/i18n';
 
 type WikiCategoryId =
     | 'getting_started'
@@ -52,13 +52,28 @@ const props = defineProps<{
 }>();
 
 const page = usePage<{
+    locale?: string;
     branding?: {
         logo_url?: string;
         brand_name?: string;
     };
 }>();
 
-const { locale, t } = useI18n();
+const { locale, setLocale, t } = useI18n();
+
+watch(
+    () => page.props.locale,
+    (incomingLocale) => {
+        if (
+            incomingLocale === 'pt' ||
+            incomingLocale === 'en' ||
+            incomingLocale === 'es'
+        ) {
+            setLocale(incomingLocale);
+        }
+    },
+    { immediate: true },
+);
 
 const branding = computed(
     () =>
@@ -303,7 +318,8 @@ const levelBadgeClass = (level: WikiLevel): string => {
     return 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800';
 };
 
-const switchLocale = (targetLocale: 'pt' | 'en' | 'es'): void => {
+const switchLocale = (targetLocale: SupportedLocale): void => {
+    setLocale(targetLocale);
     const suffix = props.activeSlug ? `/wiki/${props.activeSlug}` : '/wiki';
     router.visit(`/${targetLocale}${suffix}`);
 };

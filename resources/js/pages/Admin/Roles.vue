@@ -31,10 +31,17 @@ type BaseRoleOption = {
     label: string;
 };
 
+type RolePreset = {
+    key: string;
+    base_role: string;
+    permissions: string[];
+};
+
 const props = defineProps<{
     church: { id: string; name: string };
     roles: RoleItem[];
     catalog: Record<string, string[]>;
+    presets?: RolePreset[];
     baseRoles: BaseRoleOption[];
     hasBranches: boolean;
     hasParent: boolean;
@@ -102,6 +109,18 @@ const openCreate = (): void => {
         description: '',
         base_role: 'leader',
         permissions: ['dashboard.access'],
+    };
+    modalOpen.value = true;
+};
+
+const openFromPreset = (preset: RolePreset): void => {
+    editing.value = null;
+    errorMessage.value = '';
+    form.value = {
+        name: t(`admin.roles.presets.${preset.key}.name`),
+        description: t(`admin.roles.presets.${preset.key}.description`),
+        base_role: preset.base_role,
+        permissions: [...preset.permissions],
     };
     modalOpen.value = true;
 };
@@ -250,6 +269,27 @@ const deleteRole = async (role: RoleItem): Promise<void> => {
                     <p>{{ t('admin.roles.platform_guard') }}</p>
                 </div>
             </div>
+
+            <section
+                v-if="presets?.length"
+                class="space-y-2.5 rounded-2xl border border-border bg-card p-4 shadow-sm"
+            >
+                <p class="text-xs font-black tracking-wide text-muted-foreground uppercase">
+                    {{ t('admin.roles.presets_title') }}
+                </p>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="preset in presets"
+                        :key="preset.key"
+                        type="button"
+                        class="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-1.5 text-xs font-bold text-foreground transition hover:border-primary/50 hover:bg-primary/5 hover:text-primary"
+                        @click="openFromPreset(preset)"
+                    >
+                        <Plus class="size-3.5 shrink-0" />
+                        <span>{{ t(`admin.roles.presets.${preset.key}.name`) }}</span>
+                    </button>
+                </div>
+            </section>
 
             <AdminDataTable
                 :columns="columns"

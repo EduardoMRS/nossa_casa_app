@@ -1644,7 +1644,55 @@
                 "users.view": "Visualizar usuários da igreja",
                 "users.manage": "Criar, editar e remover usuários da igreja",
                 "roles.manage": "Criar e editar cargos e permissões"
+            },
+            "presets_title": "Modelos prontos de cargos para igrejas",
+            "presets": {
+                "secretary": {
+                    "name": "Secretaria",
+                    "description": "Gerencia postagens, eventos, formulários, grupos, central do WhatsApp e visualiza usuários/configurações."
+                },
+                "associate_pastor": {
+                    "name": "Pastor Auxiliar / Co-Pastor",
+                    "description": "Gestão ministerial ampla de conteúdo, eventos, salas, WhatsApp e usuários, sem alterar financeiro ou cargos."
+                },
+                "kids_ministry": {
+                    "name": "Ministério Infantil / Kids",
+                    "description": "Gerencia salas infantis, check-in kids, formulários e visualização de eventos."
+                },
+                "teacher": {
+                    "name": "Professor / EBD",
+                    "description": "Gerencia salas de ensino, questionários/provas e recursos da biblioteca."
+                },
+                "store_team": {
+                    "name": "Equipe de Loja / Cantina",
+                    "description": "Gerencia produtos, pedidos, código de rastreio e cupons de desconto."
+                },
+                "reception": {
+                    "name": "Recepção e Acolhimento",
+                    "description": "Atende na central do WhatsApp, modera o mural, acompanha grupos e eventos."
+                },
+                "deacon": {
+                    "name": "Diaconato",
+                    "description": "Apoia eventos, grupos, moderação do mural, atendimento WhatsApp e check-in kids."
+                }
             }
+        },
+        "assistant": {
+            "button_label": "Assistente IA",
+            "title": "Assistente da Dashboard",
+            "subtitle": "Respostas e ajustes limitados às suas permissões",
+            "welcome": "Olá! Tire dúvidas sobre como usar ou configurar os módulos que você tem acesso, ou peça para ajustar configurações permitidas da sua igreja.",
+            "placeholder": "Digite sua dúvida ou peça um ajuste...",
+            "close": "Fechar assistente",
+            "thinking": "Pensando...",
+            "action_applied": "Configuração atualizada: {fields}",
+            "action_denied": "Ação bloqueada: seu cargo não tem permissão para esta alteração.",
+            "error": "Não foi possível responder agora. Tente novamente.",
+            "prompts": [
+                "Como criar cargos personalizados para a igreja?",
+                "Como conectar um WhatsApp para cada setor?",
+                "Como ativar a loja e métodos de pagamento?"
+            ]
         }
     },
     "library": {

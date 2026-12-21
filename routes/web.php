@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\AdminWorkspaceController;
 use App\Http\Controllers\Admin\ChurchRoleController;
 use App\Http\Controllers\Admin\ClassroomContentController;
 use App\Http\Controllers\Admin\CouponController;
+use App\Http\Controllers\Admin\DashboardAssistantController;
 use App\Http\Controllers\Admin\EventContentController;
 use App\Http\Controllers\Admin\EvolutionManagerProxyController;
 use App\Http\Controllers\Admin\EventRegistrationController;
@@ -466,6 +467,10 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
         Route::get('/minhas-oracoes', [AdminWorkspaceController::class, 'myPrayers'])
             ->middleware('role:member|leader|media|church_leader|superadmin|system');
     }
+
+    Route::post('/api/dashboard/assistant/chat', [DashboardAssistantController::class, 'chat'])
+        ->middleware(['church.permission:dashboard.access', 'throttle:20,1'])
+        ->name('admin.assistant.chat');
 
     Route::get('/api/content-embeds', ContentEmbedController::class)
         ->middleware('church.permission:posts.view|posts.create|posts.edit|events.view|events.create|events.edit')
