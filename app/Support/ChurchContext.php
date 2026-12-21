@@ -55,12 +55,11 @@ class ChurchContext
                 ?? ($isPwaRequest
                     ? ($request->query('church_id') ?? $request->cookie('ncapp_pwa_church_id'))
                     : ($isGlobalAdministrator && $isDashboardRequest
-                        ? ($request->query('church_id') ?? ($request->hasSession() ? $request->session()->get('admin_church_id') : null))
+                        ? $request->query('church_id')
                         : null));
 
-            if ($isGlobalAdministrator && blank($requestedChurchId) && $isDashboardRequest) {
-                $requestedChurchId = $this->activeChurchQuery()->value('id');
-                $this->source = 'dashboard-default';
+            if ($isGlobalAdministrator && ! $isPwaRequest && blank($requestedChurchId) && $request->hasSession()) {
+                $request->session()->forget('admin_church_id');
             }
 
             // Headquarters leadership may switch the dashboard to one of its
@@ -89,6 +88,7 @@ class ChurchContext
             if (blank($requestedChurchId)
                 && $request->is('dashboard', 'dashboard/*')
                 && $request->user() instanceof User
+                && ! $isGlobalAdministrator
                 && $request->user()->role !== UserRole::SUPERADMIN
                 && blank($request->user()->church?->domain)) {
                 $requestedChurchId = $request->user()->church?->id;
@@ -100,11 +100,6 @@ class ChurchContext
                 $this->source = $request->header('X-Church-ID')
                     ? 'header'
                     : ($isGlobalAdministrator ? 'query' : 'pwa');
-                if ($isGlobalAdministrator
-                    && in_array($this->source, ['query', 'dashboard-default'], true)
-                    && $requestedChurchId) {
-                    $request->session()->put('admin_church_id', $requestedChurchId);
-                }
             } elseif ($isPwaRequest && $request->user() instanceof User) {
                 $this->church = $request->user()->church?->loadMissing(
                     'community:id,owner_id,name,slug,bible_versions,default_bible_version',
@@ -129,9 +124,7 @@ class ChurchContext
             && $request->user()->role === UserRole::SYSTEM;
 
         if (blank($requestedChurchId) && $this->mainDomain && $isGlobalAdministrator) {
-            $requestedChurchId = $request->query('church_id')
-                ?? ($request->hasSession() ? $request->session()->get('admin_church_id') : null)
-                ?? $this->activeChurchQuery()->value('id');
+            $requestedChurchId = $request->query('church_id');
         }
 
         if (is_string($requestedChurchId) && $requestedChurchId !== '') {

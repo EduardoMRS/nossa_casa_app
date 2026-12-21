@@ -279,3 +279,17 @@ test('store checkout notifies church team, supports tracking info, and appears i
             ->where('storeOrders.0.tracking_code', 'BR123456789XX')
             ->where('storeOrders.0.status', 'shipped'));
 });
+
+test('portal dashboard stays isolated from churches in regular browser sessions even when a pwa church cookie exists', function () {
+    $system = User::factory()->create(['role' => UserRole::SYSTEM]);
+    $church = createStoreChurch($system);
+
+    $this->actingAs($system)
+        ->withCookie('ncapp_pwa_church_id', $church->id)
+        ->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->where('context', 'platform')
+            ->where('churchContext.isMainDomain', true)
+            ->where('churchContext.church', null));
+});
