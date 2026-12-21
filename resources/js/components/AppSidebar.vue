@@ -109,6 +109,16 @@ const isPlatformDashboard = computed(
 
 // On the portal (main domain) the logo must return to the portal, not to a
 // church home — otherwise it would open a church that is not the user's own.
+const portalBaseUrl = computed(() =>
+    String(page.props.portalUrl ?? '').replace(/\/+$/, ''),
+);
+
+const evolutionManagerHref = computed(() =>
+    portalBaseUrl.value
+        ? `${portalBaseUrl.value}/manager/evolution`
+        : '/manager/evolution',
+);
+
 const homeHref = computed(() =>
     page.props.churchContext?.isMainDomain === true
         ? (page.props.portalUrl ?? home().url)
@@ -207,6 +217,26 @@ const mainNavItems = computed<NavItem[]>(() => {
                 href: adminLogsMetricsIndex(),
                 icon: ListChecks,
             },
+            ...(role.value === 'system' && isEvolutionConfigured.value
+                ? [
+                      {
+                          title: t('admin.whatsapp.title'),
+                          href: '/dashboard/whatsapp',
+                          icon: MessageCircle,
+                      },
+                  ]
+                : []),
+            ...(role.value === 'system'
+                ? [
+                      {
+                          title: 'Evolution Go',
+                          href: evolutionManagerHref.value,
+                          icon: MessageCircle,
+                          external: true,
+                          target: '_blank',
+                      },
+                  ]
+                : []),
         ];
     }
 
@@ -419,7 +449,7 @@ const administrationNavItems = computed<NavItem[]>(() => [
               },
               {
                   title: 'Evolution Go',
-                  href: '/manager/evolution',
+                  href: evolutionManagerHref.value,
                   icon: MessageCircle,
                   external: true,
                   target: '_blank',

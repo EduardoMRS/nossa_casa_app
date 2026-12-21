@@ -36,21 +36,28 @@ class WhatsappInboxController extends Controller
         abort_if(in_array($user?->role, [UserRole::GUEST, UserRole::MEMBER], true), 403);
 
         $churchId = $this->resolveChurchId($request);
-        $allInstances = WhatsappInstance::query()->where('church_id', $churchId)->orderBy('created_at')->get();
+        $canManage = $this->canManageScope($user, $churchId);
+
+        $allInstances = WhatsappInstance::query()
+            ->when(
+                $churchId !== null,
+                fn ($q) => $q->where('church_id', $churchId),
+                fn ($q) => $q->whereNull('church_id'),
+            )
+            ->orderBy('created_at')
+            ->get();
         $accessibleInstances = $allInstances->filter(fn (WhatsappInstance $inst): bool => $inst->allowsUser($user))->values();
 
-        if ($allInstances->isNotEmpty() && $accessibleInstances->isEmpty()) {
+        if ($allInstances->isNotEmpty() && $accessibleInstances->isEmpty() && ! $canManage) {
             abort(403);
         }
 
         if ($allInstances->isEmpty()) {
-            abort_unless(
-                $this->churchAccess()->canManageChurch($user, $churchId, [UserRole::CHURCH_LEADER]),
-                403,
-            );
+            abort_unless($canManage, 403);
         }
 
-        $accessibleInstanceIds = $accessibleInstances->pluck('id')->all();
+        $visibleInstances = $canManage ? $allInstances : $accessibleInstances;
+        $accessibleInstanceIds = $visibleInstances->pluck('id')->all();
 
         $tickets = $accessibleInstanceIds !== []
             ? WhatsappTicket::query()
@@ -77,24 +84,37 @@ class WhatsappInboxController extends Controller
                 ->all()
             : [];
 
-        $agents = Church::query()->findOrFail($churchId)
-            ->members()
-            ->select(['users.id', 'users.first_name', 'users.last_name', 'users.role'])
-            ->whereNotIn('users.role', [UserRole::GUEST->value, UserRole::MEMBER->value])
-            ->orderBy('users.first_name')
-            ->get()
-            ->map(fn (User $member): array => [
-                'id' => $member->id,
-                'name' => $member->name,
-                'role' => $member->role instanceof UserRole ? $member->role->value : (string) $member->role,
-            ])
-            ->all();
+        $agents = $churchId !== null
+            ? Church::query()->findOrFail($churchId)
+                ->members()
+                ->select(['users.id', 'users.first_name', 'users.last_name', 'users.role'])
+                ->whereNotIn('users.role', [UserRole::GUEST->value, UserRole::MEMBER->value])
+                ->orderBy('users.first_name')
+                ->get()
+                ->map(fn (User $member): array => [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'role' => $member->role instanceof UserRole ? $member->role->value : (string) $member->role,
+                ])
+                ->all()
+            : User::query()
+                ->select(['id', 'first_name', 'last_name', 'role'])
+                ->whereIn('role', [UserRole::SYSTEM->value, UserRole::SUPERADMIN->value])
+                ->orderBy('first_name')
+                ->get()
+                ->map(fn (User $member): array => [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'role' => $member->role instanceof UserRole ? $member->role->value : (string) $member->role,
+                ])
+                ->all();
 
         return Inertia::render('Admin/WhatsappInbox', [
             'churchId' => $churchId,
-            'canManageInstance' => $this->churchAccess()->canManageChurch($user, $churchId, [UserRole::CHURCH_LEADER]),
-            'instance' => $accessibleInstances->first()?->toPublicArray(),
-            'instances' => $accessibleInstances->map(fn (WhatsappInstance $inst): array => $inst->toPublicArray())->all(),
+            'isPortalScope' => $churchId === null,
+            'canManageInstance' => $canManage,
+            'instance' => $visibleInstances->first()?->toPublicArray(),
+            'instances' => $visibleInstances->map(fn (WhatsappInstance $inst): array => $inst->toPublicArray())->all(),
             'tickets' => $tickets,
             'agents' => $agents,
             'availableRoles' => collect([
@@ -102,6 +122,7 @@ class WhatsappInboxController extends Controller
                 UserRole::LEADER,
                 UserRole::MEDIA,
                 UserRole::TREASURER,
+                UserRole::SYSTEM,
             ])->map(fn (UserRole $role): string => $role->value)->all(),
         ]);
     }
@@ -109,10 +130,7 @@ class WhatsappInboxController extends Controller
     public function upsertInstance(Request $request): JsonResponse
     {
         $churchId = $this->resolveChurchId($request);
-        abort_unless(
-            $this->churchAccess()->canManageChurch($request->user(), $churchId, [UserRole::CHURCH_LEADER]),
-            403,
-        );
+        abort_unless($this->canManageScope($request->user(), $churchId), 403);
 
         $validated = $request->validate([
             'instance_id' => ['nullable', 'string', 'exists:whatsapp_instances,id'],
@@ -134,28 +152,42 @@ class WhatsappInboxController extends Controller
 
         $allowedUserIds = [];
         if (! empty($validated['allowed_user_ids'])) {
-            $allowedUserIds = Church::query()->findOrFail($churchId)
-                ->members()
-                ->whereNotIn('users.role', [UserRole::GUEST->value, UserRole::MEMBER->value])
-                ->whereIn('users.id', $validated['allowed_user_ids'])
-                ->pluck('users.id')
-                ->all();
+            $allowedUserIds = $churchId !== null
+                ? Church::query()->findOrFail($churchId)
+                    ->members()
+                    ->whereNotIn('users.role', [UserRole::GUEST->value, UserRole::MEMBER->value])
+                    ->whereIn('users.id', $validated['allowed_user_ids'])
+                    ->pluck('users.id')
+                    ->all()
+                : User::query()
+                    ->whereIn('role', [UserRole::SYSTEM->value, UserRole::SUPERADMIN->value])
+                    ->whereIn('id', $validated['allowed_user_ids'])
+                    ->pluck('id')
+                    ->all();
         }
 
         $instance = ! empty($validated['instance_id'])
-            ? WhatsappInstance::query()->where('church_id', $churchId)->findOrFail($validated['instance_id'])
+            ? WhatsappInstance::query()
+                ->when(
+                    $churchId !== null,
+                    fn ($q) => $q->where('church_id', $churchId),
+                    fn ($q) => $q->whereNull('church_id'),
+                )
+                ->findOrFail($validated['instance_id'])
             : null;
 
         if (! $instance instanceof WhatsappInstance) {
-            $church = Church::query()->findOrFail($churchId);
-            $instanceName = Str::slug($church->slug.'-'.Str::lower(Str::random(6)));
+            $slugPrefix = $churchId !== null
+                ? Church::query()->findOrFail($churchId)->slug
+                : 'portal-support';
+            $instanceName = Str::slug($slugPrefix.'-'.Str::lower(Str::random(6)));
             $webhookUrl = route('api.webhooks.evolution-go', ['instanceName' => $instanceName]);
             $remote = $this->evolution->createInstance($instanceName, $webhookUrl);
 
             $instance = WhatsappInstance::query()->create([
                 'church_id' => $churchId,
                 'instance_name' => $remote['instance_name'],
-                'label' => $validated['label'] ?? null,
+                'label' => $validated['label'] ?? ($churchId === null ? 'Portal Support' : null),
                 'api_token' => $remote['token'],
                 'qr_code' => $remote['qrcode'],
                 'status' => $remote['qrcode'] ? 'connecting' : 'disconnected',
@@ -180,12 +212,9 @@ class WhatsappInboxController extends Controller
     public function connectInstance(Request $request): JsonResponse
     {
         $churchId = $this->resolveChurchId($request);
-        abort_unless(
-            $this->churchAccess()->canManageChurch($request->user(), $churchId, [UserRole::CHURCH_LEADER]),
-            403,
-        );
+        abort_unless($this->canManageScope($request->user(), $churchId), 403);
 
-        $instance = WhatsappInstance::query()->where('church_id', $churchId)->firstOrFail();
+        $instance = $this->findScopeInstance($churchId, $request->input('instance_id'));
         $result = $this->evolution->connectQr($instance);
 
         $instance->update([
@@ -200,12 +229,9 @@ class WhatsappInboxController extends Controller
     public function disconnectInstance(Request $request): JsonResponse
     {
         $churchId = $this->resolveChurchId($request);
-        abort_unless(
-            $this->churchAccess()->canManageChurch($request->user(), $churchId, [UserRole::CHURCH_LEADER]),
-            403,
-        );
+        abort_unless($this->canManageScope($request->user(), $churchId), 403);
 
-        $instance = WhatsappInstance::query()->where('church_id', $churchId)->firstOrFail();
+        $instance = $this->findScopeInstance($churchId, $request->input('instance_id'));
         $this->evolution->logout($instance);
 
         $instance->update([
@@ -530,7 +556,39 @@ class WhatsappInboxController extends Controller
         }
     }
 
-    private function resolveChurchId(Request $request): string
+    private function canManageScope(?User $user, ?string $churchId): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if ($user->role === UserRole::SYSTEM) {
+            return true;
+        }
+
+        if ($churchId === null) {
+            return false;
+        }
+
+        return $this->churchAccess()->canManageChurch($user, $churchId, [UserRole::CHURCH_LEADER]);
+    }
+
+    private function findScopeInstance(?string $churchId, mixed $instanceId = null): WhatsappInstance
+    {
+        $query = WhatsappInstance::query()->when(
+            $churchId !== null,
+            fn ($q) => $q->where('church_id', $churchId),
+            fn ($q) => $q->whereNull('church_id'),
+        );
+
+        if (is_string($instanceId) && $instanceId !== '') {
+            return $query->findOrFail($instanceId);
+        }
+
+        return $query->orderBy('created_at')->firstOrFail();
+    }
+
+    private function resolveChurchId(Request $request): ?string
     {
         $user = $request->user();
         $requestedChurchId = $request->string('church_id')->toString();
@@ -538,7 +596,11 @@ class WhatsappInboxController extends Controller
         $churchId = $requestedChurchId !== ''
             && ($user->role === UserRole::SYSTEM || $user->church()->whereKey($requestedChurchId)->exists())
             ? $requestedChurchId
-            : ($this->domainContext->churchId() ?? $user?->church?->id);
+            : ($this->domainContext->churchId() ?? ($user->role === UserRole::SYSTEM ? null : $user?->church?->id));
+
+        if ($churchId === null && $user->role === UserRole::SYSTEM) {
+            return null;
+        }
 
         abort_unless(is_string($churchId) && $churchId !== '', 422, __('church.context_required'));
 

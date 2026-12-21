@@ -57,7 +57,8 @@ type InstanceItem = {
 };
 
 const props = defineProps<{
-    churchId: string;
+    churchId: string | null;
+    isPortalScope?: boolean;
     canManageInstance: boolean;
     instance: InstanceItem | null;
     instances?: InstanceItem[];
@@ -205,15 +206,68 @@ const closeTicket = async (): Promise<void> => {
     router.reload({ only: ['tickets'] });
 };
 
+const qrCode = ref<string | null>(props.instance?.qr_code ?? null);
+const instanceStatus = ref<string>(props.instance?.status ?? 'disconnected');
+const instanceConnecting = ref(false);
+
+const connectWhatsappInstance = async (): Promise<void> => {
+    instanceConnecting.value = true;
+    try {
+        let currentId = props.instance?.id ?? null;
+        if (!currentId) {
+            const created = await axios.post<InstanceItem>('/api/whatsapp/instance', {
+                church_id: props.churchId,
+                allowed_roles: allowedRoles.value,
+                ai_enabled: aiEnabled.value,
+                ai_guide: aiGuide.value || null,
+            });
+            currentId = created.data.id;
+            qrCode.value = created.data.qr_code;
+            instanceStatus.value = created.data.status;
+        }
+        const { data } = await axios.post<InstanceItem>('/api/whatsapp/instance/connect', {
+            church_id: props.churchId,
+            instance_id: currentId,
+        });
+        qrCode.value = data.qr_code;
+        instanceStatus.value = data.status;
+        router.reload({ only: ['instance', 'instances'] });
+    } finally {
+        instanceConnecting.value = false;
+    }
+};
+
+const disconnectWhatsappInstance = async (): Promise<void> => {
+    if (!props.instance?.id) {
+        return;
+    }
+    instanceConnecting.value = true;
+    try {
+        const { data } = await axios.post<InstanceItem>('/api/whatsapp/instance/disconnect', {
+            church_id: props.churchId,
+            instance_id: props.instance.id,
+        });
+        qrCode.value = null;
+        instanceStatus.value = data.status;
+        router.reload({ only: ['instance', 'instances'] });
+    } finally {
+        instanceConnecting.value = false;
+    }
+};
+
 const saveInstanceRoles = async (): Promise<void> => {
-    await axios.post('/api/whatsapp/instance', {
+    const { data } = await axios.post<InstanceItem>('/api/whatsapp/instance', {
         church_id: props.churchId,
         instance_id: props.instance?.id ?? null,
         allowed_roles: allowedRoles.value,
         ai_enabled: aiEnabled.value,
         ai_guide: aiGuide.value || null,
     });
-    settingsOpen.value = false;
+    qrCode.value = data.qr_code;
+    instanceStatus.value = data.status;
+    if (!data.qr_code) {
+        settingsOpen.value = false;
+    }
     router.reload({ only: ['instance', 'instances'] });
 };
 </script>
@@ -505,6 +559,42 @@ const saveInstanceRoles = async (): Promise<void> => {
             :title="t('admin.whatsapp.instance_settings')"
         >
             <div class="space-y-4">
+                <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/50">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase">
+                            {{ instanceStatus }}
+                        </span>
+                        <div class="flex gap-2">
+                            <button
+                                type="button"
+                                :disabled="instanceConnecting"
+                                class="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                                @click="connectWhatsappInstance"
+                            >
+                                {{ t('admin.whatsapp.connect_qr') }}
+                            </button>
+                            <button
+                                v-if="instance && instanceStatus === 'connected'"
+                                type="button"
+                                :disabled="instanceConnecting"
+                                class="rounded-lg border border-rose-300 px-3 py-1.5 text-xs font-bold text-rose-600 disabled:opacity-50"
+                                @click="disconnectWhatsappInstance"
+                            >
+                                {{ t('admin.whatsapp.disconnect') }}
+                            </button>
+                        </div>
+                    </div>
+                    <div
+                        v-if="qrCode"
+                        class="flex justify-center pt-2"
+                    >
+                        <img
+                            :src="qrCode.startsWith('data:') ? qrCode : `data:image/png;base64,${qrCode}`"
+                            alt="WhatsApp QR Code"
+                            class="size-52 rounded-xl border bg-white p-2"
+                        />
+                    </div>
+                </div>
                 <div class="space-y-2">
                     <p class="text-xs font-bold text-slate-700">
                         {{ t('admin.whatsapp.allowed_roles') }}

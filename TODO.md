@@ -209,6 +209,15 @@ Mecanismo flexível de cupons promocionais ou isenções aplicável a itens da l
       - Destaca o percentual efetivo e valor nominal reduzido no detalhamento do pedido e na tela de cupons.
 - [x] Testes de feature (regras de validação, expiração, aplicação cruzada loja/evento, permissões).
 
+## 17. Blog próprio do Portal e Postagens em Redes Sociais da Plataforma — 📋 planejado
+
+Espaço editorial do Portal principal para publicar novidades, comunicados e atualizações do aplicativo, com envio simultâneo para as redes sociais oficiais da plataforma.
+
+- [ ] Blog público no Portal (`/{locale}/blog` e `/{locale}/blog/{slug}`) para anúncios de versões e novidades do app.
+- [ ] Painel administrativo exclusivo para `system` criar e gerenciar postagens do portal.
+- [ ] Conexão das contas oficiais de Instagram/Facebook no escopo do portal (sem vincular a uma church) para publicação simultânea.
+- [ ] Testes de feature + frontend + atualização de traduções (`pt`/`en`/`es`).
+
 ## 12. Check-in Kids e check-in facial opcional (eventos e salas) — ✅ concluído
 
 Fluxo dedicado para ministério infantil com segurança na entrega e retirada das crianças via reconhecimento facial, além de expansão opcional para demais eventos e salas.

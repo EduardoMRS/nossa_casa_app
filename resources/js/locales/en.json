@@ -1537,7 +1537,9 @@
                 "open": "Waiting",
                 "in_progress": "Active",
                 "closed": "Closed"
-            }
+            },
+            "connect_qr": "Connect / QR Code",
+            "disconnect": "Disconnect"
         },
         "table": {
             "search_placeholder": "Search...",
