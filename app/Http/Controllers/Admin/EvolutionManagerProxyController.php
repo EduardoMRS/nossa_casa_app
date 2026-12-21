@@ -50,6 +50,11 @@ class EvolutionManagerProxyController extends Controller
             }
         }
 
+        $forwardedCookie = $this->filterUpstreamCookies($request->header('Cookie'));
+        if ($forwardedCookie !== '') {
+            $headers['Cookie'] = $forwardedCookie;
+        }
+
         $apiKey = (string) config('services.evolution_go.api_key');
         if ($apiKey !== '' && ! isset($headers['apikey']) && ! isset($headers['api_access_token'])) {
             $headers['apikey'] = $apiKey;
@@ -108,12 +113,51 @@ class EvolutionManagerProxyController extends Controller
         $response = response($body, $upstream->status())
             ->header('Content-Type', $contentType);
 
+        foreach ($upstream->headers()['Set-Cookie'] ?? $upstream->headers()['set-cookie'] ?? [] as $setCookie) {
+            $response->headers->set('Set-Cookie', $this->rewriteSetCookieHeader((string) $setCookie), false);
+        }
+
         $location = $upstream->header('Location');
         if (is_string($location) && $location !== '') {
             $response->header('Location', $this->rewriteLocationHeader($location, $baseUrl));
         }
 
         return $response;
+    }
+
+    private function filterUpstreamCookies(?string $cookieHeader): string
+    {
+        if (! is_string($cookieHeader) || trim($cookieHeader) === '') {
+            return '';
+        }
+
+        $laravelSessionCookie = (string) config('session.cookie', 'laravel_session');
+        $blockedNames = array_filter(['XSRF-TOKEN', $laravelSessionCookie]);
+
+        $parts = array_filter(array_map('trim', explode(';', $cookieHeader)));
+        $kept = [];
+
+        foreach ($parts as $part) {
+            $name = trim(explode('=', $part, 2)[0]);
+            if ($name === '' || in_array($name, $blockedNames, true)) {
+                continue;
+            }
+            $kept[] = $part;
+        }
+
+        return implode('; ', $kept);
+    }
+
+    private function rewriteSetCookieHeader(string $header): string
+    {
+        $rewritten = (string) preg_replace('/;\s*Domain=[^;]+/i', '', $header);
+        if (preg_match('/;\s*Path=[^;]+/i', $rewritten) === 1) {
+            $rewritten = (string) preg_replace('/;\s*Path=[^;]+/i', '; Path=/', $rewritten);
+        } else {
+            $rewritten .= '; Path=/';
+        }
+
+        return $rewritten;
     }
 
     private function rewriteLocationHeader(string $location, string $baseUrl): string

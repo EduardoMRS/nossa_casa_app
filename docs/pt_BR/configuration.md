@@ -87,3 +87,30 @@ EVOLUTION_DB_PASSWORD=<senha-forte-postgres>
    - **Global API Key**: o mesmo valor de `EVOLUTION_GO_API_KEY` configurado no `.env`.
 4. Se o painel solicitar ativação de licença, conclua o fluxo normalmente: o retorno em `/manager/license/callback?code=...` é redirecionado automaticamente para dentro do proxy `/manager/evolution/manager/license/callback`.
 5. Após validar o acesso, as igrejas poderão conectar seus números de WhatsApp via QR Code em **Dashboard → WhatsApp**.
+
+## Integração com Meta (Facebook e Instagram)
+
+As credenciais do aplicativo Meta são configuradas **no ambiente (`.env`)** uma única vez pelo administrador da plataforma. Depois de ativo no ambiente, **cada igreja** (Pastores e Equipe de Mídia) conecta sua própria Página do Facebook e conta profissional do Instagram via OAuth em **Dashboard → Redes Sociais**.
+
+> Enquanto `META_APP_ID` e `META_APP_SECRET` não estiverem preenchidos no `.env`, o menu **Redes Sociais** (`/dashboard/social`) permanece oculto e bloqueado para todas as igrejas.
+
+### 1. Criando o App no Meta for Developers
+
+1. Acesse [developers.facebook.com](https://developers.facebook.com) e crie um aplicativo do tipo **Empresa (Business)**.
+2. Adicione os produtos **Login do Facebook para Empresas** e **API do Instagram**.
+3. Em **URIs de redirecionamento do OAuth válidos**, adicione:
+   ```text
+   https://<seu-dominio>/dashboard/social/oauth/callback
+   ```
+4. Solicite/ative as permissões necessárias: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic` e `instagram_content_publish`.
+
+### 2. Variáveis de ambiente (`.env`)
+
+```env
+META_APP_ID=<id-do-aplicativo-meta>
+META_APP_SECRET=<chave-secreta-do-aplicativo-meta>
+META_GRAPH_VERSION=v22.0
+META_REDIRECT_URI=https://<seu-dominio>/dashboard/social/oauth/callback
+```
+
+Após reiniciar/limpar o cache de configuração (`php artisan config:clear`), o módulo **Redes Sociais** passa a aparecer automaticamente para Pastores e Equipe de Mídia.

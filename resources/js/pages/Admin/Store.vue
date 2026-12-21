@@ -230,16 +230,14 @@ const submitTracking = (): void => {
             :title="t('store.admin.title')"
             :description="t('store.admin.description')"
         >
-            <template #actions>
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90"
-                    @click="openCreate"
-                >
-                    <Plus class="size-4" />
-                    {{ t('store.admin.new_product') }}
-                </button>
-            </template>
+            <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-sm font-bold text-primary transition hover:opacity-90"
+                @click="openCreate"
+            >
+                <Plus class="size-4" />
+                {{ t('store.admin.new_product') }}
+            </button>
         </AdminPageHeader>
 
         <div class="flex flex-wrap gap-2">

@@ -28,6 +28,8 @@ class SocialIntegrationController extends Controller
 
     public function index(Request $request): Response
     {
+        abort_unless($this->meta->isConfigured(), 404);
+
         $church = $this->resolveManagedChurch($request);
         $user = $request->user();
         $isGlobalAdministrator = $user?->role === UserRole::SYSTEM;

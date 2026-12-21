@@ -250,6 +250,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'integrations' => [
                 'evolutionConfigured' => \App\Services\Whatsapp\EvolutionGoClient::isConfigured(),
+                'metaConfigured' => app(\App\Services\Social\MetaGraphClient::class)->isConfigured(),
             ],
             'permissions' => [
                 'accessDashboard' => (($isGlobalAdministrator || $isOwnChurch)

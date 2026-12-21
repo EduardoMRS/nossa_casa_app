@@ -66,22 +66,37 @@ const props = defineProps<{
     availableRoles: string[];
 }>();
 
-useEcho<{ church_id: string; ticket_id: string | null; event_type: string }, 'reverb', 'private'>(
-    `whatsapp.church.${props.churchId}`,
-    '.whatsapp.inbox.updated',
-    (payload) => {
-        router.reload({ only: ['tickets'] });
-        if (payload.ticket_id && payload.ticket_id === selectedTicketId.value) {
-            axios
-                .get<MessageItem[]>(`/api/whatsapp/tickets/${payload.ticket_id}/messages`)
-                .then((res) => {
-                    messages.value = res.data;
-                });
-        }
-    },
-    [],
-    'private',
-);
+if (props.churchId) {
+    try {
+        useEcho<
+            { church_id: string; ticket_id: string | null; event_type: string },
+            'reverb',
+            'private'
+        >(
+            `whatsapp.church.${props.churchId}`,
+            '.whatsapp.inbox.updated',
+            (payload) => {
+                router.reload({ only: ['tickets'] });
+                if (
+                    payload.ticket_id &&
+                    payload.ticket_id === selectedTicketId.value
+                ) {
+                    axios
+                        .get<MessageItem[]>(
+                            `/api/whatsapp/tickets/${payload.ticket_id}/messages`,
+                        )
+                        .then((res) => {
+                            messages.value = res.data;
+                        });
+                }
+            },
+            [],
+            'private',
+        );
+    } catch {
+        // Real-time WebSocket unavailable; inbox remains usable via standard requests
+    }
+}
 
 const { t } = useI18n();
 const tickets = ref<TicketItem[]>([...props.tickets]);
@@ -204,9 +219,10 @@ const saveInstanceRoles = async (): Promise<void> => {
 </script>
 
 <template>
-    <Head :title="t('admin.whatsapp.title')" />
+    <div>
+        <Head :title="t('admin.whatsapp.title')" />
 
-    <main class="space-y-4 p-3 sm:p-4 md:p-6">
+        <main class="space-y-4 p-3 sm:p-4 md:p-6">
         <AdminPageHeader
             :kicker="t('navigation.communication')"
             :title="t('admin.whatsapp.title')"
@@ -544,5 +560,6 @@ const saveInstanceRoles = async (): Promise<void> => {
                 </div>
             </div>
         </AppModal>
-    </main>
+        </main>
+    </div>
 </template>

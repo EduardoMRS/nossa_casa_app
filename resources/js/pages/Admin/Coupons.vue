@@ -123,16 +123,14 @@ const removeCoupon = async (coupon: CouponRow): Promise<void> => {
             :title="t('store.coupons.title')"
             :description="t('store.coupons.description')"
         >
-            <template #actions>
-                <button
-                    type="button"
-                    class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90"
-                    @click="openCreate"
-                >
-                    <Plus class="size-4" />
-                    {{ t('store.coupons.new_coupon') }}
-                </button>
-            </template>
+            <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-4 py-2.5 text-sm font-bold text-primary transition hover:opacity-90"
+                @click="openCreate"
+            >
+                <Plus class="size-4" />
+                {{ t('store.coupons.new_coupon') }}
+            </button>
         </AdminPageHeader>
 
         <AdminDataTable

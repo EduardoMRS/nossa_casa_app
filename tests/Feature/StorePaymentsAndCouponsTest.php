@@ -207,19 +207,34 @@ test('support staff can manage store products but cannot access treasury or paym
         ->assertForbidden();
 });
 
-test('evolution license callback redirects into the evolution proxy and whatsapp inbox is blocked when unconfigured', function () {
+test('evolution license callback proxies directly and unconfigured whatsapp and meta modules are blocked', function () {
     $system = User::factory()->create(['role' => UserRole::SYSTEM]);
     $pastor = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
     createStoreChurch($pastor);
 
-    $this->actingAs($system)
-        ->get('/manager/license/callback?code=abc123')
-        ->assertRedirect('/manager/evolution/manager/license/callback?code=abc123');
+    \Illuminate\Support\Facades\Http::fake([
+        '*/manager/license/callback*' => \Illuminate\Support\Facades\Http::response(
+            '<html>ok</html>',
+            200,
+            ['Content-Type' => 'text/html', 'Set-Cookie' => 'evo_session=abc; Path=/manager; HttpOnly'],
+        ),
+    ]);
+
+    config()->set('services.evolution_go.base_url', 'http://evolution-go:8080');
+    $response = $this->actingAs($system)->get('/manager/license/callback?code=abc123');
+    $response->assertOk();
+    expect($response->headers->get('Set-Cookie'))->toContain('evo_session=abc');
 
     config()->set('services.evolution_go.api_key', null);
+    config()->set('services.meta.app_id', null);
+    config()->set('services.meta.app_secret', null);
 
     $this->actingAs($pastor)
         ->get('http://store-church.test/dashboard/whatsapp')
+        ->assertNotFound();
+
+    $this->actingAs($pastor)
+        ->get('http://store-church.test/dashboard/social')
         ->assertNotFound();
 });
 

@@ -163,6 +163,13 @@ const isEvolutionConfigured = computed(() =>
     ),
 );
 
+const isMetaConfigured = computed(() =>
+    Boolean(
+        (page.props as { integrations?: { metaConfigured?: boolean } })
+            .integrations?.metaConfigured,
+    ),
+);
+
 // Chat is available to any member within their resolved church (not on the
 // platform dashboard and not while visiting another church).
 const canUseChat = computed(
@@ -348,7 +355,8 @@ const ministriesNavItems = computed<NavItem[]>(() => [
               },
           ]
         : []),
-    ...(['media', 'church_leader', 'system'].includes(role.value)
+    ...(isMetaConfigured.value &&
+    ['media', 'church_leader', 'system'].includes(role.value)
         ? [
               {
                   title: t('admin.social.title'),

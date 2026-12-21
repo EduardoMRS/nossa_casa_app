@@ -503,11 +503,6 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
 
     Route::any('/manager/license/{path?}', function (Request $request, string $path = '') {
         $normalized = 'manager/license'.($path !== '' ? '/'.ltrim($path, '/') : '');
-        if ($request->isMethod('GET') && ! $request->expectsJson() && ! $request->ajax()) {
-            $query = $request->getQueryString();
-
-            return redirect('/manager/evolution/'.$normalized.($query ? '?'.$query : ''));
-        }
 
         return app(EvolutionManagerProxyController::class)($request, $normalized);
     })

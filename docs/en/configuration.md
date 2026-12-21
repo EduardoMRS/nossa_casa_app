@@ -97,3 +97,30 @@ EVOLUTION_DB_PASSWORD=<strong-postgres-password>
    - **Global API Key**: the exact value set in `EVOLUTION_GO_API_KEY`.
 4. If license activation is requested, complete the flow normally: the callback at `/manager/license/callback?code=...` is automatically forwarded into `/manager/evolution/manager/license/callback`.
 5. Once connected, churches can pair their WhatsApp numbers via QR Code under **Dashboard → WhatsApp**.
+
+## Meta integration (Facebook & Instagram)
+
+The Meta App credentials are configured **once in the server environment (`.env`)** by the platform administrator. Once configured, **each church** (Pastors and Media team) connects its own Facebook Page and linked Instagram Professional account via OAuth under **Dashboard → Social Media**.
+
+> Until both `META_APP_ID` and `META_APP_SECRET` are set in `.env`, the **Social Media** menu (`/dashboard/social`) stays hidden and disabled for all churches.
+
+### 1. Creating the Meta App
+
+1. Go to [developers.facebook.com](https://developers.facebook.com) and create a **Business** type app.
+2. Add **Facebook Login for Business** and **Instagram Graph API**.
+3. Under **Valid OAuth Redirect URIs**, add:
+   ```text
+   https://<your-domain>/dashboard/social/oauth/callback
+   ```
+4. Enable the required permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, and `instagram_content_publish`.
+
+### 2. Environment variables (`.env`)
+
+```env
+META_APP_ID=<meta-app-id>
+META_APP_SECRET=<meta-app-secret>
+META_GRAPH_VERSION=v22.0
+META_REDIRECT_URI=https://<your-domain>/dashboard/social/oauth/callback
+```
+
+After clearing config cache (`php artisan config:clear`), the **Social Media** module becomes visible to Pastors and Media staff.
