@@ -268,7 +268,7 @@ class HandleInertiaRequests extends Middleware
                 'evolutionConfigured' => EvolutionGoClient::isConfigured(),
                 'metaConfigured' => app(MetaGraphClient::class)->isConfigured(),
                 'aiConfigured' => app(DashboardAiAssistant::class)->isConfigured(),
-                'whatsappInstances' => $this->resolveAccessibleWhatsappInstances($request, $currentChurch?->id, $isSystem, $hasAnyGrant([
+                'whatsappInstances' => $this->resolveAccessibleWhatsappInstances($request, $currentChurch?->id, $isGlobalAdministrator, $hasAnyGrant([
                     ChurchPermission::WHATSAPP_VIEW,
                     ChurchPermission::WHATSAPP_MANAGE,
                 ])),
@@ -371,7 +371,7 @@ class HandleInertiaRequests extends Middleware
 
         $canManage = $isPortalScope
             ? $isSystem
-            : $this->churchAccess->hasPermission($user, $churchId, ChurchPermission::WHATSAPP_MANAGE);
+            : app(ChurchAccess::class)->hasPermission($user, $churchId, ChurchPermission::WHATSAPP_MANAGE);
 
         return WhatsappInstance::query()
             ->when(
