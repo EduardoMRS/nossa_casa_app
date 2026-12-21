@@ -5,12 +5,15 @@ import {
     BookHeart,
     CalendarDays,
     DoorOpen,
+    ExternalLink,
     HeartHandshake,
     KeyRound,
     Plus,
     Send,
     ShieldCheck,
+    ShoppingBag,
     Trash2,
+    Truck,
     UserRound,
     Languages,
 } from '@lucide/vue';
@@ -87,6 +90,26 @@ type PendingCheckout = {
     check_in: string;
     checkout_pin: string | null;
 };
+type UserStoreOrder = {
+    id: string;
+    order_number: string;
+    church_name: string | null;
+    status: string;
+    subtotal_amount: number;
+    discount_amount: number;
+    total_amount: number;
+    is_full_exemption: boolean;
+    tracking_code: string | null;
+    tracking_url: string | null;
+    shipped_at: string | null;
+    created_at: string | null;
+    items: Array<{
+        product_name: string;
+        variant_label: string | null;
+        quantity: number;
+        total_price: number;
+    }>;
+};
 const props = defineProps<{
     workspaceUser: WorkspaceUser;
     document: DocumentValue | null;
@@ -95,6 +118,7 @@ const props = defineProps<{
     status?: string;
     communities: CommunityOption[];
     pendingChildCheckouts: PendingCheckout[];
+    storeOrders?: UserStoreOrder[];
 }>();
 const { prayers } = useRepositories();
 const { t } = useI18n();
@@ -143,7 +167,18 @@ const tabs = computed(() => [
         label: t('settings.workspace.relationships'),
         icon: HeartHandshake,
     },
+    {
+        id: 'orders',
+        label: t('settings.workspace.orders'),
+        icon: ShoppingBag,
+    },
 ]);
+
+const formatMoney = (value: number): string =>
+    new Intl.NumberFormat('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+    }).format(value);
 const relationships = computed(() => props.workspaceUser.relationships);
 const children = computed(() =>
     relationships.value.filter((item) => item.relationship_type === 'parent'),
@@ -860,6 +895,116 @@ const personFor = (item: Relationship): Person | undefined =>
                             </button>
                         </form>
                     </div>
+                </div>
+            </section>
+
+            <section
+                v-if="activeTab === 'orders'"
+                data-test="workspace-store-orders"
+                class="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+            >
+                <div class="flex items-center gap-2">
+                    <ShoppingBag class="size-5 text-indigo-600" />
+                    <h2 class="text-lg font-black">
+                        {{ t('settings.workspace.orders') }}
+                    </h2>
+                </div>
+
+                <p
+                    v-if="!props.storeOrders?.length"
+                    class="rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500"
+                >
+                    {{ t('settings.workspace.orders_empty') }}
+                </p>
+
+                <div v-else class="space-y-3">
+                    <article
+                        v-for="order in props.storeOrders"
+                        :key="order.id"
+                        class="space-y-3 rounded-2xl border border-slate-200 p-4"
+                    >
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p class="font-mono text-sm font-black text-indigo-700">
+                                    #{{ order.order_number }}
+                                </p>
+                                <p
+                                    v-if="order.church_name"
+                                    class="text-xs text-slate-500"
+                                >
+                                    {{ order.church_name }}
+                                </p>
+                            </div>
+                            <span
+                                class="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold uppercase text-slate-700"
+                            >
+                                {{ order.status }}
+                            </span>
+                        </div>
+
+                        <ul class="space-y-1 text-sm text-slate-700">
+                            <li
+                                v-for="(item, idx) in order.items"
+                                :key="idx"
+                                class="flex justify-between gap-2"
+                            >
+                                <span>
+                                    {{ item.quantity }}x {{ item.product_name }}
+                                    <span
+                                        v-if="item.variant_label"
+                                        class="text-xs text-slate-500"
+                                    >
+                                        ({{ item.variant_label }})
+                                    </span>
+                                </span>
+                                <span class="font-semibold">
+                                    {{ formatMoney(item.total_price) }}
+                                </span>
+                            </li>
+                        </ul>
+
+                        <div
+                            class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 text-sm"
+                        >
+                            <span
+                                v-if="order.is_full_exemption"
+                                class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700"
+                            >
+                                {{ t('store.full_exemption_badge') }}
+                            </span>
+                            <span v-else class="text-xs text-slate-500">
+                                {{ t('store.total') }}
+                            </span>
+                            <span class="font-black text-slate-900">
+                                {{ formatMoney(order.total_amount) }}
+                            </span>
+                        </div>
+
+                        <div
+                            v-if="order.tracking_code || order.tracking_url"
+                            class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-indigo-50/70 px-3 py-2 text-xs text-indigo-900"
+                        >
+                            <div class="flex items-center gap-2">
+                                <Truck class="size-4 text-indigo-600" />
+                                <span v-if="order.tracking_code">
+                                    {{ t('settings.workspace.tracking_code') }}:
+                                    <strong class="font-mono">{{
+                                        order.tracking_code
+                                    }}</strong>
+                                </span>
+                            </div>
+                            <a
+                                v-if="order.tracking_url"
+                                :href="order.tracking_url"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex items-center gap-1 font-bold text-indigo-700 underline"
+                            >
+                                {{ t('settings.workspace.track_shipment') }}
+                                <ExternalLink class="size-3.5" />
+                            </a>
+                        </div>
+                    </article>
                 </div>
             </section>
         </main>

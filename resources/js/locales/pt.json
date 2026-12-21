@@ -423,7 +423,11 @@
             "add_family_by_email": "Adicionar familiar com conta",
             "family_email": "E-mail da pessoa",
             "add_family_without_contact": "Cadastrar familiar sem conta ou contato",
-            "register_family_member": "Cadastrar familiar"
+            "register_family_member": "Cadastrar familiar",
+            "orders": "Minhas compras",
+            "orders_empty": "Você ainda não possui compras ou reservas na lojinha.",
+            "track_shipment": "Acompanhar envio",
+            "tracking_code": "Código de rastreio"
         },
         "security": {
             "nav": "Segurança",
@@ -2684,7 +2688,17 @@
             "mark_fulfilled": "Marcar entregue",
             "cancel_order": "Cancelar e devolver estoque",
             "no_orders": "Nenhum pedido registrado ainda.",
-            "no_products": "Nenhum produto cadastrado ainda."
+            "no_products": "Nenhum produto cadastrado ainda.",
+            "sales_total_orders": "Total de pedidos",
+            "sales_paid": "Pagos / Em andamento",
+            "sales_reserved": "Reservados / Pendentes",
+            "sales_revenue": "Receita líquida",
+            "mark_preparing": "Iniciar preparação",
+            "ship_order": "Enviar e informar rastreio",
+            "tracking_modal_title": "Envio e Rastreamento",
+            "tracking_code": "Código de rastreio",
+            "tracking_url": "Site para acompanhamento (opcional)",
+            "save_tracking": "Salvar rastreio e marcar enviado"
         },
         "coupons": {
             "kicker": "Descontos e Isenções",
@@ -2731,6 +2745,8 @@
             "save": "Salvar gateway",
             "remove": "Remover",
             "remove_confirm": "Remover este gateway de pagamento?"
-        }
+        },
+        "reservation_only_notice": "Modo reserva: o pagamento online ainda não está ativo. Faça sua reserva aqui e conclua o pagamento/retirada diretamente com a igreja.",
+        "reserve_submit": "Reservar pedido"
     }
 }

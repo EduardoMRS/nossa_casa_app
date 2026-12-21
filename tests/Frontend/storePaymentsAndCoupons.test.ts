@@ -43,4 +43,21 @@ test('Store and Coupons admin screens use standardized components and public sto
     assert.match(publicStore, /PublicHeader/);
     assert.match(publicStore, /\/api\/coupons\/validate/);
     assert.match(publicStore, /full_exemption_badge/);
+    assert.match(publicStore, /data-test="store-reservation-only-banner"/);
+    assert.match(adminStore, /data-test="store-sales-summary"/);
+    assert.match(adminStore, /tracking_code/);
+    assert.match(adminStore, /tracking_url/);
+
+    const header = readFileSync(
+        new URL('../../resources/js/components/PublicHeader.vue', import.meta.url),
+        'utf8',
+    );
+    assert.match(header, /hasActiveStore/);
+
+    const workspace = readFileSync(
+        new URL('../../resources/js/pages/settings/Workspace.vue', import.meta.url),
+        'utf8',
+    );
+    assert.match(workspace, /data-test="workspace-store-orders"/);
+    assert.match(workspace, /tracking_url/);
 });

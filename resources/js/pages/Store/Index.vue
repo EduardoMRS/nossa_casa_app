@@ -74,6 +74,7 @@ const props = defineProps<{
 }>();
 
 const { locale, t } = useI18n();
+const hasOnlinePayment = computed(() => props.gateways.length > 0);
 
 const cart = ref<CartEntry[]>([]);
 const selectedVariants = ref<Record<string, string>>({});
@@ -210,7 +211,7 @@ const submitCheckout = async (): Promise<void> => {
         class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100"
     >
         <Head :title="t('store.title')" />
-        <PublicHeader />
+        <PublicHeader active="store" />
 
         <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
             <header
@@ -245,6 +246,14 @@ const submitCheckout = async (): Promise<void> => {
                     {{ t('store.cart_button', { count: totalItems }) }}
                 </button>
             </header>
+
+            <p
+                v-if="!hasOnlinePayment && props.products.length"
+                data-test="store-reservation-only-banner"
+                class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200"
+            >
+                {{ t('store.reservation_only_notice') }}
+            </p>
 
             <p
                 v-if="!props.products.length"
@@ -524,7 +533,7 @@ const submitCheckout = async (): Promise<void> => {
                 </p>
 
                 <div
-                    v-if="finalTotal > 0"
+                    v-if="finalTotal > 0 && hasOnlinePayment"
                     class="grid gap-3 sm:grid-cols-2"
                 >
                     <label class="grid gap-1 text-xs font-bold">
@@ -533,9 +542,6 @@ const submitCheckout = async (): Promise<void> => {
                             v-model="paymentProvider"
                             class="h-10 rounded-lg border border-input bg-background px-3 text-sm"
                         >
-                            <option value="">
-                                {{ t('store.payment_manual') }}
-                            </option>
                             <option
                                 v-for="gw in props.gateways"
                                 :key="gw.provider"
@@ -563,6 +569,12 @@ const submitCheckout = async (): Promise<void> => {
                         </select>
                     </label>
                 </div>
+                <p
+                    v-else-if="finalTotal > 0"
+                    class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900"
+                >
+                    {{ t('store.reservation_only_notice') }}
+                </p>
 
                 <div
                     class="space-y-1.5 rounded-xl bg-slate-100 p-3.5 text-sm dark:bg-slate-800/60"
@@ -617,7 +629,9 @@ const submitCheckout = async (): Promise<void> => {
                     {{
                         submitting
                             ? t('store.checkout_processing')
-                            : t('store.checkout_submit')
+                            : hasOnlinePayment
+                              ? t('store.checkout_submit')
+                              : t('store.reserve_submit')
                     }}
                 </button>
             </form>

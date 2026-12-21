@@ -176,6 +176,9 @@ class HandleInertiaRequests extends Middleware
                         'classroom_name' => $notification->data['classroom_name'] ?? null,
                         'pickup_name' => $notification->data['pickup_name'] ?? null,
                         'pickup_phone' => $notification->data['pickup_phone'] ?? null,
+                        'order_number' => $notification->data['order_number'] ?? null,
+                        'customer_name' => $notification->data['customer_name'] ?? null,
+                        'total_amount' => $notification->data['total_amount'] ?? null,
                         'created_at' => $notification->created_at,
                     ]) ?? [],
             ],
@@ -187,6 +190,18 @@ class HandleInertiaRequests extends Middleware
                         ->where('accepts_contributions', true)
                         ->get()
                         ->contains(fn ($ts): bool => filled($ts->pix_key) || filled($ts->bank_account))
+                    : false,
+                'hasActiveStore' => $currentChurch
+                    ? \App\Models\StoreProduct::query()
+                        ->where('church_id', $currentChurch->id)
+                        ->where('is_active', true)
+                        ->exists()
+                    : false,
+                'hasOnlinePaymentGateway' => $currentChurch
+                    ? \App\Models\ChurchPaymentGateway::query()
+                        ->where('church_id', $currentChurch->id)
+                        ->where('is_active', true)
+                        ->exists()
                     : false,
                 'church' => $currentChurch ? [
                     'id' => $currentChurch->id,

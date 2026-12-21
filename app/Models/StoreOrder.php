@@ -28,8 +28,11 @@ class StoreOrder extends Model
         'discount_summary',
         'payment_provider',
         'payment_method',
+        'tracking_code',
+        'tracking_url',
         'reservation_expires_at',
         'paid_at',
+        'shipped_at',
         'cancelled_at',
     ];
 
@@ -43,6 +46,7 @@ class StoreOrder extends Model
             'discount_summary' => 'array',
             'reservation_expires_at' => 'datetime',
             'paid_at' => 'datetime',
+            'shipped_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }

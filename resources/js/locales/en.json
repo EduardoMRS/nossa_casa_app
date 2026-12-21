@@ -423,7 +423,11 @@
             "add_family_by_email": "Add relative with an account",
             "family_email": "Person's email",
             "add_family_without_contact": "Register relative without an account or contact",
-            "register_family_member": "Register relative"
+            "register_family_member": "Register relative",
+            "orders": "My orders",
+            "orders_empty": "You have no store orders or reservations yet.",
+            "track_shipment": "Track shipment",
+            "tracking_code": "Tracking code"
         },
         "security": {
             "nav": "Security",
@@ -2684,7 +2688,17 @@
             "mark_fulfilled": "Mark delivered",
             "cancel_order": "Cancel & restore stock",
             "no_orders": "No store orders yet.",
-            "no_products": "No products created yet."
+            "no_products": "No products created yet.",
+            "sales_total_orders": "Total orders",
+            "sales_paid": "Paid / In progress",
+            "sales_reserved": "Reserved / Pending",
+            "sales_revenue": "Net revenue",
+            "mark_preparing": "Start preparing",
+            "ship_order": "Ship & add tracking",
+            "tracking_modal_title": "Shipping & Tracking",
+            "tracking_code": "Tracking code",
+            "tracking_url": "Tracking website URL (optional)",
+            "save_tracking": "Save tracking & mark shipped"
         },
         "coupons": {
             "kicker": "Discounts & Exemptions",
@@ -2731,6 +2745,8 @@
             "save": "Save gateway",
             "remove": "Remove",
             "remove_confirm": "Remove this payment gateway?"
-        }
+        },
+        "reservation_only_notice": "Reservation mode: online payment is not enabled yet. Reserve your items here and complete payment/pickup directly with the church.",
+        "reserve_submit": "Reserve order"
     }
 }

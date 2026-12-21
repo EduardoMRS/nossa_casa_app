@@ -12,6 +12,7 @@ use App\Models\Church;
 use App\Models\ClassroomPresence;
 use App\Models\Community;
 use App\Models\PrayerRequest;
+use App\Models\StoreOrder;
 use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -70,6 +71,35 @@ class ProfileController extends Controller
                     'classroom_name' => $presence->classroom?->name,
                     'check_in' => $presence->check_in,
                     'checkout_pin' => $presence->checkout_pin_code,
+                ]),
+            'storeOrders' => StoreOrder::query()
+                ->where(function ($query) use ($user): void {
+                    $query->where('user_id', $user->id)
+                        ->orWhere('customer_email', $user->email);
+                })
+                ->with(['church:id,name', 'items'])
+                ->latest()
+                ->limit(50)
+                ->get()
+                ->map(fn (StoreOrder $order): array => [
+                    'id' => $order->id,
+                    'order_number' => $order->order_number,
+                    'church_name' => $order->church?->name,
+                    'status' => $order->status,
+                    'subtotal_amount' => (float) $order->subtotal_amount,
+                    'discount_amount' => (float) $order->discount_amount,
+                    'total_amount' => (float) $order->total_amount,
+                    'is_full_exemption' => (bool) $order->is_full_exemption,
+                    'tracking_code' => $order->tracking_code,
+                    'tracking_url' => $order->tracking_url,
+                    'shipped_at' => $order->shipped_at?->toIso8601String(),
+                    'created_at' => $order->created_at?->toIso8601String(),
+                    'items' => $order->items->map(fn ($item): array => [
+                        'product_name' => $item->product_name,
+                        'variant_label' => $item->variant_label,
+                        'quantity' => (int) $item->quantity,
+                        'total_price' => (float) $item->total_price,
+                    ])->all(),
                 ]),
         ]);
     }

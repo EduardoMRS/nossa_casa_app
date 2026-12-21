@@ -68,6 +68,9 @@ class StoreProductController extends Controller
                 'discount_summary' => $order->discount_summary,
                 'payment_provider' => $order->payment_provider,
                 'payment_method' => $order->payment_method,
+                'tracking_code' => $order->tracking_code,
+                'tracking_url' => $order->tracking_url,
+                'shipped_at' => $order->shipped_at?->toIso8601String(),
                 'created_at' => $order->created_at?->toIso8601String(),
                 'items' => $order->items->map(fn ($item): array => [
                     'product_name' => $item->product_name,
@@ -78,9 +81,18 @@ class StoreProductController extends Controller
                 ])->all(),
             ]);
 
+        $salesSummary = [
+            'total_orders' => $orders->count(),
+            'paid_orders' => $orders->whereIn('status', ['paid', 'preparing', 'shipped', 'fulfilled'])->count(),
+            'reserved_orders' => $orders->whereIn('status', ['reserved', 'pending_payment'])->count(),
+            'shipped_orders' => $orders->whereIn('status', ['shipped', 'fulfilled'])->count(),
+            'net_revenue' => round((float) $orders->whereIn('status', ['paid', 'preparing', 'shipped', 'fulfilled'])->sum('total_amount'), 2),
+        ];
+
         return Inertia::render('Admin/Store', [
             'products' => $products,
             'orders' => $orders,
+            'salesSummary' => $salesSummary,
         ]);
     }
 
@@ -143,18 +155,30 @@ class StoreProductController extends Controller
         abort_unless($order->church_id === $church->id, 404);
 
         $validated = $request->validate([
-            'status' => ['required', Rule::in(['paid', 'fulfilled', 'cancelled'])],
+            'status' => ['required', Rule::in(['paid', 'preparing', 'shipped', 'fulfilled', 'cancelled'])],
+            'tracking_code' => ['nullable', 'string', 'max:120'],
+            'tracking_url' => ['nullable', 'url', 'max:500'],
         ]);
 
         if ($validated['status'] === 'paid') {
             $checkout->markOrderPaid($order);
         } elseif ($validated['status'] === 'cancelled') {
             $checkout->cancelOrder($order);
-        } elseif ($validated['status'] === 'fulfilled') {
-            if ($order->status !== 'paid') {
+        } else {
+            if (in_array($order->status, ['reserved', 'pending_payment'], true)) {
                 $checkout->markOrderPaid($order);
             }
-            $order->update(['status' => 'fulfilled']);
+            $update = ['status' => $validated['status']];
+            if (array_key_exists('tracking_code', $validated)) {
+                $update['tracking_code'] = $validated['tracking_code'] ?: null;
+            }
+            if (array_key_exists('tracking_url', $validated)) {
+                $update['tracking_url'] = $validated['tracking_url'] ?: null;
+            }
+            if ($validated['status'] === 'shipped' && $order->shipped_at === null) {
+                $update['shipped_at'] = now();
+            }
+            $order->update($update);
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('store.orders.status_updated')]);

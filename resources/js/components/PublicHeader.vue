@@ -10,6 +10,7 @@ import {
     Newspaper,
     Network as NetworkIcon,
     Radio,
+    ShoppingBag,
     Users,
     X,
 } from '@lucide/vue';
@@ -35,6 +36,7 @@ type PublicNavKey =
     | 'groups'
     | 'gallery'
     | 'library'
+    | 'store'
     | 'give'
     | 'classrooms';
 
@@ -54,7 +56,7 @@ const hasNetworkConnections = computed(
         (page.props.network as { hasConnections?: boolean } | undefined)
             ?.hasConnections === true,
 );
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const branding = computed(
     () => (page.props.branding ?? {}) as Record<string, string>,
 );
@@ -151,6 +153,12 @@ const allNavCatalog = computed(() => ({
         href: libraryIndex(),
         icon: LibraryBig,
     },
+    store: {
+        key: 'store' as const,
+        label: t('nav.store'),
+        href: `/${locale.value}/store`,
+        icon: ShoppingBag,
+    },
     give: {
         key: 'give' as const,
         label: t('treasury.title'),
@@ -161,6 +169,10 @@ const allNavCatalog = computed(() => ({
 
 const hasPaymentMethod = computed(
     () => Boolean((page.props.churchContext as { hasPaymentMethod?: boolean } | undefined)?.hasPaymentMethod),
+);
+
+const hasActiveStore = computed(
+    () => Boolean((page.props.churchContext as { hasActiveStore?: boolean } | undefined)?.hasActiveStore),
 );
 
 const navItems = computed(() => {
@@ -177,13 +189,23 @@ const navItems = computed(() => {
         if (key === 'give' && !hasPaymentMethod.value) {
             return false;
         }
+        if (key === 'store' && !hasActiveStore.value) {
+            return false;
+        }
         return key in catalog;
     };
 
     if (Array.isArray(configuredMenu) && configuredMenu.length > 0) {
-        return configuredMenu
+        const items = configuredMenu
             .filter((item) => item.enabled && isAllowed(item.key))
             .map((item) => catalog[item.key as keyof typeof catalog]);
+        if (
+            hasActiveStore.value &&
+            !items.some((item) => item.key === 'store')
+        ) {
+            items.push(catalog.store);
+        }
+        return items;
     }
 
     return [
@@ -194,6 +216,7 @@ const navItems = computed(() => {
         ...(user.value ? [catalog.groups] : []),
         catalog.gallery,
         catalog.library,
+        ...(hasActiveStore.value ? [catalog.store] : []),
         ...(hasPaymentMethod.value ? [catalog.give] : []),
     ];
 });

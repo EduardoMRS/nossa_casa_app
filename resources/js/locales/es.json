@@ -423,7 +423,11 @@
             "add_family_by_email": "Agregar familiar con una cuenta",
             "family_email": "Correo electrónico de la persona",
             "add_family_without_contact": "Registrar familiar sin cuenta ni contacto",
-            "register_family_member": "Registrar familiar"
+            "register_family_member": "Registrar familiar",
+            "orders": "Mis compras",
+            "orders_empty": "Aún no tienes compras ni reservas en la tienda.",
+            "track_shipment": "Seguir envío",
+            "tracking_code": "Código de rastreo"
         },
         "security": {
             "nav": "Seguridad",
@@ -2684,7 +2688,17 @@
             "mark_fulfilled": "Marcar entregado",
             "cancel_order": "Cancelar y devolver stock",
             "no_orders": "Aún no hay pedidos.",
-            "no_products": "Aún no hay productos creados."
+            "no_products": "Aún no hay productos creados.",
+            "sales_total_orders": "Total de pedidos",
+            "sales_paid": "Pagados / En curso",
+            "sales_reserved": "Reservados / Pendientes",
+            "sales_revenue": "Ingresos netos",
+            "mark_preparing": "Iniciar preparación",
+            "ship_order": "Enviar y agregar rastreo",
+            "tracking_modal_title": "Envío y Rastreo",
+            "tracking_code": "Código de rastreo",
+            "tracking_url": "Sitio de seguimiento (opcional)",
+            "save_tracking": "Guardar rastreo y marcar enviado"
         },
         "coupons": {
             "kicker": "Descuentos y Exenciones",
@@ -2731,6 +2745,8 @@
             "save": "Guardar pasarela",
             "remove": "Eliminar",
             "remove_confirm": "¿Eliminar esta pasarela de pago?"
-        }
+        },
+        "reservation_only_notice": "Modo reserva: el pago en línea aún no está activo. Reserva tus artículos aquí y completa el pago o retiro directamente con la iglesia.",
+        "reserve_submit": "Reservar pedido"
     }
 }

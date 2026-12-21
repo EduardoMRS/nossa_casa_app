@@ -3,6 +3,7 @@
 namespace App\Services\Store;
 
 use App\Enums\CouponScope;
+use App\Enums\UserRole;
 use App\Models\Church;
 use App\Models\ChurchPaymentGateway;
 use App\Models\StoreOrder;
@@ -10,8 +11,10 @@ use App\Models\StoreOrderItem;
 use App\Models\StoreProduct;
 use App\Models\StoreStockReservation;
 use App\Models\User;
+use App\Notifications\StoreOrderCreatedNotification;
 use App\Services\Payments\PaymentGatewayManager;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -272,11 +275,36 @@ class StoreCheckoutService
                 }
             }
 
+            $freshOrder = $order->fresh(['items', 'coupon']);
+
+            $this->notifyChurchTeam($church, $freshOrder);
+
             return [
-                'order' => $order->fresh(['items', 'coupon']),
+                'order' => $freshOrder,
                 'transaction' => $transaction,
             ];
         });
+    }
+
+    private function notifyChurchTeam(Church $church, StoreOrder $order): void
+    {
+        try {
+            $recipients = User::query()
+                ->whereHas('profile', fn ($q) => $q->where('church_id', $church->id))
+                ->whereIn('role', [
+                    UserRole::MEDIA->value,
+                    UserRole::LEADER->value,
+                    UserRole::TREASURER->value,
+                    UserRole::CHURCH_LEADER->value,
+                ])
+                ->get();
+
+            if ($recipients->isNotEmpty()) {
+                Notification::send($recipients, new StoreOrderCreatedNotification($order));
+            }
+        } catch (\Throwable) {
+            // Do not block order checkout if notification dispatch fails
+        }
     }
 
     /**

@@ -222,3 +222,45 @@ test('evolution license callback redirects into the evolution proxy and whatsapp
         ->get('http://store-church.test/dashboard/whatsapp')
         ->assertNotFound();
 });
+
+test('store checkout notifies church team, supports tracking info, and appears in user profile order history', function () {
+    $pastor = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
+    $buyer = User::factory()->create(['role' => UserRole::MEMBER]);
+    $church = createStoreChurch($pastor);
+    $church->assignMember($buyer);
+
+    $product = StoreProduct::query()->create([
+        'church_id' => $church->id,
+        'name' => 'Bíblia Capa Dura',
+        'slug' => 'biblia-capa-dura',
+        'price' => 95.00,
+        'stock_quantity' => 5,
+        'is_active' => true,
+    ]);
+
+    $resp = $this->actingAs($buyer)
+        ->postJson('http://store-church.test/pt/store/checkout', [
+            'customer_name' => $buyer->name,
+            'customer_email' => $buyer->email,
+            'items' => [['product_id' => $product->id, 'quantity' => 1]],
+        ])
+        ->assertCreated();
+
+    expect($pastor->refresh()->unreadNotifications()->count())->toBeGreaterThanOrEqual(1);
+
+    $orderId = $resp->json('order.id');
+    $this->actingAs($pastor)
+        ->put("http://store-church.test/dashboard/store/orders/{$orderId}/status", [
+            'status' => 'shipped',
+            'tracking_code' => 'BR123456789XX',
+            'tracking_url' => 'https://rastreamento.correios.com.br/BR123456789XX',
+        ])
+        ->assertRedirect();
+
+    $this->actingAs($buyer)
+        ->get('http://store-church.test/settings/profile')
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+            ->where('storeOrders.0.tracking_code', 'BR123456789XX')
+            ->where('storeOrders.0.status', 'shipped'));
+});
