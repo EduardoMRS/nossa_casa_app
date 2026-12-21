@@ -17,6 +17,7 @@ import {
 import axios from 'axios';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AppModal from '@/components/AppModal.vue';
+import { groupBibleVersionsByLanguage } from '@/lib/bibleLanguages';
 import { useI18n } from '@/lib/i18n';
 import {
     books as bibleBooks,
@@ -178,13 +179,44 @@ const currentChapterIndex = computed(() =>
 const selectedVersion = computed(() =>
     props.versions.find((item) => item.id === version.value),
 );
-const selectableVersions = computed(() =>
+const selectedLanguageFilter = ref('all');
+const baseSelectableVersions = computed(() =>
     isOnline.value
         ? orderedVersions.value
         : orderedVersions.value.filter((item) =>
               readyOfflineVersions.value.includes(item.id),
           ),
 );
+const availableVersionLanguages = computed(() =>
+    groupBibleVersionsByLanguage(baseSelectableVersions.value, locale.value).map(
+        (group) => group.language,
+    ),
+);
+const selectableVersions = computed(() => {
+    const base = isOnline.value
+        ? orderedVersions.value
+        : orderedVersions.value.filter((item) =>
+              readyOfflineVersions.value.includes(item.id),
+          );
+
+    if (selectedLanguageFilter.value === 'all') {
+        return base;
+    }
+
+    return base.filter((item) => item.language === selectedLanguageFilter.value);
+});
+const groupedSelectableVersions = computed(() =>
+    groupBibleVersionsByLanguage(selectableVersions.value, locale.value),
+);
+const onChangeLanguageFilter = (): void => {
+    if (
+        selectableVersions.value.length > 0 &&
+        !selectableVersions.value.some((item) => item.id === version.value)
+    ) {
+        version.value = selectableVersions.value[0].id;
+        void changeVersion();
+    }
+};
 const selectedVersionCanBeDownloaded = computed(() =>
     Boolean(
         selectedVersion.value?.offline_available &&
@@ -1292,6 +1324,29 @@ onBeforeUnmount(() => {
                 class="grid gap-3 border-t border-[var(--reader-border)] p-3 sm:p-4 md:grid-cols-[1.4fr_1fr_0.65fr_auto_auto]"
             >
                 <label
+                    v-if="availableVersionLanguages.length > 1"
+                    class="grid gap-1 text-xs font-bold text-[var(--reader-muted)]"
+                >
+                    {{ t('library.bible.filter_language') }}
+                    <select
+                        v-model="selectedLanguageFilter"
+                        data-test="bible-language-filter"
+                        class="h-10 rounded-lg border border-[var(--reader-border)] bg-[var(--reader-bg)] px-3 text-sm text-[var(--reader-text)]"
+                        @change="onChangeLanguageFilter"
+                    >
+                        <option value="all">
+                            {{ t('library.bible.all_languages') }}
+                        </option>
+                        <option
+                            v-for="langLabel in availableVersionLanguages"
+                            :key="langLabel"
+                            :value="langLabel"
+                        >
+                            {{ langLabel }}
+                        </option>
+                    </select>
+                </label>
+                <label
                     class="grid gap-1 text-xs font-bold text-[var(--reader-muted)]"
                 >
                     {{ t('library.bible.version') }}
@@ -1308,13 +1363,29 @@ onBeforeUnmount(() => {
                         >
                             {{ t('library.bible.offline_no_versions') }}
                         </option>
-                        <option
-                            v-for="item in selectableVersions"
-                            :key="item.id"
-                            :value="item.id"
+                        <template v-else-if="groupedSelectableVersions.length <= 1">
+                            <option
+                                v-for="item in selectableVersions"
+                                :key="item.id"
+                                :value="item.id"
+                            >
+                                {{ item.abbreviation }} · {{ item.name }}
+                            </option>
+                        </template>
+                        <optgroup
+                            v-for="group in groupedSelectableVersions"
+                            v-else
+                            :key="group.language"
+                            :label="group.language"
                         >
-                            {{ item.abbreviation }} · {{ item.name }}
-                        </option>
+                            <option
+                                v-for="item in group.versions"
+                                :key="item.id"
+                                :value="item.id"
+                            >
+                                {{ item.abbreviation }} · {{ item.name }}
+                            </option>
+                        </optgroup>
                     </select>
                 </label>
                 <label

@@ -16,6 +16,10 @@ import CategoryManagerModal from '@/components/CategoryManagerModal.vue';
 import type { ManagedCategory } from '@/components/CategoryManagerModal.vue';
 import CategorySelector from '@/components/CategorySelector.vue';
 import { useConfirmDialog } from '@/composables/useConfirmDialog';
+import {
+    groupBibleVersionsByLanguage,
+    sortBibleVersionsForLocale,
+} from '@/lib/bibleLanguages';
 import { useI18n } from '@/lib/i18n';
 
 type VerseData = {
@@ -32,6 +36,7 @@ type BibleVersion = {
     name: string;
     abbreviation: string;
     language: string;
+    language_code?: string | null;
     scope: string;
     copyright: string;
 };
@@ -61,7 +66,7 @@ const props = defineProps<{
     categories: ManagedCategory[];
     bible: BibleSettings;
 }>();
-const { t } = useI18n();
+const { locale, t } = useI18n();
 const returnUrl = computed(
     () =>
         new URLSearchParams(window.location.search).get('return_to') ||
@@ -76,6 +81,7 @@ const processing = ref(false);
 const errors = ref<Record<string, string>>({});
 const bibleLoading = ref(false);
 const bibleSearch = ref('');
+const selectedBibleLanguage = ref('all');
 const verseBooks = ref<BibleBook[]>([]);
 const verseChapters = ref<number[]>([]);
 const verseOptions = ref<BibleVerse[]>([]);
@@ -106,22 +112,43 @@ const preview = computed(
         editing.value?.preview_url ||
         '',
 );
+const sortedBibleCatalog = computed(() =>
+    sortBibleVersionsForLocale(props.bible.catalog, locale.value),
+);
+const availableBibleLanguages = computed(() =>
+    groupBibleVersionsByLanguage(props.bible.catalog, locale.value).map(
+        (group) => group.language,
+    ),
+);
 const filteredBibleCatalog = computed(() => {
     const query = bibleSearch.value.trim().toLocaleLowerCase();
 
-    return props.bible.catalog.filter((version) =>
-        query
+    return sortedBibleCatalog.value.filter((version) => {
+        if (
+            selectedBibleLanguage.value !== 'all' &&
+            version.language !== selectedBibleLanguage.value
+        ) {
+            return false;
+        }
+
+        return query
             ? [version.name, version.abbreviation, version.language]
                   .join(' ')
                   .toLocaleLowerCase()
                   .includes(query)
-            : true,
-    );
+            : true;
+    });
 });
+const groupedBibleCatalog = computed(() =>
+    groupBibleVersionsByLanguage(filteredBibleCatalog.value, locale.value),
+);
 const communityCatalog = computed(() =>
-    props.bible.catalog.filter((version) =>
+    sortedBibleCatalog.value.filter((version) =>
         communityVersions.value.includes(version.id),
     ),
+);
+const groupedCommunityCatalog = computed(() =>
+    groupBibleVersionsByLanguage(communityCatalog.value, locale.value),
 );
 const selectedVerseText = computed(
     () =>
@@ -414,39 +441,74 @@ onBeforeUnmount(revokePreview);
                 </div>
 
                 <template v-if="bible.can_manage_community">
-                    <input
-                        v-model="bibleSearch"
-                        class="mt-4 w-full rounded-lg border-slate-300 text-sm"
-                        :placeholder="t('admin.library.bible.search_versions')"
-                    />
-                    <div
-                        class="mt-3 max-h-56 space-y-2 overflow-y-auto rounded-xl border p-3"
-                    >
-                        <label
-                            v-for="version in filteredBibleCatalog"
-                            :key="version.id"
-                            class="flex items-start gap-2 text-sm"
+                    <div class="mt-4 grid gap-2 sm:grid-cols-[1fr_11rem]">
+                        <input
+                            v-model="bibleSearch"
+                            class="w-full rounded-lg border-slate-300 text-sm"
+                            :placeholder="t('admin.library.bible.search_versions')"
+                        />
+                        <select
+                            v-model="selectedBibleLanguage"
+                            data-test="admin-bible-language-filter"
+                            class="w-full rounded-lg border-slate-300 text-sm"
+                            :aria-label="t('library.bible.filter_language')"
                         >
-                            <input
-                                v-model="communityVersions"
-                                type="checkbox"
-                                :value="version.id"
-                                class="mt-1 rounded border-slate-300"
-                            />
-                            <span>
-                                <strong>{{ version.abbreviation }}</strong>
-                                — {{ version.name }}
-                                <small class="block text-slate-500">
-                                    {{ version.language }} · {{ version.scope }}
-                                </small>
-                                <small
-                                    v-if="version.copyright"
-                                    class="block text-slate-400"
-                                >
-                                    {{ version.copyright }}
-                                </small>
-                            </span>
-                        </label>
+                            <option value="all">
+                                {{ t('library.bible.all_languages') }}
+                            </option>
+                            <option
+                                v-for="language in availableBibleLanguages"
+                                :key="language"
+                                :value="language"
+                            >
+                                {{ language }}
+                            </option>
+                        </select>
+                    </div>
+                    <div
+                        data-test="admin-bible-grouped-list"
+                        class="mt-3 max-h-64 space-y-4 overflow-y-auto rounded-xl border p-3"
+                    >
+                        <div
+                            v-for="group in groupedBibleCatalog"
+                            :key="group.language"
+                            class="space-y-2"
+                        >
+                            <p
+                                class="sticky top-0 z-10 flex items-center justify-between rounded-md bg-slate-100 px-2 py-1 text-[11px] font-black tracking-wide text-slate-700 uppercase"
+                            >
+                                <span>{{ group.language }}</span>
+                                <span class="text-slate-500">{{
+                                    group.versions.length
+                                }}</span>
+                            </p>
+                            <label
+                                v-for="version in group.versions"
+                                :key="version.id"
+                                class="flex items-start gap-2 pl-1 text-sm"
+                            >
+                                <input
+                                    v-model="communityVersions"
+                                    type="checkbox"
+                                    :value="version.id"
+                                    class="mt-1 rounded border-slate-300"
+                                />
+                                <span>
+                                    <strong>{{ version.abbreviation }}</strong>
+                                    — {{ version.name }}
+                                    <small class="block text-slate-500">
+                                        {{ version.language }} ·
+                                        {{ version.scope }}
+                                    </small>
+                                    <small
+                                        v-if="version.copyright"
+                                        class="block text-slate-400"
+                                    >
+                                        {{ version.copyright }}
+                                    </small>
+                                </span>
+                            </label>
+                        </div>
                     </div>
                     <label class="mt-4 block text-xs font-bold">
                         {{ t('admin.library.bible.default_version') }}
@@ -491,32 +553,46 @@ onBeforeUnmount(revokePreview);
                 <p class="mt-1 text-sm text-slate-500">
                     {{ t('admin.library.bible.church_description') }}
                 </p>
-                <div class="mt-4 space-y-2 rounded-xl border p-3">
-                    <label
-                        v-for="version in communityCatalog"
-                        :key="version.id"
-                        class="flex items-start gap-2 text-sm"
+                <div class="mt-4 max-h-64 space-y-4 overflow-y-auto rounded-xl border p-3">
+                    <div
+                        v-for="group in groupedCommunityCatalog"
+                        :key="group.language"
+                        class="space-y-2"
                     >
-                        <input
-                            v-model="churchVersions"
-                            type="checkbox"
-                            :value="version.id"
-                            class="mt-1 rounded border-slate-300"
-                        />
-                        <span>
-                            <strong>{{ version.abbreviation }}</strong>
-                            — {{ version.name }}
-                            <small class="block text-slate-500">
-                                {{ version.language }} · {{ version.scope }}
-                            </small>
-                            <small
-                                v-if="version.copyright"
-                                class="block text-slate-400"
-                            >
-                                {{ version.copyright }}
-                            </small>
-                        </span>
-                    </label>
+                        <p
+                            class="sticky top-0 z-10 flex items-center justify-between rounded-md bg-slate-100 px-2 py-1 text-[11px] font-black tracking-wide text-slate-700 uppercase"
+                        >
+                            <span>{{ group.language }}</span>
+                            <span class="text-slate-500">{{
+                                group.versions.length
+                            }}</span>
+                        </p>
+                        <label
+                            v-for="version in group.versions"
+                            :key="version.id"
+                            class="flex items-start gap-2 pl-1 text-sm"
+                        >
+                            <input
+                                v-model="churchVersions"
+                                type="checkbox"
+                                :value="version.id"
+                                class="mt-1 rounded border-slate-300"
+                            />
+                            <span>
+                                <strong>{{ version.abbreviation }}</strong>
+                                — {{ version.name }}
+                                <small class="block text-slate-500">
+                                    {{ version.language }} · {{ version.scope }}
+                                </small>
+                                <small
+                                    v-if="version.copyright"
+                                    class="block text-slate-400"
+                                >
+                                    {{ version.copyright }}
+                                </small>
+                            </span>
+                        </label>
+                    </div>
                 </div>
                 <label class="mt-4 block text-xs font-bold">
                     {{ t('admin.library.bible.default_version') }}

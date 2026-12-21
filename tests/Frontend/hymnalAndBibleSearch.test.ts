@@ -127,3 +127,32 @@ test('all static t() translation keys in resources/js exist in en, pt and es cat
         assert.ok(hasKey(es, key), `Missing ${key} in es.json`);
     }
 });
+
+test('Bible versions group and prioritize user language in both admin settings and reader', async () => {
+    const { groupBibleVersionsByLanguage } = await import(
+        '../../resources/js/lib/bibleLanguages.ts'
+    );
+
+    const sample = [
+        { id: 'en-kjv', name: 'King James Version', abbreviation: 'KJV', language: 'English', language_code: 'eng' },
+        { id: 'es-rvr', name: 'Reina Valera', abbreviation: 'RVR', language: 'Español', language_code: 'spa' },
+        { id: 'pt-br-nvi', name: 'Nova Versão Internacional', abbreviation: 'NVI', language: 'Português', language_code: 'por' },
+        { id: 'pt-br-ara', name: 'Almeida Revista e Atualizada', abbreviation: 'ARA', language: 'Português', language_code: 'por' },
+    ];
+
+    const groupsPt = groupBibleVersionsByLanguage(sample, 'pt');
+    assert.equal(groupsPt[0].language, 'Português');
+    assert.equal(groupsPt[0].versions.length, 2);
+
+    const groupsEn = groupBibleVersionsByLanguage(sample, 'en');
+    assert.equal(groupsEn[0].language, 'English');
+
+    const adminLibraryVerse = readFileSync(
+        new URL('../../resources/js/pages/Admin/LibraryVerse.vue', import.meta.url),
+        'utf8',
+    );
+    assert.match(adminLibraryVerse, /data-test="admin-bible-language-filter"/);
+    assert.match(adminLibraryVerse, /data-test="admin-bible-grouped-list"/);
+    assert.match(bible, /data-test="bible-language-filter"/);
+    assert.match(bible, /<optgroup/);
+});

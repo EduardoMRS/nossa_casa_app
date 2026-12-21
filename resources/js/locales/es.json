@@ -1594,7 +1594,9 @@
             "search_title": "Buscar en la Biblia",
             "search_loading": "Buscando versículos...",
             "search_min_chars": "Escribe al menos 2 caracteres para buscar en esta versión.",
-            "search_results_count": "{count} versículo(s) encontrado(s)"
+            "search_results_count": "{count} versículo(s) encontrado(s)",
+            "all_languages": "Todos los idiomas",
+            "filter_language": "Idioma"
         },
         "hymnal": {
             "title": "Himnario Cristiano",

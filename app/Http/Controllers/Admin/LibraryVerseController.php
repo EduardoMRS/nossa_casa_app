@@ -35,7 +35,7 @@ class LibraryVerseController extends Controller
         $access = $this->bibleAccess->forChurch($church);
 
         try {
-            $versions = $this->bible->versions($this->churchLocale($church));
+            $versions = $this->bible->versions(app()->getLocale() ?: $this->churchLocale($church));
             $bibleAvailable = true;
         } catch (Throwable $exception) {
             report($exception);

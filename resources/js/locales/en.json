@@ -1594,7 +1594,9 @@
             "search_title": "Search the Bible",
             "search_loading": "Searching verses...",
             "search_min_chars": "Type at least 2 characters to search in this Bible version.",
-            "search_results_count": "{count} verse(s) found"
+            "search_results_count": "{count} verse(s) found",
+            "all_languages": "All languages",
+            "filter_language": "Language"
         },
         "hymnal": {
             "title": "Christian Hymnal",

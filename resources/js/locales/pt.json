@@ -1594,7 +1594,9 @@
             "search_title": "Pesquisar na Bíblia",
             "search_loading": "Pesquisando versículos...",
             "search_min_chars": "Digite pelo menos 2 caracteres para pesquisar nesta versão.",
-            "search_results_count": "{count} versículo(s) encontrado(s)"
+            "search_results_count": "{count} versículo(s) encontrado(s)",
+            "all_languages": "Todos os idiomas",
+            "filter_language": "Idioma"
         },
         "hymnal": {
             "title": "Harpa Cristã",
