@@ -501,6 +501,20 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
         ->middleware('role:system')
         ->name('admin.evolution.manager');
 
+    Route::any('/manager/license/{path?}', function (Request $request, string $path = '') {
+        $normalized = 'manager/license'.($path !== '' ? '/'.ltrim($path, '/') : '');
+        if ($request->isMethod('GET') && ! $request->expectsJson() && ! $request->ajax()) {
+            $query = $request->getQueryString();
+
+            return redirect('/manager/evolution/'.$normalized.($query ? '?'.$query : ''));
+        }
+
+        return app(EvolutionManagerProxyController::class)($request, $normalized);
+    })
+        ->where('path', '.*')
+        ->middleware('role:system')
+        ->name('admin.evolution.license_callback');
+
     Route::prefix('dashboard/events/{event}/content')
         ->name('admin.events.content.')
         ->middleware('role:leader|church_leader|superadmin|system')
@@ -599,7 +613,7 @@ Route::middleware(['auth', 'verified'])->group(function () use ($isWayfinderGene
             Route::delete('/gateways/{gateway}', [PaymentGatewayController::class, 'destroy'])->name('gateways.destroy');
         });
 
-    Route::middleware('role:treasurer|leader|church_leader')
+    Route::middleware('role:media|treasurer|leader|church_leader')
         ->prefix('dashboard/store')
         ->name('admin.store.')
         ->group(function () {

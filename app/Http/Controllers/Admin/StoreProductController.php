@@ -198,6 +198,7 @@ class StoreProductController extends Controller
 
         $role = ChurchAccess::roleFor($user, $church);
         abort_unless(in_array($role, [
+            UserRole::MEDIA,
             UserRole::TREASURER,
             UserRole::LEADER,
             UserRole::CHURCH_LEADER,

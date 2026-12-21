@@ -233,6 +233,9 @@ class HandleInertiaRequests extends Middleware
             'pwa' => [
                 'publicKey' => config('services.webpush.public_key'),
             ],
+            'integrations' => [
+                'evolutionConfigured' => \App\Services\Whatsapp\EvolutionGoClient::isConfigured(),
+            ],
             'permissions' => [
                 'accessDashboard' => (($isGlobalAdministrator || $isOwnChurch)
                     && in_array($role, ['leader', 'treasurer', 'media', 'church_leader', 'system'], true))

@@ -180,3 +180,45 @@ test('coupons enforce role permissions, scope, expiration and 100% exemption acc
         ->and($product->refresh()->stock_quantity)->toBe(4)
         ->and(Coupon::query()->where('code', 'VOLUNTARIO100')->value('used_count'))->toBe(1);
 });
+
+test('support staff can manage store products but cannot access treasury or payment gateways', function () {
+    $media = User::factory()->create(['role' => UserRole::MEDIA]);
+    $church = createStoreChurch($media);
+
+    $this->actingAs($media)
+        ->post('http://store-church.test/dashboard/store/products', [
+            'name' => 'Caneca Igreja',
+            'price' => 35.00,
+            'stock_quantity' => 10,
+            'is_active' => true,
+        ])
+        ->assertRedirect();
+
+    expect(StoreProduct::query()->where('church_id', $church->id)->where('name', 'Caneca Igreja')->exists())->toBeTrue();
+
+    $this->actingAs($media)
+        ->get('http://store-church.test/dashboard/treasury')
+        ->assertForbidden();
+
+    $this->actingAs($media)
+        ->post('http://store-church.test/dashboard/treasury/gateways', [
+            'provider' => PaymentProvider::STRIPE->value,
+        ])
+        ->assertForbidden();
+});
+
+test('evolution license callback redirects into the evolution proxy and whatsapp inbox is blocked when unconfigured', function () {
+    $system = User::factory()->create(['role' => UserRole::SYSTEM]);
+    $pastor = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
+    createStoreChurch($pastor);
+
+    $this->actingAs($system)
+        ->get('/manager/license/callback?code=abc123')
+        ->assertRedirect('/manager/evolution/manager/license/callback?code=abc123');
+
+    config()->set('services.evolution_go.api_key', null);
+
+    $this->actingAs($pastor)
+        ->get('http://store-church.test/dashboard/whatsapp')
+        ->assertNotFound();
+});

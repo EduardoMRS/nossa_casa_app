@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Http;
 
 class EvolutionGoClient
 {
+    public static function isConfigured(): bool
+    {
+        return filled(config('services.evolution_go.base_url'))
+            && filled(config('services.evolution_go.api_key'));
+    }
+
     /**
      * @return array{instance_name: string, token: string|null, qrcode: string|null}
      */

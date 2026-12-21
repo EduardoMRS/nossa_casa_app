@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
 
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state', 'ncapp_locale']);
-        $middleware->validateCsrfTokens(except: ['api/internal/media/*', 'manager/evolution/*']);
+        $middleware->validateCsrfTokens(except: ['api/internal/media/*', 'manager/evolution/*', 'manager/license/*']);
         $middleware->preventRequestsDuringMaintenance([
             'dashboard/logs-metricas*',
         ]);

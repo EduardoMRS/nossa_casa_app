@@ -68,3 +68,32 @@ rotate it after a suspected leak.
 - Keep 9997/TCP private between the core and media-node.
 - Keep MinIO 9000 and its console 9001 private.
 - Open WebRTC ports only when WebRTC is enabled.
+
+## Initial Evolution Go (WhatsApp) setup by system admin
+
+The WhatsApp integration runs on the internal `evolution-go` container (backed by `evolution-db`) inside the private Docker network — port `8080` is never exposed to the public host.
+
+### 1. Environment variables (`.env`)
+
+Configure these variables before starting the stack:
+
+```env
+EVOLUTION_GO_URL=http://evolution-go:8080
+EVOLUTION_GO_API_KEY=<32-char-hex-key>
+EVOLUTION_GO_WEBHOOK_SECRET=<optional-webhook-secret>
+EVOLUTION_DB_NAME=evolution
+EVOLUTION_DB_USER=evolution
+EVOLUTION_DB_PASSWORD=<strong-postgres-password>
+```
+
+> Until both `EVOLUTION_GO_URL` and `EVOLUTION_GO_API_KEY` are configured, the **WhatsApp Inbox** (`/dashboard/whatsapp`) remains hidden and disabled for all church users.
+
+### 2. First-time setup by the `system` user
+
+1. Sign in with a **`system`** role account.
+2. Open **Evolution Go** from the dashboard sidebar (opens `/manager/evolution` in a new tab).
+3. In the Evolution Go Manager connection form, enter:
+   - **Server URL**: `https://<your-domain>/manager/evolution` (e.g. `https://nossacasaapp.org/manager/evolution`)
+   - **Global API Key**: the exact value set in `EVOLUTION_GO_API_KEY`.
+4. If license activation is requested, complete the flow normally: the callback at `/manager/license/callback?code=...` is automatically forwarded into `/manager/evolution/manager/license/callback`.
+5. Once connected, churches can pair their WhatsApp numbers via QR Code under **Dashboard → WhatsApp**.

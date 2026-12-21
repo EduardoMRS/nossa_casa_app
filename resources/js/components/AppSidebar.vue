@@ -142,11 +142,25 @@ const canManageTreasury = computed(
         Boolean(page.props.churchContext?.church),
 );
 
-const canManageStoreAndCoupons = computed(
+const canManageStore = computed(
+    () =>
+        ['media', 'leader', 'treasurer', 'church_leader', 'superadmin', 'system'].includes(
+            role.value,
+        ) && Boolean(page.props.churchContext?.church),
+);
+
+const canManageCoupons = computed(
     () =>
         ['treasurer', 'leader', 'church_leader', 'superadmin', 'system'].includes(
             role.value,
         ) && Boolean(page.props.churchContext?.church),
+);
+
+const isEvolutionConfigured = computed(() =>
+    Boolean(
+        (page.props as { integrations?: { evolutionConfigured?: boolean } })
+            .integrations?.evolutionConfigured,
+    ),
 );
 
 // Chat is available to any member within their resolved church (not on the
@@ -227,13 +241,17 @@ const mainNavItems = computed<NavItem[]>(() => {
                   },
               ]
             : []),
-        ...(canManageStoreAndCoupons.value
+        ...(canManageStore.value
             ? [
                   {
                       title: t('nav.store'),
                       href: '/dashboard/store',
                       icon: ShoppingBag,
                   },
+              ]
+            : []),
+        ...(canManageCoupons.value
+            ? [
                   {
                       title: t('nav.coupons'),
                       href: '/dashboard/coupons',
@@ -339,7 +357,8 @@ const ministriesNavItems = computed<NavItem[]>(() => [
               },
           ]
         : []),
-    ...(['leader', 'media', 'treasurer', 'church_leader', 'system'].includes(
+    ...(isEvolutionConfigured.value &&
+    ['leader', 'media', 'treasurer', 'church_leader', 'system'].includes(
         role.value,
     )
         ? [

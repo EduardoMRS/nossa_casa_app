@@ -38,7 +38,11 @@ class EvolutionManagerProxyController extends Controller
             $targetUrl .= '?'.$request->getQueryString();
         }
 
-        $headers = [];
+        $headers = [
+            'X-Forwarded-Prefix' => self::PROXY_PREFIX,
+            'X-Forwarded-Host' => $request->getHttpHost(),
+            'X-Forwarded-Proto' => $request->getScheme(),
+        ];
         foreach (['Authorization', 'apikey', 'api_access_token', 'Content-Type', 'Accept', 'X-Requested-With'] as $headerName) {
             $value = $request->header($headerName);
             if (is_string($value) && $value !== '') {

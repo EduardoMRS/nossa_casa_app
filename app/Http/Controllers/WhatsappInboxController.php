@@ -30,6 +30,8 @@ class WhatsappInboxController extends Controller
 
     public function index(Request $request): Response
     {
+        abort_unless(EvolutionGoClient::isConfigured(), 404);
+
         $user = $request->user();
         abort_if(in_array($user?->role, [UserRole::GUEST, UserRole::MEMBER], true), 403);
 
