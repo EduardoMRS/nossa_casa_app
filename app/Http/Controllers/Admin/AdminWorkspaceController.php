@@ -368,24 +368,41 @@ class AdminWorkspaceController extends Controller
             : [];
         $terminologyChurch = $churchId ? Church::query()->find($churchId) : null;
         $resolvedTerminology = $terminologyChurch ? $this->terminology->resolvedForChurch($terminologyChurch) : $this->terminology->resolved();
-        $churchRoles = $churchId
-            ? app(\App\Support\ChurchPermissionResolver::class)
-                ->availableRolesForChurch($churchId)
-                ->map(fn (\App\Models\ChurchRole $churchRole): array => [
-                    'id' => $churchRole->id,
-                    'name' => $churchRole->name,
-                    'slug' => $churchRole->slug,
-                    'base_role' => $churchRole->base_role,
-                    'is_inherited' => $churchRole->church_id !== $churchId,
-                ])
-                ->values()
-                ->all()
-            : [];
+        $availableChurchRoles = $churchId
+            ? app(\App\Support\ChurchPermissionResolver::class)->availableRolesForChurch($churchId)
+            : collect();
+        $churchRoles = $availableChurchRoles
+            ->map(fn (\App\Models\ChurchRole $churchRole): array => [
+                'id' => $churchRole->id,
+                'name' => $churchRole->name,
+                'slug' => $churchRole->slug,
+                'base_role' => $churchRole->base_role,
+                'is_inherited' => $churchRole->church_id !== $churchId,
+                'permissions' => array_values($churchRole->permissions ?? []),
+            ])
+            ->values()
+            ->all();
+
+        $roleDefaultPermissions = [];
+        foreach (ChurchPermission::churchManageableBaseRoles() as $baseRole) {
+            $override = $availableChurchRoles->firstWhere('slug', $baseRole->value);
+            $roleDefaultPermissions[$baseRole->value] = $override !== null
+                ? array_values($override->permissions ?? [])
+                : ChurchPermission::defaultsForRole($baseRole);
+        }
+        foreach ($availableChurchRoles as $churchRole) {
+            $roleDefaultPermissions[$churchRole->id] = array_values($churchRole->permissions ?? []);
+        }
 
         return Inertia::render('Admin/UserManagement', [
             'users' => $users,
             'churches' => $churches,
             'churchRoles' => $churchRoles,
+            'permissionCatalog' => ChurchPermission::catalog(),
+            'roleDefaultPermissions' => $roleDefaultPermissions,
+            'actorPermissions' => $isSystem
+                ? ChurchPermission::allValues()
+                : app(ChurchAccess::class)->permissionsFor($actor, $churchId),
             'canManageUsers' => $isSystem || app(ChurchAccess::class)->hasPermission($actor, $churchId, ChurchPermission::USERS_MANAGE),
             'roles' => collect(UserRole::cases())
                 ->reject(fn (UserRole $availableRole) => ! $isSystem && in_array($availableRole, [UserRole::SYSTEM, UserRole::SUPERADMIN], true))

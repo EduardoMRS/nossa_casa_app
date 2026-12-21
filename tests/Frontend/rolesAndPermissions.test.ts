@@ -29,13 +29,20 @@ test('AppSidebar drives church navigation dynamically from permissions.grants an
     assert.match(source, /canAny\(\[\s*'store\.view'/);
 });
 
-test('UserManagement supports assigning custom or inherited church roles', () => {
+test('UserManagement supports assigning custom or inherited church roles and per-user permission overrides', () => {
     const source = readSource('resources/js/pages/Admin/UserManagement.vue');
+    const userController = readSource('app/Http/Controllers/UserController.php');
+    const resolver = readSource('app/Support/ChurchPermissionResolver.php');
 
     assert.match(source, /churchRoles\?:/);
     assert.match(source, /church_role_id/);
     assert.match(source, /admin\.users\.custom_role/);
+    assert.match(source, /permission_overrides/);
+    assert.match(source, /toggleUserPermission/);
+    assert.match(source, /admin\.users\.user_overrides_title/);
     assert.match(source, /!?\['system', 'superadmin'\]\.includes/);
+    assert.match(userController, /applyValidatedPermissionOverrides/);
+    assert.match(resolver, /permission_overrides/);
 });
 
 test('ChurchPermissionResolver enforces headquarters inheritance, anti-bypass isolation, and platform role protection', () => {

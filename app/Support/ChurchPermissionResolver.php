@@ -66,7 +66,9 @@ final class ChurchPermissionResolver
             return [];
         }
 
-        $cacheKey = $user->id.':'.$churchId.':'.($user->profile?->church_role_id ?? 'default');
+        $overrides = $user->profile?->permission_overrides;
+        $overridesHash = is_array($overrides) ? md5((string) json_encode($overrides)) : 'none';
+        $cacheKey = $user->id.':'.$churchId.':'.($user->profile?->church_role_id ?? 'default').':'.$overridesHash;
 
         if (array_key_exists($cacheKey, $this->grantCache)) {
             return $this->grantCache[$cacheKey];
@@ -103,6 +105,19 @@ final class ChurchPermissionResolver
         // 3. Fallback to legacy defaults matching current application behavior.
         if ($grants === null) {
             $grants = ChurchPermission::defaultsForRole($role);
+        }
+
+        // 4. Per-user permission overrides (+grant / -revoke) on top of the role.
+        if (is_array($overrides)) {
+            $extraGrants = $this->sanitizePermissions($overrides['grant'] ?? []);
+            $revoked = $this->sanitizePermissions($overrides['revoke'] ?? []);
+
+            if ($extraGrants !== []) {
+                $grants = array_values(array_unique([...$grants, ...$extraGrants]));
+            }
+            if ($revoked !== []) {
+                $grants = array_values(array_diff($grants, $revoked));
+            }
         }
 
         // Financial isolation: treasury & payment gateways are only manageable in the user's own home church.

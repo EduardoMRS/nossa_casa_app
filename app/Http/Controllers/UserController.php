@@ -48,6 +48,11 @@ class UserController extends Controller
             'role' => ['required', Rule::enum(UserRole::class)],
             'church_id' => 'nullable|string|exists:churches,id',
             'church_role_id' => 'nullable|string|exists:church_roles,id',
+            'permission_overrides' => 'nullable|array',
+            'permission_overrides.grant' => 'sometimes|array',
+            'permission_overrides.grant.*' => ['string', Rule::in(ChurchPermission::allValues())],
+            'permission_overrides.revoke' => 'sometimes|array',
+            'permission_overrides.revoke.*' => ['string', Rule::in(ChurchPermission::allValues())],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'location_lang' => ['nullable', 'string', 'max:10'],
@@ -57,10 +62,11 @@ class UserController extends Controller
         $validated['church_id'] ??= ChurchAccess::homeChurchId($request->user());
         $this->ensureCanManageChurchUsers($request, $validated['church_id']);
         $validated = $this->applyValidatedChurchRole($request, $validated, $validated['church_id']);
+        $validated = $this->applyValidatedPermissionOverrides($request, $validated, $validated['church_id']);
 
         $validated['password'] = Hash::make($validated['password']);
-        $profile = collect($validated)->only(['church_id', 'church_role_id', 'phone', 'gender', 'location_lang'])->all();
-        unset($validated['church_id'], $validated['church_role_id'], $validated['phone'], $validated['gender'], $validated['location_lang']);
+        $profile = collect($validated)->only(['church_id', 'church_role_id', 'permission_overrides', 'phone', 'gender', 'location_lang'])->all();
+        unset($validated['church_id'], $validated['church_role_id'], $validated['permission_overrides'], $validated['phone'], $validated['gender'], $validated['location_lang']);
 
         $user = User::create($validated);
         $user->profile()->updateOrCreate(['user_id' => $user->id], $profile);
@@ -91,6 +97,11 @@ class UserController extends Controller
             'role' => ['sometimes', 'required', Rule::enum(UserRole::class)],
             'church_id' => 'nullable|string|exists:churches,id',
             'church_role_id' => 'nullable|string|exists:church_roles,id',
+            'permission_overrides' => 'nullable|array',
+            'permission_overrides.grant' => 'sometimes|array',
+            'permission_overrides.grant.*' => ['string', Rule::in(ChurchPermission::allValues())],
+            'permission_overrides.revoke' => 'sometimes|array',
+            'permission_overrides.revoke.*' => ['string', Rule::in(ChurchPermission::allValues())],
             'phone' => ['nullable', 'string', 'max:30'],
             'gender' => ['nullable', Rule::in(['male', 'female'])],
             'location_lang' => ['nullable', 'string', 'max:10'],
@@ -110,12 +121,13 @@ class UserController extends Controller
         }
 
         $validated = $this->applyValidatedChurchRole($request, $validated, $targetChurchId);
+        $validated = $this->applyValidatedPermissionOverrides($request, $validated, $targetChurchId);
 
         if (isset($validated['password'])) {
             $validated['password'] = Hash::make($validated['password']);
         }
 
-        $profileKeys = ['church_id', 'church_role_id', 'phone', 'gender', 'location_lang'];
+        $profileKeys = ['church_id', 'church_role_id', 'permission_overrides', 'phone', 'gender', 'location_lang'];
         $profile = collect($validated)->only($profileKeys)->all();
         foreach ($profileKeys as $profileKey) {
             unset($validated[$profileKey]);
@@ -201,6 +213,53 @@ class UserController extends Controller
         $churchRole = ChurchRole::query()->findOrFail($roleId);
         $this->ensureRoleCanBeAssigned($request, $churchRole->base_role);
         $validated['role'] = $churchRole->base_role;
+
+        return $validated;
+    }
+
+    /**
+     * Validate and sanitize per-user permission overrides (+grant / -revoke).
+     * Prevents privilege escalation: non-SYSTEM actors can only grant
+     * permissions they themselves hold in the target church.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return array<string, mixed>
+     */
+    private function applyValidatedPermissionOverrides(Request $request, array $validated, ?string $targetChurchId): array
+    {
+        if (! array_key_exists('permission_overrides', $validated)) {
+            return $validated;
+        }
+
+        if (isset($validated['role']) && in_array($validated['role'], [UserRole::SYSTEM->value, UserRole::SUPERADMIN->value], true)) {
+            $validated['permission_overrides'] = null;
+
+            return $validated;
+        }
+
+        $raw = $validated['permission_overrides'];
+        if (! is_array($raw)) {
+            $validated['permission_overrides'] = null;
+
+            return $validated;
+        }
+
+        $grant = array_values(array_unique(array_map('strval', is_array($raw['grant'] ?? null) ? $raw['grant'] : [])));
+        $revoke = array_values(array_unique(array_map('strval', is_array($raw['revoke'] ?? null) ? $raw['revoke'] : [])));
+
+        // Remove overlaps (revoke wins if accidentally sent in both).
+        $grant = array_values(array_diff($grant, $revoke));
+
+        $actor = $request->user();
+        if (! ChurchAccess::isSystem($actor) && $grant !== []) {
+            $actorGrants = $this->churchAccess()->permissionsFor($actor, $targetChurchId);
+            $disallowed = array_diff($grant, $actorGrants);
+            abort_if($disallowed !== [], 403);
+        }
+
+        $validated['permission_overrides'] = ($grant === [] && $revoke === [])
+            ? null
+            : ['grant' => $grant, 'revoke' => $revoke];
 
         return $validated;
     }

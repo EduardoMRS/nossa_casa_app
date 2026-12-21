@@ -1204,7 +1204,13 @@
                 "Members"
             ],
             "custom_role": "Church role (custom / inherited)",
-            "custom_role_none": "Use default permissions for base role"
+            "custom_role_none": "Use default permissions for base role",
+            "user_overrides_title": "Individual permission exceptions",
+            "user_overrides_hint": "Grant extra permissions or revoke specific ones for this user without changing the role for everyone else.",
+            "user_overrides_reset": "Reset exceptions",
+            "override_granted": "+ Extra",
+            "override_revoked": "- Revoked",
+            "override_inherited": "Role"
         },
         "media": {
             "title": "Moderate gallery",

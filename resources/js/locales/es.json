@@ -1204,7 +1204,13 @@
                 "Miembros"
             ],
             "custom_role": "Cargo de la iglesia (personalizado / heredado)",
-            "custom_role_none": "Usar permisos predeterminados del cargo base"
+            "custom_role_none": "Usar permisos predeterminados del cargo base",
+            "user_overrides_title": "Permisos específicos de este usuario",
+            "user_overrides_hint": "Concede permisos adicionales o revoca permisos específicos solo para este usuario sin cambiar el cargo de los demás.",
+            "user_overrides_reset": "Limpiar excepciones",
+            "override_granted": "+ Extra",
+            "override_revoked": "- Revocado",
+            "override_inherited": "Cargo"
         },
         "media": {
             "title": "Moderar galería",

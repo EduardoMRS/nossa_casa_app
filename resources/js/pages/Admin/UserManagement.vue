@@ -12,6 +12,11 @@ import { useConfirmDialog } from '@/composables/useConfirmDialog';
 import { useTerminology } from '@/composables/useTerminology';
 import { useI18n } from '@/lib/i18n';
 
+type PermissionOverrides = {
+    grant?: string[];
+    revoke?: string[];
+};
+
 type UserItem = {
     id: string;
     first_name: string;
@@ -26,6 +31,7 @@ type UserItem = {
         location_lang?: string | null;
         church_role_id?: string | null;
         church_role?: { id: string; name: string; slug: string } | null;
+        permission_overrides?: PermissionOverrides | null;
     } | null;
 };
 type Option = { value: string; label: string };
@@ -36,12 +42,16 @@ type ChurchRoleOption = {
     slug: string;
     base_role: string;
     is_inherited: boolean;
+    permissions?: string[];
 };
 const props = defineProps<{
     users: { data: UserItem[] };
     churches: ChurchOption[];
     roles: Option[];
     churchRoles?: ChurchRoleOption[];
+    permissionCatalog?: Record<string, string[]>;
+    roleDefaultPermissions?: Record<string, string[]>;
+    actorPermissions?: string[];
     canManageUsers?: boolean;
     stats: Array<{ label: string; value: number }>;
 }>();
@@ -51,6 +61,7 @@ const { confirm } = useConfirmDialog();
 const { roleLabel } = useTerminology();
 const editing = ref<UserItem | null>(null);
 const open = ref(false);
+const showOverrides = ref(false);
 const canManage = computed(() => props.canManageUsers !== false);
 const form = ref({
     first_name: '',
@@ -58,12 +69,111 @@ const form = ref({
     email: '',
     role: 'member',
     church_role_id: '',
+    permission_overrides: {
+        grant: [] as string[],
+        revoke: [] as string[],
+    },
     birth_date: '',
     church_id: '',
     phone: '',
     gender: '',
     location_lang: 'pt-BR',
 });
+
+const roleBaselinePermissions = computed<Set<string>>(() => {
+    const map = props.roleDefaultPermissions ?? {};
+    if (form.value.church_role_id && map[form.value.church_role_id]) {
+        return new Set(map[form.value.church_role_id]);
+    }
+
+    return new Set(map[form.value.role] ?? []);
+});
+
+const actorPermissionSet = computed<Set<string>>(
+    () => new Set(props.actorPermissions ?? []),
+);
+
+const catalogEntries = computed(() =>
+    Object.entries(props.permissionCatalog ?? {}),
+);
+
+const isPermissionEffectivelyEnabled = (perm: string): boolean => {
+    if (form.value.permission_overrides.revoke.includes(perm)) {
+        return false;
+    }
+    if (form.value.permission_overrides.grant.includes(perm)) {
+        return true;
+    }
+
+    return roleBaselinePermissions.value.has(perm);
+};
+
+const permissionOverrideState = (
+    perm: string,
+): 'granted' | 'revoked' | 'inherited' | 'none' => {
+    if (form.value.permission_overrides.grant.includes(perm)) {
+        return 'granted';
+    }
+    if (form.value.permission_overrides.revoke.includes(perm)) {
+        return 'revoked';
+    }
+    if (roleBaselinePermissions.value.has(perm)) {
+        return 'inherited';
+    }
+
+    return 'none';
+};
+
+const canTogglePermissionOverride = (perm: string): boolean => {
+    const fromRole = roleBaselinePermissions.value.has(perm);
+    if (fromRole) {
+        return true;
+    }
+
+    return actorPermissionSet.value.size === 0 || actorPermissionSet.value.has(perm);
+};
+
+const toggleUserPermission = (perm: string): void => {
+    if (!canTogglePermissionOverride(perm)) {
+        return;
+    }
+
+    const fromRole = roleBaselinePermissions.value.has(perm);
+    const currentlyEnabled = isPermissionEffectivelyEnabled(perm);
+    const nextGrant = form.value.permission_overrides.grant.filter(
+        (p) => p !== perm,
+    );
+    const nextRevoke = form.value.permission_overrides.revoke.filter(
+        (p) => p !== perm,
+    );
+
+    if (currentlyEnabled) {
+        // Turning OFF: if it came from the role, add to revoke; otherwise just remove from grant.
+        if (fromRole) {
+            nextRevoke.push(perm);
+        }
+    } else {
+        // Turning ON: if it did not come from the role, add to grant; otherwise just remove from revoke.
+        if (!fromRole) {
+            nextGrant.push(perm);
+        }
+    }
+
+    form.value.permission_overrides = {
+        grant: nextGrant,
+        revoke: nextRevoke,
+    };
+};
+
+const resetUserOverrides = (): void => {
+    form.value.permission_overrides = { grant: [], revoke: [] };
+};
+
+const overrideSummaryCount = computed(
+    () =>
+        form.value.permission_overrides.grant.length +
+        form.value.permission_overrides.revoke.length,
+);
 
 function roleValue(user: UserItem): string {
     return typeof user.role === 'string' ? user.role : user.role.value;
@@ -82,11 +192,16 @@ const tableRows = computed(() =>
         role_display:
             user.profile?.church_role?.name || roleLabel(roleValue(user)),
         role_code: roleValue(user),
+        extra_grants_count: user.profile?.permission_overrides?.grant?.length ?? 0,
+        revoked_count: user.profile?.permission_overrides?.revoke?.length ?? 0,
     })),
 );
 
 function start(user?: UserItem): void {
     editing.value = user ?? null;
+    const grants = [...(user?.profile?.permission_overrides?.grant ?? [])];
+    const revokes = [...(user?.profile?.permission_overrides?.revoke ?? [])];
+    showOverrides.value = grants.length > 0 || revokes.length > 0;
     form.value = user
         ? {
               first_name: user.first_name,
@@ -94,6 +209,10 @@ function start(user?: UserItem): void {
               email: user.email,
               role: typeof user.role === 'string' ? user.role : user.role.value,
               church_role_id: user.profile?.church_role_id ?? '',
+              permission_overrides: {
+                  grant: grants,
+                  revoke: revokes,
+              },
               birth_date: user.birth_date ?? '',
               church_id: user.church?.id ?? '',
               phone: user.profile?.phone ?? '',
@@ -106,6 +225,10 @@ function start(user?: UserItem): void {
               email: '',
               role: 'member',
               church_role_id: '',
+              permission_overrides: {
+                  grant: [],
+                  revoke: [],
+              },
               birth_date: '',
               church_id: '',
               phone: '',
@@ -142,9 +265,15 @@ async function remove(user: UserItem): Promise<void> {
 }
 
 async function save(): Promise<void> {
+    const hasOverrides =
+        form.value.permission_overrides.grant.length > 0 ||
+        form.value.permission_overrides.revoke.length > 0;
     const payload = {
         ...form.value,
         church_role_id: form.value.church_role_id || null,
+        permission_overrides: hasOverrides
+            ? form.value.permission_overrides
+            : null,
     };
 
     if (editing.value) {
@@ -230,11 +359,25 @@ async function save(): Promise<void> {
             </template>
 
             <template #cell-role_display="{ row }">
-                <span
-                    class="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-black text-primary uppercase"
-                >
-                    {{ row.role_display }}
-                </span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span
+                        class="inline-flex rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-black text-primary uppercase"
+                    >
+                        {{ row.role_display }}
+                    </span>
+                    <span
+                        v-if="row.extra_grants_count > 0"
+                        class="inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-black text-emerald-700 dark:text-emerald-300"
+                    >
+                        +{{ row.extra_grants_count }}
+                    </span>
+                    <span
+                        v-if="row.revoked_count > 0"
+                        class="inline-flex rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-black text-rose-700 dark:text-rose-300"
+                    >
+                        -{{ row.revoked_count }}
+                    </span>
+                </div>
             </template>
 
             <template #actions="{ row }">
@@ -375,6 +518,92 @@ async function save(): Promise<void> {
                         class="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground"
                         placeholder="pt-BR"
                     />
+                </div>
+
+                <div
+                    v-if="catalogEntries.length && !['system', 'superadmin'].includes(form.role)"
+                    class="space-y-3 rounded-xl border border-border bg-muted/20 p-3.5"
+                >
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                            type="button"
+                            class="text-left text-xs font-black text-foreground hover:text-primary"
+                            @click="showOverrides = !showOverrides"
+                        >
+                            {{ t('admin.users.user_overrides_title') }}
+                            <span
+                                v-if="overrideSummaryCount > 0"
+                                class="ml-1.5 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] text-primary"
+                            >
+                                {{ overrideSummaryCount }}
+                            </span>
+                        </button>
+                        <button
+                            v-if="overrideSummaryCount > 0"
+                            type="button"
+                            class="text-[11px] font-bold text-muted-foreground hover:text-foreground hover:underline"
+                            @click="resetUserOverrides"
+                        >
+                            {{ t('admin.users.user_overrides_reset') }}
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-muted-foreground">
+                        {{ t('admin.users.user_overrides_hint') }}
+                    </p>
+                    <div
+                        v-if="showOverrides"
+                        class="max-h-72 space-y-2.5 overflow-y-auto pr-1"
+                    >
+                        <section
+                            v-for="[groupKey, perms] in catalogEntries"
+                            :key="groupKey"
+                            class="rounded-xl border border-border bg-background p-2.5"
+                        >
+                            <p class="mb-2 text-[11px] font-black tracking-wide text-muted-foreground uppercase">
+                                {{ t(`admin.roles.groups.${groupKey}`) }}
+                            </p>
+                            <div class="grid gap-1.5 sm:grid-cols-2">
+                                <label
+                                    v-for="perm in perms"
+                                    :key="perm"
+                                    class="flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs"
+                                    :class="{
+                                        'border-emerald-500/40 bg-emerald-500/10':
+                                            permissionOverrideState(perm) === 'granted',
+                                        'border-rose-500/40 bg-rose-500/10':
+                                            permissionOverrideState(perm) === 'revoked',
+                                        'border-transparent hover:bg-muted/50':
+                                            permissionOverrideState(perm) === 'inherited' ||
+                                            permissionOverrideState(perm) === 'none',
+                                        'opacity-50': !canTogglePermissionOverride(perm),
+                                    }"
+                                >
+                                    <span class="flex min-w-0 items-center gap-2">
+                                        <input
+                                            type="checkbox"
+                                            :checked="isPermissionEffectivelyEnabled(perm)"
+                                            :disabled="!canTogglePermissionOverride(perm)"
+                                            class="rounded border-input"
+                                            @change="toggleUserPermission(perm)"
+                                        />
+                                        <span class="truncate">{{ t(`admin.roles.perms.${perm}`) }}</span>
+                                    </span>
+                                    <span
+                                        v-if="permissionOverrideState(perm) === 'granted'"
+                                        class="shrink-0 rounded bg-emerald-600 px-1.5 py-0.5 text-[9px] font-black text-white"
+                                    >
+                                        {{ t('admin.users.override_granted') }}
+                                    </span>
+                                    <span
+                                        v-else-if="permissionOverrideState(perm) === 'revoked'"
+                                        class="shrink-0 rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-black text-white"
+                                    >
+                                        {{ t('admin.users.override_revoked') }}
+                                    </span>
+                                </label>
+                            </div>
+                        </section>
+                    </div>
                 </div>
                 <div class="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                     <button

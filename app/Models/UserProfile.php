@@ -17,6 +17,7 @@ class UserProfile extends Model
         'location_lang',
         'church_id',
         'church_role_id',
+        'permission_overrides',
         'community_id',
         'avatar_path',
         'gender',
@@ -38,6 +39,7 @@ class UserProfile extends Model
     {
         return [
             'document_number' => 'encrypted',
+            'permission_overrides' => 'array',
         ];
     }
 
