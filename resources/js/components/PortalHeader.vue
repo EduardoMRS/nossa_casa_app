@@ -98,7 +98,7 @@ const branding = computed(
                 />
                 <template v-else>
                     <Link
-                        :href="login()"
+                        :href="login({ query: { redirect: page.url } })"
                         class="rounded-xl px-2 py-2 text-xs font-bold text-indigo-100 hover:bg-white/10 sm:px-4 sm:py-2.5"
                         >{{ t('nav.login') }}</Link
                     >

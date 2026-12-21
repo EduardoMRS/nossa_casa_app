@@ -5,7 +5,6 @@ namespace App\Http\Responses;
 use App\Enums\UserRole;
 use App\Models\Church;
 use App\Models\User;
-use App\Support\ChurchAccess;
 use App\Support\ChurchDomainContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -78,31 +77,24 @@ class ChurchAwareLoginResponse implements LoginResponse, RegisterResponse, TwoFa
                 : route('home', absolute: false);
         }
 
+        // Stay on the current host when logging in from a church domain or with an explicit return path.
+        if ($domainChurch !== null || $safeRedirect !== null) {
+            return $this->response($request, $targetPath);
+        }
+
         // 1. Users with Portal Dashboard access (SUPERADMIN / SYSTEM)
         if ($hasPortalDashboardAccess) {
-            if ($this->context->isMainDomain()) {
-                return $this->response($request, $targetPath);
-            }
-
-            return $this->handoffResponse($request, $user, null, $targetPath);
+            return $this->response($request, $targetPath);
         }
 
         // 2. Users with Church Dashboard access (CHURCH_LEADER, LEADER, TREASURER, MEDIA)
         if ($hasChurchDashboardAccess) {
-            $isCrossChurch = $domainChurch && ! app(ChurchAccess::class)->canReachChurch($user, $domainChurch->id);
-            $targetChurch = $isCrossChurch ? $userChurch : ($domainChurch ?? $userChurch);
-
-            // If logging in from an unrelated church, destination on own church should be dashboard unless specific dashboard path
-            if ($isCrossChurch && ! (str_starts_with($targetPath, '/dashboard') || $targetPath === '/dashboard')) {
-                $targetPath = route('dashboard', absolute: false);
-            }
-
-            if ($targetChurch?->domain) {
+            if ($userChurch?->domain) {
                 $currentHost = ChurchDomainContext::normalizeDomain($request->getHost());
-                $targetHost = ChurchDomainContext::normalizeDomain($targetChurch->domain);
+                $targetHost = ChurchDomainContext::normalizeDomain($userChurch->domain);
 
                 if ($currentHost !== $targetHost) {
-                    return $this->handoffResponse($request, $user, $targetChurch, $targetPath);
+                    return $this->handoffResponse($request, $user, $userChurch, $targetPath);
                 }
             }
 

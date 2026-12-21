@@ -93,26 +93,17 @@ test('dashboard users return to the public page where login started', function (
     $this->assertAuthenticatedAs($user);
 });
 
-test('login from another church hands dashboard users back to their own church', function () {
+test('login from another church keeps dashboard users on the current church and original page', function () {
     $homeChurch = Church::factory()->create(['domain' => 'home-church.test']);
     Church::factory()->create(['domain' => 'visited-church.test']);
     $user = User::factory()->create(['role' => UserRole::CHURCH_LEADER]);
     $homeChurch->assignMember($user);
 
-    $response = $this->withHeader('X-Inertia', 'true')->post('http://visited-church.test/login', [
+    $this->post('http://visited-church.test/login', [
         'email' => $user->email,
         'password' => 'password',
         'redirect' => '/events',
-    ]);
-
-    $response->assertStatus(409);
-    $handoffUrl = $response->headers->get('X-Inertia-Location');
-
-    expect($handoffUrl)->toStartWith('https://home-church.test/auth/handoff?token=');
-
-    $this->withoutHeader('X-Inertia')
-        ->get($handoffUrl)
-        ->assertRedirect('https://home-church.test/dashboard');
+    ])->assertRedirect('/events');
 
     $this->assertAuthenticatedAs($user);
 });
@@ -177,22 +168,35 @@ test('church leader logging in on main domain is handed off to their church dash
     $this->assertAuthenticatedAs($user);
 });
 
-test('system administrator logging in on church domain is handed off to portal dashboard on main domain', function () {
+test('system administrator logging in on church domain stays on the church domain and returns to original page', function () {
     Church::factory()->create(['domain' => 'any-church.test']);
     $user = User::factory()->create(['role' => UserRole::SYSTEM]);
 
-    $response = $this->withHeader('X-Inertia', 'true')->post('http://any-church.test/login', [
+    $this->post('http://any-church.test/login', [
         'email' => $user->email,
         'password' => 'password',
-    ]);
+        'redirect' => '/pt/events',
+    ])->assertRedirect('/pt/events');
 
-    $response->assertStatus(409);
-    $handoffUrl = $response->headers->get('X-Inertia-Location');
-    expect($handoffUrl)->toContain('/auth/handoff?token=');
+    $this->assertAuthenticatedAs($user);
+});
 
-    $this->withoutHeader('X-Inertia')
-        ->get($handoffUrl)
-        ->assertRedirect(route('dashboard'));
+test('login page preserves same-host referer as redirect when no redirect param is given', function () {
+    Church::factory()->create(['domain' => 'referer-church.test']);
+    $user = User::factory()->create(['role' => UserRole::MEMBER]);
+
+    $this->withHeader('Referer', 'http://referer-church.test/pt/events/retiro-2026')
+        ->get('http://referer-church.test/login')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('redirect', '/pt/events/retiro-2026')
+        );
+
+    $this->post('http://referer-church.test/login', [
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect('/pt/events/retiro-2026');
+
     $this->assertAuthenticatedAs($user);
 });
 

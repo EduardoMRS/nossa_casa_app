@@ -336,7 +336,7 @@ const formatDate = (value: string): string => {
                 >
                     {{ t('events.register.login_required') }}
                     <Link
-                        :href="login()"
+                        :href="login({ query: { redirect: page.url } })"
                         class="ml-2 font-bold text-[#15486b]"
                         >{{ t('nav.login') }}</Link
                     >

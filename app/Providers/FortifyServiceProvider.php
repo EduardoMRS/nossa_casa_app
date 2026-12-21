@@ -66,6 +66,23 @@ class FortifyServiceProvider extends ServiceProvider
                 }
             }
 
+            if ($redirect === '') {
+                $referer = (string) $request->headers->get('referer', '');
+                $refererParts = $referer !== '' ? parse_url($referer) : false;
+                $refererHost = is_array($refererParts) ? ($refererParts['host'] ?? null) : null;
+                $refererPath = is_array($refererParts) ? ($refererParts['path'] ?? null) : null;
+
+                if (
+                    is_string($refererHost)
+                    && strcasecmp($refererHost, $request->getHost()) === 0
+                    && is_string($refererPath)
+                    && $refererPath !== ''
+                    && ! Str::startsWith($refererPath, ['/login', '/register', '/forgot-password', '/reset-password', '/two-factor-challenge', '/logout'])
+                ) {
+                    $redirect = $refererPath.(isset($refererParts['query']) ? '?'.$refererParts['query'] : '');
+                }
+            }
+
             if ($redirect !== '') {
                 $request->session()->put('auth.login_redirect', $redirect);
             } else {

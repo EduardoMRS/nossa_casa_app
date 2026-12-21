@@ -47,3 +47,6 @@ public/
 laravel
 public/build/
 storage/framework/
+
+# Demo videos (rendered outputs)
+demo-videos/output/
